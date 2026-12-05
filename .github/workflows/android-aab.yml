@@ -53,6 +53,13 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease
 
+      - name: Permissions et identifiant publicitaire
+        run: |
+          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "Manifeste fusionné : $M"; grep -o 'android:name="[^"]*permission[^"]*"' "$M" | sort -u || true
+          grep -q 'AD_ID' "$M" && echo "AD_ID : PRÉSENTE" || echo "AD_ID : absente"
+          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -iE 'ads|gms|firebase|analytics' || echo "Aucune bibliothèque publicitaire ou d'analyse Google"
+
       - name: Signer avec la clé d'envoi
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
