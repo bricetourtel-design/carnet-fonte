@@ -7,3 +7,9 @@ ios/App/build/
 ios/DerivedData/
 *.xcuserstate
 xcuserdata/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.keystore
+*.jks

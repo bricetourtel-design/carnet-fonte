@@ -1,0 +1,43 @@
+{
+  "packageId": "fr.carnetfonte.app",
+  "host": "bricetourtel-design.github.io",
+  "name": "Gymon",
+  "launcherName": "Gymon",
+  "display": "standalone",
+  "themeColor": "#140F24",
+  "themeColorDark": "#140F24",
+  "navigationColor": "#140F24",
+  "navigationColorDark": "#140F24",
+  "navigationDividerColor": "#140F24",
+  "navigationDividerColorDark": "#140F24",
+  "backgroundColor": "#140F24",
+  "enableNotifications": false,
+  "startUrl": "/carnet-fonte/",
+  "iconUrl": "https://bricetourtel-design.github.io/carnet-fonte/stores/assets/icon-1024.png",
+  "maskableIconUrl": "https://bricetourtel-design.github.io/carnet-fonte/stores/assets/icon-1024.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-core",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://bricetourtel-design.github.io/carnet-fonte/",
+  "minSdkVersion": 23,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": [],
+  "appVersion": "1.0"
+}
