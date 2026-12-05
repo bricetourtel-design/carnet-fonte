@@ -5,6 +5,10 @@
 name: "Android : fichier pour le Play Store"
 
 on:
+  # Essai sur la branche de travail, sans toucher au site (à retirer une fois l'app publiée)
+  push:
+    branches: [claude/peaceful-clarke-rclcv8]
+    paths: [stores/android/**, .github/workflows/android-aab.yml]
   workflow_dispatch:
     inputs:
       version:
@@ -41,7 +45,7 @@ jobs:
 
       - name: Numéros de version
         run: |
-          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"${{ inputs.version }}\"/" app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"${{ inputs.version || '1.0' }}\"/" app/build.gradle
           grep -n 'versionCode\|versionName' app/build.gradle
 
       - name: Compiler
@@ -55,14 +59,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
-          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/gymon-${{ inputs.version }}-${{ github.run_number }}.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab"
           jarsigner -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEYSTORE_PASSWORD" \
-            -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/gymon-${{ inputs.version }}-${{ github.run_number }}.aab" upload
-          jarsigner -verify "$RUNNER_TEMP/gymon-${{ inputs.version }}-${{ github.run_number }}.aab" | tail -1
+            -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab" upload
+          jarsigner -verify "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab" | tail -1
           rm -f "$RUNNER_TEMP/upload.keystore"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gymon-android-${{ inputs.version }}-${{ github.run_number }}
+          name: gymon-android-${{ inputs.version || '1.0' }}-${{ github.run_number }}
           path: ${{ runner.temp }}/gymon-*.aab
           retention-days: 30
