@@ -1,0 +1,16 @@
+{
+  "name": "gymon-stores",
+  "private": true,
+  "description": "Coquilles natives de Gymon pour les stores. L'app elle-même reste dans ../index.html.",
+  "scripts": {
+    "www": "sh prepare-www.sh",
+    "ios": "sh prepare-www.sh && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

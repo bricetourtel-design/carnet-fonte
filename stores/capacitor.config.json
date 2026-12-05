@@ -1,0 +1,11 @@
+{
+  "appId": "fr.carnetfonte.app",
+  "appName": "Gymon",
+  "webDir": "www",
+  "backgroundColor": "#140F24",
+  "ios": {
+    "backgroundColor": "#140F24",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

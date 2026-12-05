@@ -5,6 +5,8 @@ Ce dépôt est **public** et ne contient que l'application. Règles du coach et 
 ## L'app
 - Tout est dans `index.html` (CSS puis JS), zéro dépendance, zéro build ; `sw.js` pour le hors ligne ; photos dans `img/`.
 - Données dans `localStorage`, clé `carnet-fonte.v1`, objet `S = {profile, workouts}`.
+- `stores/` : coquilles natives pour les stores (Capacitor, iOS ; identifiant définitif `fr.carnetfonte.app`). Seule exception à « zéro dépendance » : elles copient l'app sans la modifier (`stores/prepare-www.sh`). Envoi TestFlight par `.github/workflows/ios-testflight.yml`, lancé à la main. Dans l'app iPhone, `IN_STORE_APP` est vrai et les statistiques sont coupées (hôte `localhost`).
+- `legal/` : confidentialité, conditions, mentions légales ; adresses données aux stores, ne pas les renommer.
 
 ## À ne jamais casser
 1. Aucune dépendance, aucun serveur, aucune IA dans l'app. Les données restent dans le téléphone.

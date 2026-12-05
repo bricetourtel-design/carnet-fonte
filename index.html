@@ -1037,7 +1037,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-05 a";
+const APP_VERSION = "2026-12-05 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -7968,7 +7968,9 @@ function cleanImport(d){
 }
 
 /* ---------- Installation : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite ---------- */
-const isInstalled = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+// App des stores (5 déc. 2026) : l'app iPhone embarquée (capacitor://) compte comme installée, sans invitation à l'écran d'accueil
+const IN_STORE_APP = location.protocol === "capacitor:";
+const isInstalled = () => IN_STORE_APP || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 function installHint(){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
   if(isInstalled() || S.profile.installHintOff || !(ios || android)) return "";
