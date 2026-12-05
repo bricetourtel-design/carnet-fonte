@@ -55,6 +55,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
       gain:g0.days.reduce((t, d) => t + d.est, 0) - g1.days.reduce((t, d) => t + d.est, 0)};
     // décharge puis séance facile : on reprend la charge d'avant, sans nouvelle décharge
     reset(); S.workouts = [W(12, "leg-ext", 3, [[60, 10], [60, 10], [60, 10]]), W(8, "leg-ext", 4, [[62.5, 9], [62.5, 9], [62.5, 8]]), W(4, "leg-ext", 1, [[55, 8], [55, 8]])];
+    S.workouts[2].exercises[0].dl = 1;   // séance allégée marquée, comme l'app le fait depuis le 22 nov. 2026 (avant : reconnue sans marque)
     let c = coach("leg-ext"); r.rebound = [c.w, c.tag];
     // audit 4 : après une décharge en alternance lourd/volume, le rebond reprend la charge du même type (jamais la charge lourde en volume)
     reset(); const dlw = W(2, "dc-barre", 2, [[72.5, 8], [72.5, 8]]); dlw.exercises[0].dl = 1;
@@ -111,6 +112,13 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   await p.click('tr[data-j="0"] [data-act="check"]'); await p.waitForTimeout(200);
   const after = await p.evaluate(() => ({adj:A().exercises[0].adj, next:A().exercises[0].sets[1].w, txt:(document.querySelector(".live-adj") || {}).textContent || ""}));
   ok(after.adj && after.adj.w > live.w && Number(after.next) === after.adj.w && /au lieu de/.test(after.txt), "série nettement au-dessus de l'objectif : charge recalculée pour la suite", {live, after});
+  // Bug remonté (24 nov. 2026) : série validée avec une erreur de reps, puis corrigée → l'ajustement est annulé et recalculé
+  await p.fill("#r-0-0", String(live.r)); await p.press("#r-0-0", "Tab"); await p.waitForTimeout(300);
+  const fixed = await p.evaluate(() => ({adj:A().exercises[0].adj || null, next:A().exercises[0].sets[1].w, txt:(document.querySelector(".live-adj") || {}).textContent || ""}));
+  ok(!fixed.adj && !/au lieu de/.test(fixed.txt) && (fixed.next === "" || Number(fixed.next) === live.w), "série corrigée après validation (reps visées) : message retiré, charge suivante remise", fixed);
+  await p.fill("#r-0-0", String(live.r - 3)); await p.press("#r-0-0", "Tab"); await p.waitForTimeout(300);
+  const low = await p.evaluate(() => ({adj:A().exercises[0].adj || null, next:A().exercises[0].sets[1].w}));
+  ok(low.adj && low.adj.w < live.w && Number(low.next) === low.adj.w, "corrigée vers moins de reps : nouvel ajustement, plus léger", low);
 
   const ssLive = await p.evaluate(() => { stopRest(); S.profile.active = {id:"b", name:"T", start:Date.now(), exercises:[{exId:"dc-barre", sets:[{w:"60", r:"8"}]}, {exId:"rowing-barre", sets:[{w:"60", r:"8"}]}]}; tab = "seance"; render();
     ACT["ex-ss"]({dataset:{i:"0"}}); return {ss:A().exercises.map(x => x.ss), wrap:!!document.querySelector(".ss-wrap"), n:document.querySelectorAll(".ss-wrap .ex").length}; });
@@ -166,7 +174,71 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     S.profile.routines = R; S.profile.startersOff = off; S.workouts = W; S.profile.active = act; render(); return out; });
   ok(st.kept === "r-pull,u9" && st.fresh === 0, "programmes de départ retirés, sauf s'ils ont été modifiés ; un nouveau joueur n'en a aucun", st);
   ok(st.empty && st.choose === null && st.exam && st.mine && !st.card, "sans séance : « Pas encore de séance », bilan du Pr Noxwell ou séance à soi, aucune séance conseillée", st);
+  // Satiété (22 nov. 2026) : 20 min de marche ne remontent plus à 100 %, même pour un joueur qui marche souvent
+  const sat = await p.evaluate(() => { const D = 864e5, H = 36e5, n = Date.now(), W = S.workouts, saved = JSON.stringify(S.profile.creature || null), bw = S.profile.bw; S.profile.bw = 80;
+    const set = (w, r) => ({w:String(w), r:String(r), done:true}), mus = k => ({id:"sm" + k, name:"x", start:n - k * D - H, end:n - k * D, prs:[], exercises:[{exId:"squat", feel:3, sets:[set(80, 8), set(80, 8), set(80, 8)]}, {exId:"dc-barre", feel:3, sets:[set(60, 8), set(60, 8), set(60, 8)]}, {exId:"rowing-barre", feel:3, sets:[set(50, 10), set(50, 10), set(50, 10)]}]});
+    const walk = (k, min) => ({id:"sw" + k + "_" + min, name:"m", start:n - k * D - min * 60e3, end:n - k * D, act:{k:"marche", min}, exercises:[], prs:[]});
+    const feed = (hist, w) => { S.workouts = [...hist, w]; delete S.profile.creature; Object.assign(creatureState(), {fed:[], fridge:[], meal:null, sat:5, satT:n - 1, full:0, born:n - 100 * D}); return Math.round(creatureFeed(w).satAfter); };
+    const h = [mus(2), mus(4), mus(6), walk(3, 20), walk(5, 20), walk(8, 20)];
+    const r = {walk:feed(h, walk(0, 20)), mu:feed(h, {...mus(0), id:"sm0x"}), newWalk:feed([], walk(0, 20)), mass:gymFood(walk(0, 20)) > satFood(walk(0, 20))};
+    S.workouts = W; S.profile.creature = JSON.parse(saved); if(!S.profile.creature) delete S.profile.creature; S.profile.bw = bw; return r; });
+  ok(sat.walk <= 40 && sat.mu === 100 && sat.newWalk <= 40 && sat.mass, "satiété : 20 min de marche ne remontent plus de 5 à 100 % (même habituelles) ; la muscu habituelle oui ; la masse garde ses calories", sat);
+  // Heure de fin (24 nov. 2026) : au rythme prévu (série, puis repos entier), elle reste stable d'une série à l'autre, repos en cours compris
+  const fin2 = await p.evaluate(() => { const W = S.workouts, act = S.profile.active, rs = restState; S.workouts = [];
+    startWorkout("T", ["dc-barre", "elev-lat"].map(id => ({exId:id, sets:[blankSet(), blankSet(), blankSet()]}))); const a = A(); a.exercises.forEach(ex => ex.sets = ex.sets.filter(x => !x.warm));
+    const ends = [], endAt = () => a.start + ((Date.now() - a.start) / 60000 + sessLeft(a)) * 60000;
+    const first = endAt(); a.start -= 90 * 1000;   // mise en place du 1er exercice
+    a.exercises.forEach((ex, i) => ex.sets.forEach((st, j) => { if(j === 0 && i > 0) a.start -= 90 * 1000;
+      a.start -= 40 * 1000; st.w = "20"; st.r = "10"; st.done = true; const r = sessRestOf(exById(ex.exId)); restState = {end:Date.now() + r * 1000, total:r * 1000};
+      ends.push(endAt()); a.start -= r * 1000; restState = null; }));
+    const spread = Math.round((Math.max(...ends.slice(0, -1)) - Math.min(...ends.slice(0, -1))) / 60000 * 10) / 10, txt = sessLeftTxt(a);
+    S.profile.active = act; S.workouts = W; restState = rs; return {spread, drift:Math.round((ends[0] - first) / 60000 * 10) / 10, txt}; });
+  ok(fin2.spread <= 1.5 && Math.abs(fin2.drift) <= 1.5, "heure de fin stable (±1,5 min) quand la séance suit le rythme prévu, repos en cours compté", fin2);
+  // Audit masse musculaire (24 nov. 2026) : double progression garantie, abdos chaque semaine, muscles sans créneau qui suivent leur groupe
+  const am = await p.evaluate(() => { const D = 864e5, n = Date.now(), W = S.workouts, eq = S.profile.equip, bw = S.profile.bw, r = {}; S.profile.bw = 80; S.profile.exOpts = {}; S.profile.ranges = {}; delete S.profile.lightWeek;
+    S.workouts = []; const seq = [];
+    for(let k = 0; k < 6; k++){ const t = n - (30 - k * 4) * D, c = coach("dc-halteres", t, 3), w = num(c.w) || 10, rr = (num(c.r) || c.lo) + 2; seq.push(w);
+      S.workouts.push({id:"am" + k, name:"x", start:t, end:t + 36e5, prs:[], exercises:[{exId:"dc-halteres", feel:2, sets:[1, 2, 3].map(() => ({w:String(w), r:String(rr), done:true}))}]}); }
+    r.seq = seq; S.profile.equip = "salle"; S.workouts = []; S.profile.nox = {v:1};
+    const g = generatePlan({days:DEFAULT_DAYS[3].map((dow, i) => ({dow, muscles:TEMPLATES[3][0].days[i].slice(), off:{}, min:45})), noNovelty:true});
+    r.abs = g.days.flatMap(d => d.items).filter(it => it.muscle === "Abdos").length;
+    const c = {levels:{}, lastWorked:{}, peak:{}}, set = (w, rr) => ({w:String(w), r:String(rr), done:true});
+    S.workouts = [{id:"lw", name:"x", start:n - D, end:n - D, prs:[], exercises:[{exId:"tractions", feel:3, sets:[set("", 12), set("", 12), set("", 12)]}, {exId:"rowing-barre", feel:3, sets:[set(80, 8), set(80, 8), set(80, 8)]}]}];
+    growMuscles(c, S.workouts[0]); r.lomb = c.levels.Lombaires || 0; r.dos = c.levels["Grand dorsal"] || 0;
+    S.workouts = W; S.profile.equip = eq; S.profile.bw = bw; return r; });
+  ok(am.seq[5] > am.seq[1], "objectif dépassé de 2 reps, ressenti facile : la charge monte (plus jamais bloquée par l'arrondi au palier)", am.seq);
+  ok(am.abs >= 1, "full body court : au moins un exercice d'abdos dans la semaine", am.abs);
+  ok(am.lomb > 0 && am.dos > 0, "muscles sans créneau (lombaires) : ils suivent leur groupe travaillé", am);
+  // Exercice sauté (26 nov. 2026) : cocher la 1re série d'un exercice avant un autre non commencé → il remonte
+  const sk = await p.evaluate(async () => { const act = S.profile.active, r = {}; closeSheet(); tab = "seance";
+    const go = (ids, ss) => { S.profile.active = null; startWorkout("T", ids.map((id, k) => ({exId:id, ...(ss && ss[k] ? {ss:ss[k]} : {}), sets:[blankSet(), blankSet()]})));
+      A().exercises.forEach(x => x.sets = x.sets.filter(y => !y.warm)); render(); };
+    const tick = (i) => { const tr = document.querySelector(`.ex[data-i="${i}"] tr.set:not(.warm)`); tr.querySelector('[data-f="w"]').value = "20"; tr.querySelector('[data-f="r"]').value = "10";
+      tr.querySelector('[data-f="w"]').dispatchEvent(new Event("input", {bubbles:true})); tr.querySelector('[data-f="r"]').dispatchEvent(new Event("input", {bubbles:true})); tr.querySelector('[data-act="check"]').click(); };
+    const order = () => A().exercises.map(x => x.exId).join(",");
+    go(["dc-barre", "squat", "curl-barre"]); tick(0); r.inOrder = order();
+    go(["dc-barre", "squat", "curl-barre"]); tick(1); r.skip = order(); r.toast = (document.querySelector(".toast") || {}).textContent || "";
+    tick(0); r.second = order();   // 2e série du même exercice : rien ne bouge
+    go(["dc-barre", "elev-lat", "ext-poulie", "curl-barre"], [null, "A", "A", null]); tick(3); r.ss = order();
+    go(["dc-barre", "elev-lat", "ext-poulie", "curl-barre"], [null, "A", "A", null]); tick(2); r.ssBlock = order();
+    S.profile.active = act; render(); return r; });
+  ok(sk.inOrder === "dc-barre,squat,curl-barre" && sk.skip === "squat,dc-barre,curl-barre" && /Squat.*passe avant/.test(sk.toast), "exercice sauté : le squat commencé avant le développé remonte ; dans l'ordre, rien ne bouge", sk);
+  ok(sk.second === "squat,dc-barre,curl-barre", "seule la 1re série d'un exercice déclenche le réordonnement", sk.second);
+  ok(sk.ss === "curl-barre,dc-barre,elev-lat,ext-poulie" && sk.ssBlock === "elev-lat,ext-poulie,dc-barre,curl-barre", "supersets : jamais coupés, un superset commencé remonte d'un bloc", sk);
   ok(ld.restAdv === true, "déjà une séance aujourd'hui : repos conseillé, la séance reste en option", ld.restAdv);
+
+  // Note par exercice : saisie en séance, affichée sous le nom, retrouvée dans la fiche, gardée à l'import
+  await p.evaluate(() => { closeSheet(); if(S.profile.active) S.profile.active = null; delete (S.profile.exOpts || {})["dc-barre"]; startWorkout("N", [{exId:"dc-barre", sets:[blankSet()]}]); tab = "seance"; render(); });
+  await p.click('.note-btn[data-id="dc-barre"]'); await p.waitForTimeout(150);
+  await p.fill("#ex-note-in", "Banc cran 3 <b>\nprise 1 doigt après l'anneau"); await p.click('[data-act="note-ok"]'); await p.waitForTimeout(150);
+  const nt = await p.evaluate(async () => { const r = {saved:exNote("dc-barre"), card:(document.querySelector(".ex-note") || {}).textContent || "", html:!!document.querySelector(".ex-note b"), on:!!document.querySelector(".note-btn.on")};
+    document.querySelector('[data-act="ex-info"]').click(); const ta = document.getElementById("ex-note-in"); r.info = ta && ta.value;
+    closeSheet(); const save = JSON.parse(JSON.stringify(S.profile.exOpts)); S.profile.exOpts = {"dc-barre":{uni:1}};
+    await importText(JSON.stringify({app:"carnet-fonte", profile:{exOpts:{"dc-barre":save["dc-barre"], squat:{note:"x".repeat(900)}}}, workouts:[]}));
+    r.imp = exNote("dc-barre"); r.long = exNote("squat").length; r.uni = exOpt("dc-barre").uni;
+    S.profile.active = null; render(); return r; });
+  ok(/cran 3/.test(nt.saved) && /cran 3 <b>/.test(nt.card) && !nt.html && nt.on && nt.info === nt.saved, "note d'exercice : saisie en séance, affichée échappée sous le nom, retrouvée dans la fiche", nt);
+  ok(nt.imp === nt.saved && nt.long === 500 && nt.uni === 1, "note d'exercice : reprise d'une sauvegarde sans écraser les réglages, 500 caractères max", nt);
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();

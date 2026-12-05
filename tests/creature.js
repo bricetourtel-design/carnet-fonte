@@ -129,7 +129,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     const w1 = c.weight, d = mk("fd3", 800); S.workouts.push(d); const f3 = creatureFeed(d); const ome = c.fridge.some(x => x.k === "omelette"), still = Math.abs(c.weight - w1 - gymFood(d) / 1000 * CREATURE_CFG.kgPerTonne) < 1e-9;
     const res = {r1, s1, grew, s2, fr:poulet && poulet.kg, eaten2:Math.round(f2.eaten), steak, ome, still, full:f3.satAfter, plateau:c.full - n};
     S.workouts = W; S.profile.creature = JSON.parse(saved); saveLocal(); return res; });
-  ok(meal.r1 === 1000 && meal.s1 === 66 && meal.grew, "nouveau joueur : séance habituelle ≈ 2 333 kg ; 1 000 kg comblent 3/7 du creux (40 → 66 %), et il grossit", meal);
+  ok(meal.r1 === 1000 && meal.s1 === 55 && meal.grew, "nouveau joueur : séance de référence 4 t ; 1 000 kg comblent 1/4 du creux (40 → 55 %), et il grossit", meal);
   ok(meal.s2 === 100 && meal.fr + meal.eaten2 === 5000 && meal.fr > 0, "il mange jusqu'à 100 %, le reste part au frigo", meal);
   // Séance habituelle → 100 % sans stock ; plus que d'habitude → surplus au frigo ; moins → pas 100 %
   const usual = await p.evaluate(() => { const n = Date.now(), D = 864e5, H = 3600e3, W = S.workouts, saved = JSON.stringify(S.profile.creature);
@@ -149,11 +149,17 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     const st = fridgeEat(c, "f-st"); const s1 = Math.round(satExact(c)), pl = Math.round((c.full - n)/H);
     c.sat = 50; c.satT = n; c.full = 0; const kg = fridgeEatOldest(c); const oldGone = !c.fridge.some(x => x.id === "f-old"), s2 = Math.round(satExact(c));
     const again = fridgeEat(c, "f-new");
-    c.fridge.push({id:"f-rot", k:"poulet", kg:700, t:n - 5*D - 6e4}); fridgeTick(c); const rot = !c.fridge.some(x => x.id === "f-rot") && c.spoiled && c.spoiled.kg === 700, ome = c.fridge.some(x => x.id === "f-om");
-    S.workouts = W; S.profile.creature = JSON.parse(saved); saveLocal(); return {s1, pl, steak:!c.fridge.some(x => x.id === "f-st"), kg:Math.round(kg), oldGone, s2, full:again && again.full, rot, ome}; });
+    c.fridge.push({id:"f-rot", k:"poulet", kg:700, t:n - 5*D - 6e4}); fridgeTick(c); const rot = c.fridge.some(x => x.id === "f-rot" && x.bad) && c.spoiled && c.spoiled.kg === 700, ome = c.fridge.some(x => x.id === "f-om");
+    // Périmé (25 nov. 2026) : il reste, grisé et immangeable, ne compte plus dans le frigo ; « Nettoyer le frigo » le jette
+    c.sat = 40; c.satT = n; const refuse = fridgeEat(c, "f-rot"), kgBad = fridgeKg(c) - c.fridge.filter(x => !x.bad && (x.k === "poulet" || x.k === "or")).reduce((t, x) => t + x.kg, 0), bubble = gymonLines(c).join(" | ");
+    tab = "creature"; render(); fridgeSheet(); const sh = document.getElementById("sheet-in"), btn = !!sh.querySelector('[data-act="fr-clean"]'), grey = /périmé/.test(sh.querySelector('[data-act="fr-clean"]').textContent) && !sh.querySelector(".fr-row.bad");
+    sh.querySelector('[data-act="fr-clean"]').click(); const cleaned = !c.fridge.some(x => x.bad) && c.fridge.some(x => x.id === "f-om"); closeSheet();
+    S.workouts = W; S.profile.creature = JSON.parse(saved); saveLocal(); return {s1, pl, steak:!c.fridge.some(x => x.id === "f-st"), kg:Math.round(kg), oldGone, s2, full:again && again.full, rot, ome,
+      refuse:!!(refuse && refuse.bad), kgBad, bubble:/nettoyer/.test(bubble), btn, grey, cleaned}; });
   ok(fr.steak && fr.s1 === 70 && fr.pl === 12, "steak : +1 ration (50 → 70 %) et 12 h à 100 %… au niveau atteint", fr);
   ok(fr.oldGone && fr.s2 === 100 && fr.full, "« Nourrir avec le plus ancien » : le poulet le plus vieux d'abord, jusqu'à 100 % ; rassasié, il refuse", fr);
   ok(fr.rot && fr.ome, "le poulet périme au bout de 5 jours (message) ; l'omelette ne périme pas", fr);
+  ok(fr.refuse && fr.kgBad === 0 && fr.bubble && fr.btn && fr.grey && fr.cleaned, "périmé : reste au frigo (résumé dans le bouton), il le refuse, ne compte plus ; il demande de nettoyer ; « Nettoyer le frigo » le jette (l'omelette reste)", fr);
   // Boîte de pois chiches : après 30 jours, 1 chance sur 40 par jour, une seule ; ouverte toute seule sous 5 % → 50 %
   const peas = await p.evaluate(() => { const c = creatureState(), n = Date.now(), D = 864e5, saved = JSON.stringify(c), W = S.workouts, r0 = PEAS.roll;
     PEAS.roll = () => true; c.dead = null; c.peas = null; c.peasDay = null;
@@ -174,6 +180,14 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     c.wk = {k:weekStart(n) - 7*D, min:90, full:false}; const partial = festinCheck(c);
     S.profile.creature = JSON.parse(saved); saveLocal(); return {yes, steak, twice, low, partial}; });
   ok(fest.yes && fest.steak && !fest.twice && !fest.low && !fest.partial, "festin : semaine entière jamais sous 50 % → festin + steak, une seule fois ; rien sous 50 % ou semaine incomplète", fest);
+  // Frigo regroupé (25 nov. 2026) : une ligne par aliment ; le poulet le plus ancien est mangé d'abord
+  const grp = await p.evaluate(() => { const c = creatureState(), n = Date.now(), D = 864e5, saved = JSON.stringify(c);
+    c.dead = null; c.stage = Math.max(5, c.stage); c.sat = 60; c.satT = n; c.full = 0; c.peas = null;
+    c.fridge = [{id:"g1", k:"poulet", kg:300, t:n - 3*D}, {id:"g2", k:"poulet", kg:300, t:n - 2*D}, {id:"g3", k:"poulet", kg:300, t:n - D}, {id:"g4", k:"steak", kg:0, t:n - D}, {id:"g5", k:"steak", kg:0, t:n}, {id:"g6", k:"poulet", kg:500, t:n - 6*D}];
+    fridgeTick(c); fridgeSheet(); const sh = document.getElementById("sheet-in"), rows = sh.querySelectorAll(".fr-row").length, txt = sh.textContent.replace(/\s+/g, " ");
+    sh.querySelector('[data-act="fr-eat"][data-k="poulet"]').click(); const oldFirst = !c.fridge.some(x => x.id === "g1"), newKept = c.fridge.some(x => x.id === "g3" || x.id === "g2");
+    S.profile.creature = JSON.parse(saved); saveLocal(); closeSheet(); gyAte = null; render(); return {rows, steaks:/Steak du record × 2/.test(txt), poulet:/900 kg/.test(txt), clean:/Nettoyer le frigo/.test(txt), oldFirst, newKept}; });
+  ok(grp.rows === 2 && grp.steaks && grp.poulet && grp.clean && grp.oldFirst, "frigo regroupé : une ligne Poulet (900 kg) et une ligne Steak × 2, le périmé dans le bouton ; il mange le poulet le plus ancien d'abord", grp);
   // Interface : la case Satiété ouvre le frigo (option C), on le nourrit depuis le frigo, il attrape la portion
   const ui = await p.evaluate(async () => { const c = creatureState(), n = Date.now(), D = 864e5, saved = JSON.stringify(c);
     c.dead = null; c.stage = Math.max(5, c.stage); c.sat = 40; c.satT = n; c.full = 0; c.peas = {t:n}; c.spoiled = null; c.peasUsed = null; c.lastMeal = null; c.ateTs = 0;
@@ -223,14 +237,15 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(mig2.join() === "70,40", "mise à jour : satiété = vitalité du moment (70 %), 40 % au moins pour que personne ne meure de la mise à jour", mig2);
   await p.click('.tabs [data-tab="creature"]'); if(SHOTS) await p.screenshot({path:path.join(SHOTS, "c3.png"), fullPage:true});
 
-  // Croissance v2 : chaque séance fait grossir le muscle travaillé, sans plafond de force, de moins en moins vite, max 4,5
-  const grow = await p.evaluate(() => { const c = {levels:{}}, out = [], n = Date.now(), W = (i, prs) => ({end:n + i*3600000, prs:prs||[], exercises:[{exId:"dc-barre", sets:[1,2,3,4].map(() => ({w:"60", r:"10", done:true}))}]});
+  // Croissance v4 (24 nov. 2026) : chaque séance rapproche le muscle travaillé de sa force réelle, sans la dépasser
+  const grow = await p.evaluate(() => { const bw0 = S.profile.bw, W0 = S.workouts; S.profile.bw = 50; S.workouts = [{id:"gr", name:"x", start:Date.now() - 864e5, end:Date.now() - 864e5, prs:[], exercises:[{exId:"dc-barre", sets:[{w:"75", r:"5", done:true}]}]}];   // 1RM ≈ 87 kg = 1,75 × 50 kg : élite
+    const c = {levels:{}}, out = [], n = Date.now(), W = (i, prs) => ({end:n + i*3600000, prs:prs||[], exercises:[{exId:"dc-barre", sets:[1,2,3,4].map(() => ({w:"60", r:"10", done:true}))}]});
     for(let i=0;i<4;i++){ growMuscles(c, W(i)); out.push(c.levels.Pectoraux); }
     for(let i=4;i<120;i++) growMuscles(c, W(i));
     const a = {levels:{Pectoraux:2}}, b = {levels:{Pectoraux:2}}; growMuscles(a, W(1)); growMuscles(b, W(1, ["dc-barre"]));
-    return {out, last:c.levels.Pectoraux, legs:c.levels.Jambes||0, gain:a.levels.Pectoraux - 2, prGain:b.levels.Pectoraux - 2}; });
+    const r = {out, last:c.levels.Pectoraux, legs:c.levels.Jambes||0, gain:a.levels.Pectoraux - 2, prGain:b.levels.Pectoraux - 2}; S.profile.bw = bw0; S.workouts = W0; return r; });
   ok(grow.out[0] > 0.1 && grow.out.every((x,i,a) => i===0 || x > a[i-1]), "chaque séance fait grossir le muscle travaillé (4 séries ≈ +0,16)", grow.out);
-  ok(grow.last > 4 && grow.last <= 4.5 && grow.legs === 0, "plus de plafond de force : il continue de grossir jusqu'à 4,5 ; les muscles non travaillés ne bougent pas", grow);
+  ok(grow.last > 4 && grow.last <= 4.5 && grow.legs === 0, "force d'élite : il monte jusqu'à 4,5 (10/10) ; les muscles non travaillés ne bougent pas", grow);
   ok(grow.prGain > grow.gain + 0.1, "un record donne un bonus de croissance", grow);
   // Fonte : après 14 jours sans travailler un muscle, il fond doucement (jamais sous 40 % de son maximum)
   const melt = await p.evaluate(() => { const D = 864e5, n = Date.now(), c = {levels:{Jambes:3}, lastWorked:{Jambes:n - 20*D}, peak:{Jambes:3}};
@@ -405,7 +420,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     S.profile.creature = JSON.parse(saved); saveLocal(); closeSheet(); render();
     return {r1, r2, r3, r4:{stage:r4.stage, look:r4.look, biceps:r4.levels.Biceps}, bad};
   });
-  ok(rs.r1.stage === 7 && rs.r1.fid === 25 && rs.r1.name === "Rocky<b>" && rs.r1.col === 18 && rs.r1.jambes === 4.5, "sauvegarde : un Gymon plus avancé remplace l'œuf (stade, séances, nom, couleur rare, muscles bornés)", rs.r1);
+  ok(rs.r1.stage === 7 && rs.r1.fid === 25 && rs.r1.name === "Rocky<b>" && rs.r1.col === 18 && !(rs.r1.jambes > 4.5), "sauvegarde : un Gymon plus avancé remplace l'œuf (stade, séances, nom, couleur rare, muscles bornés)", rs.r1);
   ok(!rs.r1.hack && rs.r1.fed.join() === "w1" && rs.r1.graves === 1, "sauvegarde : champs inconnus et identifiants douteux écartés ; l'œuf neuf ne laisse pas de souvenir", rs.r1);
   ok(rs.r2.fid === 40, "sauvegarde : un Gymon du téléphone plus avancé est gardé", rs.r2);
   ok(rs.r3.fid === 25 && rs.r3.graves === 2 && rs.r3.last === 10, "sauvegarde : le Gymon remplacé part dans les souvenirs", rs.r3);
@@ -427,7 +442,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     S.workouts = JSON.parse(W); S.profile.creature = JSON.parse(saved); saveLocal(); render();
     return {sq, mig, bars, sheet:/Quadriceps/.test(sheet) && /Ischios/.test(sheet) && /JAMBES|Jambes/.test(sheet), svgOk}; });
   ok(g17.sq.Quadriceps > g17.sq.Fessiers && g17.sq.Fessiers > g17.sq.Adducteurs && !g17.sq.Mollets && !g17.sq.Jambes, "squat : quadriceps > fessiers > adducteurs, mollets intacts", g17.sq);
-  ok(g17.mig.mv === 3 && !g17.mig.keys.includes("Jambes") && g17.mig.q > 0 && g17.mig.m === 0 && g17.mig.refQ, "mise à jour : niveaux recalculés par muscle depuis l'historique (mollets jamais travaillés : 0), avant/après remis à zéro", g17.mig);
+  ok(g17.mig.mv === 5 && !g17.mig.keys.includes("Jambes") && g17.mig.q > 0 && g17.mig.m === 0 && g17.mig.refQ, "mise à jour : niveaux recalculés par muscle depuis l'historique (mollets jamais travaillés : 0), avant/après remis à zéro", g17.mig);
   ok(g17.bars === 7 && g17.sheet && g17.svgOk, "page Gymon : case « Muscles » par catégorie, fiche détaillée par muscle", g17);
 
   // Souvenirs et douche (14 nov. 2026)
@@ -542,7 +557,19 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     return {adv, nov, nobw}; });
   ok(cu.adv.score >= 4 && cu.adv.lv[0] >= 1.4 && cu.adv.lv[3] >= 2.9 && cu.adv.lv[3] <= 0.9 * cu.adv.score + 0.01, "avancé : chaque séance comble 40 % de l'écart à sa force (≈ 1,4 puis ≈ 3 après 4 séances)", cu.adv);
   ok(cu.nov.lv[0] >= 0.16 && cu.nov.lv[0] <= 0.35 && cu.nov.lv[3] < 1 && cu.nov.lv[3] < cu.adv.lv[0], "débutant : jamais moins que la croissance par séries, cible basse (vite atteinte)", cu.nov);
-  ok(cu.nobw.lv[0] < 0.2, "sans poids de corps : pas de cible, croissance habituelle", cu.nobw);
+  // Musculature v4 (24 nov. 2026) : le Gymon ne dépasse jamais la force réelle, quel que soit le volume ; plus fort = plus gros
+  const v4 = await p.evaluate(() => { const c = creatureState(), saved = JSON.stringify(c), W = JSON.stringify(S.workouts), bw0 = S.profile.bw, sx0 = S.profile.sex, n = Date.now(), D = 864e5;
+    S.profile.bw = 80; S.profile.sex = "h"; const set = (w, r) => ({w:String(w), r:String(r), done:true});
+    const mk = (i, kg, k) => ({id:"v4" + i, name:"x", start:n - (60 - i) * D, end:n - (60 - i) * D + 36e5, prs:[], exercises:[{exId:"dc-barre", sets:Array.from({length:k}, () => set(kg, 5))}]});
+    S.workouts = []; c.levels = {}; c.peak = {}; c.lastWorked = {};
+    for(let i = 0; i < 40; i++){ const w = mk(i, 70, 8); S.workouts.push(w); growMuscles(c, w); }
+    const flat = c.levels.Pectoraux, T = 0.9 * strengthByMuscle().res.Pectoraux.score;
+    for(let i = 40; i < 46; i++){ const w = mk(i, 100, 3); S.workouts.push(w); growMuscles(c, w); }
+    const strong = c.levels.Pectoraux;
+    S.profile.bw = bw0; S.profile.sex = sx0; S.workouts = JSON.parse(W); S.profile.creature = JSON.parse(saved); saveLocal(); render();
+    return {flat, T:Math.round(T * 100) / 100, strong, ten:Math.round(flat / 4.5 * 10)}; });
+  ok(v4.flat <= v4.T + 0.01 && v4.ten <= 6 && v4.strong > v4.flat + 0.5, "40 séances × 8 séries au même développé (70 kg × 5 pour 80 kg) : bloqué à sa force (≤ 6/10) ; plus fort (100 kg) → plus gros", v4);
+  ok(cu.nobw.score === null && Math.max(...cu.nobw.lv) <= 1.35, "sans poids de corps : force non mesurée, muscles plafonnés à ≈ 3/10", cu.nobw);
 
   // Bandeau de repos : chrono et boutons sur une seule ligne, même avec la réaction du Gymon au-dessus (15 nov. 2026)
   const rl = await p.evaluate(() => { const W = JSON.stringify(S.workouts); S.profile.active = null;
@@ -613,9 +640,9 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     const run = (id, t) => ({id, name:"c", start:t - H, end:t, prs:[], exercises:[{exId:"footing", feel:3, sets:[{w:"", r:"30", done:true}]}]});
     S.workouts = []; for(let k = 0; k < 4; k++){ S.workouts.push(mu("km" + k, n - (20 - k * 4) * D)); S.workouts.push(run("kc" + k, n - (18 - k * 4) * D)); }
     const r = {kindRun:sessionKind(run("x", n)), kindMu:sessionKind(mu("y", n))}, x = run("kc-new", n);
-    r.full = sessionFull(x); const c = {sat:100, satT:n - 56 * H, full:0, stage:5, weight:5, fridge:[], fed:[], born:n - 60 * D}; satEat(c, gymFood(x), n, undefined, false, "cardio"); r.sat = Math.round(c.sat);
+    r.full = sessionFull(x); const c = {sat:100, satT:n - 56 * H, full:0, stage:5, weight:5, fridge:[], fed:[], born:n - 60 * D}; satEat(c, satFood(x), n, undefined, false, "cardio"); r.sat = Math.round(c.sat);
     S.workouts = W; S.profile.creature = JSON.parse(saved); S.profile.bw = bw; saveLocal(); return r; });
-  ok(kind.kindRun === "cardio" && kind.kindMu === "muscu" && kind.full && kind.sat === 100, "séance cardio comparée aux séances cardio : footing habituel = séance complète et 100 %", kind);
+  ok(kind.kindRun === "cardio" && kind.kindMu === "muscu" && kind.full && kind.sat > 50 && kind.sat < 100, "footing habituel : séance complète (taille), mais la satiété ne remonte pas plus facilement qu'avec sa muscu habituelle (8 t)", kind);
   ok(cd.next[0] === 32 && cd.next[1] === "min" && /\+2 min/.test(cd.next[2]), "cardio : la prochaine fois, le coach propose 2 min de plus (ressenti idéal)", cd.next);
   ok(cd.backRed === 2 && cd.backNo === 0, "fessiers sollicités : rouges à travers le short, de dos", cd);
 
@@ -716,6 +743,48 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     r.gain = Math.round((c.weight - w0) * 1000) / 1000; const st = fridgeEatOldest(c); r.fridgeNoGain = Math.abs(c.weight - w0 - 3) < 1e-9;
     S.workouts = W; S.profile.creature = JSON.parse(saved); saveLocal(); return r; });
   ok(mass.mig === 15.06 && mass.wv === 3 && mass.gain === 3 && mass.fridgeNoGain, "masse : 60 g + 0,3 kg par tonne (50 t → 15,06 kg), même rassasié ; le frigo et le steak ne la changent pas", mass);
+  // Aura (24 nov. 2026) : le lien joueur–Gymon ; cosmétique (décor et répliques), découverte petit à petit, Noxwell la présente
+  const au = await p.evaluate(() => { const saved = JSON.stringify(S.profile.creature), W = S.workouts, D = 864e5, now = Date.now(), r = {};
+    const fresh = extra => { const c = creatureState(); delete c.aura; delete c.auraT; delete c.auraLog; delete c.auraSecrets; delete c.auraDay; delete c.auraVisitDay; delete c.auraNight;
+      Object.assign(c, {dead:null, stage:5, fidelity:10, sat:90, satT:now, full:0, washTs:now, seen:now}, extra || {}); auraInit(c); return c; };
+    let c = fresh(); r.init = c.aura; const stats0 = JSON.stringify([c.stage, c.fidelity, c.levels, c.weight]);
+    const a0 = c.aura; auraAdd(c, "hug"); r.hugUp = c.aura > a0; for(let i = 0; i < 5; i++) auraAdd(c, "hug"); r.hugLog = c.auraLog.slice(0, 2).map(e => e.k);
+    r.secrets = Object.keys(c.auraSecrets).sort().join(); r.statsSame = JSON.stringify([c.stage, c.fidelity, c.levels, c.weight]) === stats0;
+    c = fresh({washTs:now - 12 * D, seen:now - 6 * D}); c.aura = 70; c.auraT = now - 6 * D; auraTick(c); r.decay = [Math.round(c.aura), c.auraLog.map(e => e.k).sort().join()];
+    c = fresh({fidelity:200, washTs:now - 40 * D, seen:now - 40 * D, sat:10}); c.aura = 30; c.auraT = now - 40 * D; auraTick(c); r.floor = Math.round(c.aura * 10) / 10;
+    c = fresh(); c.dead = {ts:now}; auraTick(c); r.dead = c.aura;
+    c = fresh(); c.aura = 60; tab = "creature"; render(); const g = document.querySelector(".aura-g");
+    r.gauge = !!g && !/%/.test(g.textContent) && !!document.getElementById("aura-bg");
+    g.click(); const sh = document.getElementById("sheet-in").textContent; r.sheet = /Son aura/.test(sh) && /Secrets d'aura/.test(sh) && /\d+ \/ \d+/.test(sh); closeSheet();
+    const ph = NOX_PHEN.find(x => x.k === "aura"); r.nox = !!ph && ph.t.length >= 3 && /!/.test(ph.t[0]) && /[A-Z]{4,}/.test(ph.t[0]);
+    r.fly = getComputedStyle(document.querySelector("#aura-bg .fl")).width;
+    S.workouts = W; S.profile.creature = JSON.parse(saved); saveLocal(); render(); return r; });
+  ok(au.init >= 40 && au.init <= 85 && au.dead === 0, "aura de départ calculée sur l'histoire (40 à 85) ; un Gymon mort est à 0", au);
+  ok(au.hugUp && au.hugLog[0] === "hugs" && /hug/.test(au.secrets) && au.statsSame, "un câlin la fait monter ; au 6e de la journée, elle baisse ; découverte notée ; stade, fidélité, muscles et poids intacts", au);
+  ok(au.decay[0] < 70 && /absent/.test(au.decay[1]) && /smell/.test(au.decay[1]), "absence et odeur : elle s'érode doucement, jour après jour", au.decay);
+  ok(au.floor >= 19.9 && au.floor <= 30, "un vieux Gymon ne retombe jamais tout à fait au niveau d'un nouveau-né (plancher selon l'ancienneté)", au.floor);
+  ok(au.gauge && au.sheet, "jauge verticale à gauche sans pourcentage, décor en fond ; la toucher ouvre « Son aura » avec ses secrets", au);
+  ok(au.nox && au.fly === "3px", "le Pr Noxwell présente l'aura en plusieurs temps, fou d'abord ; lucioles fines (3 px)", au);
+  // Bug remonté (25 nov. 2026) : séance en cours, le minuteur de repos recouvrait les boutons de la page Gymon
+  const rb = await p.evaluate(async () => { const act = S.profile.active, rs = restState; closeSheet();
+    startWorkout("T", [{exId:"dc-barre", sets:[blankSet()]}]); tab = "creature"; render(); startRest(90); await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 400)); const rest = document.getElementById("rest").getBoundingClientRect(), acts = [...document.querySelectorAll(".gy-act")].map(x => x.getBoundingClientRect());
+    const covered = acts.filter(x => x.bottom > rest.top + 1).length; stopRest(); await new Promise(r => setTimeout(r, 100));
+    const after = document.querySelector(".gy-act").getBoundingClientRect().top; S.profile.active = act; restState = rs; render(); return {covered, n:acts.length, grew:after > acts[0].top}; });
+  ok(rb.n === 6 && rb.covered === 0 && rb.grew, "séance en cours : le minuteur ne recouvre plus les boutons du Gymon ; la page se rallonge quand il disparaît", rb);
+  // Crevettes dorées (25 nov. 2026) : 2 jours au frigo ; comparer son Gymon à celui d'un ami depuis Sociabiliser
+  const cmp = await p.evaluate(() => { const c = creatureState(), saved = JSON.stringify(c), fr0 = S.profile.friends, nm = S.profile.firstName, n = Date.now(), D = 864e5;
+    c.fridge = [{id:"sh1", k:"or", kg:500, t:n - 2.2 * D}, {id:"po1", k:"poulet", kg:500, t:n - 2.2 * D}]; fridgeTick(c);
+    const shrimp = [c.fridge.find(x => x.id === "sh1").bad > 0, !c.fridge.find(x => x.id === "po1").bad, FOODS.or.e === "🍤"];
+    S.profile.firstName = "Alex"; c.dead = null; c.stage = Math.max(5, c.stage); const pay = teamPayload("friend").replace(/\|[^|]*\|/, "|ami42|");
+    const pr = teamParse(pay.replace(/\|Alex\|/, "|Sam|")); S.profile.friends = []; addFriend(pr, true);
+    socialSheet(); const btn = document.querySelector('[data-act="friend-cmp"]'); btn.click();
+    const sh = document.getElementById("sheet-in"), txt = sh.textContent.replace(/\s+/g, " "), r = {shrimp, sheet:/Alex et Sam/.test(txt), svgs:sh.querySelectorAll(".cmp-g svg").length,
+      rows:sh.querySelectorAll(".cmp-r").length, poids:/Poids/.test(txt) && /Taille/.test(txt) && /Pectoraux/.test(txt), seen:/aujourd'hui/.test(txt)};
+    sh.querySelector('[data-act="gy-social-back"]').click(); r.back = /Sociabiliser/.test(document.getElementById("sheet-in").textContent); closeSheet();
+    S.profile.friends = fr0; S.profile.firstName = nm; S.profile.creature = JSON.parse(saved); saveLocal(); render(); return r; });
+  ok(cmp.shrimp.every(Boolean), "crevettes dorées 🍤 : périmées au bout de 2 jours (le poulet du même jour non)", cmp.shrimp);
+  ok(cmp.sheet && cmp.svgs === 2 && cmp.rows === 3 + 7 && cmp.poids && cmp.seen && cmp.back, "Sociabiliser : toucher un ami compare les deux Gymon côte à côte (poids, taille, séances, 7 groupes de muscles), retour à la liste", cmp);
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de la créature passent");

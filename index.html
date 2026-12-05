@@ -265,6 +265,15 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 .scan-frame{position:absolute;inset:14%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
 .team-ex{margin:0;padding-left:22px;font-size:14px;line-height:1.5}
 .friends{display:flex;flex-direction:column;gap:6px}.friend{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--fill)}
+button.friend{width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:48px}button.friend>span:nth-child(2){flex:1}.fr-go{font-style:normal;font-size:22px;color:var(--muted)}
+.cmp-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cmp-g{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.cmp-g .duo-svg{width:100%;height:170px;display:flex;align-items:flex-end;justify-content:center}.cmp-g .duo-svg svg{height:100%;width:auto;max-width:100%}
+.cmp-g small{color:var(--muted)}
+.cmp{display:flex;flex-direction:column;gap:6px}.cmp-h{margin:6px 0 0;text-align:center;font-weight:700;font-size:14px;color:var(--muted)}
+.cmp-r{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.cmp-l{font-size:13px;color:var(--muted);text-align:center;min-width:76px}
+.cmp-v{position:relative;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding-bottom:6px}.cmp-v.b{text-align:left}
+.cmp-v.win{color:var(--accent)}
+.cmp-v i{position:absolute;bottom:0;right:0;height:4px;border-radius:2px;background:currentColor;opacity:.55}.cmp-v.b i{right:auto;left:0}
 .friend .fr-svg{height:46px;width:40px;display:flex;align-items:flex-end;justify-content:center}.friend .fr-svg .creature{height:46px;width:auto}
 .friend small{display:block;color:var(--muted);font-size:12px}
 .celeb-team{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}.celeb-team .team-duo{background:rgba(255,255,255,.08);width:100%}
@@ -396,6 +405,11 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;font-variant-numer
 .chips.wrap{flex-wrap:wrap;overflow:visible;touch-action:auto}
 .ex-opts{display:flex;flex-direction:column;gap:10px}
 .ex-opts .row{align-items:center}
+.note-in{min-height:88px!important;font-family:inherit!important;font-size:16px!important;line-height:1.4;resize:vertical;border:1px solid var(--glass-line);background:var(--glass);border-radius:10px;padding:10px 12px;width:100%;color:var(--fg)}
+.note-f{display:flex;flex-direction:column;gap:6px}
+.ex-note{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(255,214,10,.10);border:1px solid rgba(255,214,10,.28);font-size:14px;line-height:1.35;color:var(--fg);white-space:pre-line;overflow-wrap:anywhere}
+.ex-note span:last-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note-btn{opacity:.55}.note-btn.on{opacity:1}
 .sw{width:50px;height:30px;border-radius:999px;border:0;background:var(--fill);position:relative;flex-shrink:0;padding:0}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 .sw[aria-pressed="true"]{background:var(--ok)}.sw[aria-pressed="true"]::after{transform:translateX(20px)}
@@ -740,7 +754,57 @@ body[data-tab="creature"] .top h1{font-size:20px;letter-spacing:-.01em}
 .gy-fit .gy-stage{flex:1 1 0;height:auto;min-height:170px;max-height:none}
 body[data-tab="creature"]{overscroll-behavior:none}
 body[data-fit="1"] main{padding-bottom:0}
+body[data-fit="1"].rest-pad main{padding-bottom:var(--rest-h,90px)}
 .gy-aura,.gy-spark{pointer-events:none}
+.fr-row.bad{opacity:.62;filter:grayscale(.7)}.fr-row.bad .fr-t span{color:#ff9f0a}
+.fr-q{display:block;font-size:15px;line-height:1.25;letter-spacing:-3px;margin:1px 0 2px;white-space:normal}.fr-q i{font-style:normal;font-weight:800;letter-spacing:0;margin-left:5px;color:var(--muted)}
+.fr-clean{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px}.fr-clean small{font-size:12.5px;font-weight:500;opacity:.9}
+/* Aura (24 nov. 2026) : décor de la page Gymon derrière le contenu, jauge verticale à gauche */
+#aura-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none}
+body.aura-on[data-tab="creature"] #aura-bg{display:block}
+body.aura-on[data-tab="creature"] #view{position:relative;z-index:1}
+body.aura-on[data-tab="creature"] .gy-aura,body.aura-on[data-tab="creature"] .gy-spark{display:none}
+#aura-bg .ly{position:absolute;inset:0;transition:opacity 1s ease}
+#aura-bg .l0{background:radial-gradient(120% 80% at 50% 45%,#0d0b12 0%,#050407 100%)}
+#aura-bg .l1{background:radial-gradient(110% 75% at 50% 45%,#1a1530 0%,#0b0914 100%)}
+#aura-bg .l2{background:radial-gradient(95% 70% at 50% 45%,#2A1F4D 0%,#140F24 70%)}
+#aura-bg .l3{background:radial-gradient(95% 70% at 50% 45%,#3b2a6e 0%,#1a1338 70%)}
+#aura-bg .l4{background:radial-gradient(100% 75% at 50% 42%,#4d3591 0%,#22164a 72%)}
+#aura-bg .la{background:linear-gradient(172deg,rgba(48,209,160,0) 6%,rgba(48,209,160,.32) 16%,rgba(139,92,246,.30) 28%,rgba(236,72,153,.22) 38%,rgba(236,72,153,0) 48%);filter:blur(16px)}
+#aura-bg i{position:absolute;display:block;transition:opacity 1s ease}
+#aura-bg .st{border-radius:50%;background:#fff;box-shadow:0 0 5px rgba(255,255,255,.55);animation:auTw 3.2s ease-in-out infinite}
+#aura-bg .rn{width:1.5px;height:26px;background:linear-gradient(180deg,rgba(185,179,204,0),rgba(185,179,204,.6));animation:auRain 1.1s linear infinite}
+#aura-bg .fl{width:3px;height:3px;border-radius:50%;background:#fff6c8;box-shadow:0 0 6px 2px rgba(255,236,150,.7);animation:auFly 6s ease-in-out infinite}
+#aura-bg .sh{width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);transform:rotate(-24deg);animation:auShoot 4.6s ease-in infinite}
+#aura-bg .bu{width:84px;height:84px;border-radius:50%;animation:auBurst 2.8s ease-out infinite;background:radial-gradient(circle,rgba(255,255,255,0) 38%,rgba(255,214,120,.95) 40%,rgba(255,214,120,0) 46%,rgba(236,72,153,0) 60%,rgba(236,72,153,.85) 62%,rgba(236,72,153,0) 68%)}
+body.aura-on[data-tab="creature"] .gy-stage .creature{filter:brightness(calc(.45 + .55 * var(--aura-lift,1))) saturate(calc(.3 + .7 * var(--aura-lift,1)));transition:filter 1s ease}
+body.aura-on.aura-glow[data-tab="creature"] .gy-stage .creature{filter:drop-shadow(0 0 10px rgba(255,236,170,.6))}
+.aura-g{position:absolute;left:-14px;top:12%;height:66%;width:26px;padding:0;border:0;background:transparent;display:flex;justify-content:center;z-index:3;cursor:pointer}
+.aura-g:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.aura-t{position:relative;display:block;width:6px;height:100%;border-radius:999px;background:rgba(185,179,204,.16);overflow:hidden}
+.aura-t b{position:absolute;left:0;right:0;bottom:0;border-radius:999px;transition:height 1.2s cubic-bezier(.2,.9,.3,1.1),background 1s,box-shadow 1s}
+.aura-g.pulse .aura-t{animation:auPulse .7s ease}
+.aura-fly{position:absolute;left:4px;font-size:18px;pointer-events:none;animation:auFall 1.6s ease-in both}
+.aura-fly.up{animation-name:auRise}
+.aura-ev{display:flex;flex-direction:column}
+.aura-ev>div{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}
+.aura-ev .ar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.aura-ev .ar.up{background:rgba(48,209,88,.18);color:#30D158}.aura-ev .ar.dn{background:rgba(255,159,10,.16);color:#FF9F0A}
+.aura-ev b{flex:1;font-size:15px;font-weight:600}.aura-ev small{color:var(--muted);font-size:12.5px}
+.aura-h{margin:6px 0 0;font-size:15px}
+.aura-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.aura-sec>div{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.08);font-size:12.5px;line-height:1.3;color:var(--muted)}
+.aura-sec>div.on{background:rgba(139,92,246,.14);color:var(--text,inherit)}
+.aura-sec i{font-style:normal;font-size:16px;line-height:1}
+@keyframes auTw{0%,100%{transform:scale(1)}50%{transform:scale(.55)}}
+@keyframes auRain{0%{transform:translateY(-40px)}100%{transform:translateY(110vh)}}
+@keyframes auFly{0%,100%{transform:translate(0,0)}33%{transform:translate(12px,-16px)}66%{transform:translate(-9px,-5px)}}
+@keyframes auShoot{0%,70%{transform:translate(0,0) rotate(-24deg);opacity:0}74%{opacity:1}100%{transform:translate(-220px,100px) rotate(-24deg);opacity:0}}
+@keyframes auBurst{0%{transform:scale(.15)}60%{transform:scale(1)}100%{transform:scale(1.15);filter:brightness(.4)}}
+@keyframes auPulse{0%{transform:scaleX(1)}40%{transform:scaleX(2)}100%{transform:scaleX(1)}}
+@keyframes auFall{0%{top:0;opacity:0}20%{opacity:1}100%{top:90%;opacity:0}}
+@keyframes auRise{0%{top:90%;opacity:0}20%{opacity:1}100%{top:0;opacity:0}}
+@media (prefers-reduced-motion: reduce){#aura-bg i,.aura-g.pulse .aura-t,.aura-fly{animation:none}.aura-fly{display:none}}
 .gy-stage .creature{height:96%;max-width:100%}
 .gy-lv{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:3px}
 .gy-lv i{display:block;width:7px;border-radius:3px;min-height:3px;background:var(--mc)}
@@ -971,7 +1035,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-11-22 i";
+const APP_VERSION = "2026-11-26 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1644,6 +1708,17 @@ function setExOpt(id, k, v){
   if(Object.keys(x).length) o[id] = x; else delete o[id];
   touchProfile();
 }
+// Note par exercice (26 nov. 2026) : mémo libre (réglage de la machine, placement, sensation), gardé dans exOpts[id].note, 500 caractères max
+const NOTE_MAX = 500;
+const exNote = id => { const n = exOpt(id).note; return typeof n === "string" ? n : ""; };
+const noteClean = t => String(t || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\n{3,}/g, "\n\n").slice(0, NOTE_MAX);
+const noteBox = id => `<textarea class="note-in" id="ex-note-in" data-id="${esc(id)}" maxlength="${NOTE_MAX}" rows="4" placeholder="Ex. : siège cran 4, dossier incliné, prise serrée, coudes rentrés…" aria-label="Ma note sur cet exercice">${esc(exNote(id))}</textarea>`;
+function noteSheet(id){ const e = exById(id); if(!e) return;
+  openSheet(`<h3>📝 Ma note</h3><p class="muted" style="margin:-6px 0 0">${esc(e.name)} · réglage, placement, ce qu'il faut retenir. Elle reviendra à chaque séance.</p>
+    ${noteBox(id)}
+    <button class="btn primary" data-act="note-ok">OK</button>
+    ${exNote(id) ? `<button class="btn ghost danger" data-act="note-del" data-id="${esc(id)}">Effacer la note</button>` : ""}`);
+  const t = document.getElementById("ex-note-in"); if(t && !exNote(id)) setTimeout(() => t.focus(), 60); }
 // Unilatéral : charge et reps notées pour un côté, le volume compte les deux. Figé dans la séance enregistrée (ex.uni) : changer l'option ne réécrit pas le passé
 const sideMul = (ex, w) => ex.uni || (w && w === S.profile.active && exOpt(ex.exId).uni) ? 2 : 1;
 function wVolume(w){ let v=0; w.exercises.forEach(ex => { const k = sideMul(ex, w); workSets(ex).forEach(s => v += num(s.w)*num(s.r)*k); }); return v; }
@@ -1656,7 +1731,9 @@ function lastSetsFor(exId, beforeTs){
   }
   return [];
 }
+let exHistMemo = null;   // cache le temps d'un rejeu (musculature du Gymon) : l'historique ne change pas pendant ce calcul
 function exHistory(exId){
+  if(exHistMemo && exHistMemo[exId]) return exHistMemo[exId];
   const out = [];
   S.workouts.forEach(w => w.exercises.forEach(ex => {
     if(ex.exId!==exId) return;
@@ -1664,9 +1741,9 @@ function exHistory(exId){
     let best = 0, maxW = 0, bestSet = null, vol = 0, reps = 0;
     sets.forEach(s => { const W=num(s.w), R=num(s.r), e=e1rm(W,R);
       vol += W*R*(ex.uni ? 2 : 1); reps += R; if(W>maxW) maxW=W; if(e>best){ best=e; bestSet=s; } });
-    out.push({ts:w.start, wid:w.id, sets, best, maxW, bestSet, vol, reps});
+    out.push({ts:w.start, wid:w.id, sets, best, maxW, bestSet, vol, reps, feel:ex.feel || 0});
   }));
-  return out.sort((a,b) => a.ts - b.ts);
+  out.sort((a,b) => a.ts - b.ts); if(exHistMemo) exHistMemo[exId] = out; return out;
 }
 function weekStart(ts){ const d = new Date(ts); d.setHours(0,0,0,0); const k = (d.getDay()+6)%7; d.setDate(d.getDate()-k); return d.getTime(); }
 
@@ -1761,6 +1838,15 @@ function actMet(a){
 const actKcal = (w, bw) => w.act && SPORTS[w.act.k] ? actMet(w.act) * (bw || bodyweight() || 75) * w.act.min / 60 : 0;
 const actFood = w => w.act ? Math.round(actKcal(w, bodyweight() || 75) * CARDIO_KG) : 0;
 const gymFood = w => wVolume(w) + cardioFood(w) + actFood(w);
+/* Satiété (22 nov. 2026, décision du propriétaire : remonter à 100 % doit rester dur) : le cardio et les activités comptent en calories nettes
+   (sans ce que le corps brûle au repos, 1 MET). La masse, elle, garde gymFood : rien de ce qui est déjà gagné ne bouge. */
+const netShare = met => met > 1 ? (met - 1) / met : 0;
+function satFood(w){
+  const bw = bodyweight() || 75; let k = 0;
+  w.exercises.forEach(ex => { const e = exById(ex.exId); if(!isCardio(e)) return; const m = (CARDIO_MET[e.id] || 6) * CARDIO_FEEL[ex.feel || 3]; k += m * bw * cardioMin(ex) / 60 * netShare(m); });
+  if(w.act && SPORTS[w.act.k]) k += actKcal(w, bw) * netShare(actMet(w.act));
+  return Math.round(wVolume(w) + k * CARDIO_KG);
+}
 const unitOf = e => TIMED.has(e && e.id) ? "s" : isCardio(e) ? "min" : "reps";
 function defaultRange(e){
   if(EX_RANGE[e.id]) return EX_RANGE[e.id];
@@ -1993,6 +2079,11 @@ function coachFresh(exId, beforeTs, planned){
       else if(rFeel === 4 && rMin >= lo && x <= rW){ x = rW; minRep = rMin;   // audit du 19 nov. 2026 : plus de zigzag (6 → 4 reps, −2,5 kg puis +2,5 kg)
         note = `Même charge que ta dernière séance ${mode==="lourd"?"lourde":"volume"} (${fmtN(rW)} kg × ${rMin}), qui était dure : on garde ${rMin} reps pour les rendre plus faciles.`; }
     }
+    // Double progression (audit du 24 nov. 2026) : objectif dépassé de 2 reps sans difficulté à une charge → la charge monte d'un palier.
+    // Sans cela, une séance « lourde » faite à 9 reps comptait comme « volume », la suivante repartait de l'estimation et l'arrondi
+    // au palier redonnait la même charge (haltères bloqués à 10 kg × 7 pendant des mois).
+    { const lW = Math.max(...last.sets.map(s => num(s.w))), lMin = Math.min(...last.sets.filter(s => num(s.w) === lW).map(s => num(s.r)));
+      if(lW > 0 && (last.feel || 3) <= 3 && lMin >= target + 2 && x <= lW){ x = lW + stepFor(e, lW); note = `La dernière fois : ${lMin} reps à ${fmtN(lW)} kg, au-delà de l'objectif (${target}) : on monte la charge.`; } }
     if(rebound && x < peak){ x = peak; note = `Fin de l'allègement : on reprend la charge d'avant (${fmtN(peak)} kg).`; }
     const wk = muscleSetsThisWeek(primOf(e), last.ts + 1);
     const notes = [];
@@ -2360,6 +2451,11 @@ function generatePlan(d){
   out.forEach(day => day.items.sort((a,b) => (a.muscle==="Abdos")-(b.muscle==="Abdos") || b.comp-a.comp || PRIO.indexOf(a.muscle)-PRIO.indexOf(b.muscle)));
   // Supersets (20 nov. 2026) : paires choisies à la main pour ce jour, sinon proposées si le joueur les accepte (examen de Noxwell)
   out.forEach(day => { const dd = days.find(x => x.dow === day.dow); ssApply(day, dd && Array.isArray(dd.ss) ? dd.ss : S.profile.ssPref === "oui" ? ssAuto(day.items) : []); day.est = Math.round(estMinutes(day.items)); });
+  // Abdos (audit du 24 nov. 2026) : en full body ou en séances courtes, aucun créneau abdos de la semaine ; on en ajoute un en fin de séance
+  if(out.length && !out.some(day => day.items.some(it => it.muscle === "Abdos"))){
+    const ab = prefer(candidatesFor("Abdos", st))[0], day = out.slice().sort((a, b) => (b.min - b.est) - (a.min - a.est))[0];
+    if(ab && day){ day.items.push({exId:ab.e.id, muscle:"Abdos", slot:"Abdos:w", comp:false, n:ab.n, sets:2}); day.est = Math.round(estMinutes(day.items)); }
+  }
   out.forEach(day => { if(cardioDow.has(day.dow) && day.items.length){ day.items.push({exId:cardioEx.id, muscle:"Cardio", slot:"cardio", comp:false, n:0, sets:1, cardio:true, min:cardioMinFor(day.min)}); day.est += cardioMinFor(day.min); } });
   // Alertes de récupération entre jours consécutifs
   const alerts = [], dset = new Set(out.map(x => x.dow));
@@ -2574,10 +2670,16 @@ const NOX_PHEN = [
   {k:"odeur", on:c => isSmelly(c), t:["Pouah ! Ces vapeurs vertes… et cette mouche !", "Après une bonne semaine sans douche, le spécimen sent. Aucun danger pour sa santé, beaucoup pour mon nez. Une douche, et c'est réglé."]},
   {k:"sueur", on:c => isSweaty(c), t:["Il transpire ! Signe d'un bon effort.", "Après une séance, il sue un moment. Une petite douche le remet à neuf."]},
   {k:"frigo", on:c => (c.fridge || []).length > 0, t:["Tiens, des restes au frigo !", "Ce qu'il ne mange pas tout de suite part au frigo. Ça se garde quelques jours, le plus ancien d'abord. Ne laisse rien périmer !"]},
+  {k:"perime", on:c => fridgeBad(c).length > 0, t:["POUAH ! Quelque chose a pourri dans le frigo !", "Ce qui périme ne se mange plus : ça reste là, ça pue, et ton spécimen fait la grimace. Ouvre le frigo et nettoie. Il adore quand c'est propre."]},
   {k:"crit", on:() => S.workouts.some(w => w.exercises.some(x => x.sets.some(y => y.crit))), t:["Coup critique réussi ! J'ai vu l'éclair ⚡", "Certaines séances cachent une série critique, sur un exercice qui te sort de ta zone de confort. Atteins l'objectif, et il mange double."]},
   {k:"record", on:() => S.workouts.some(w => (w.prs || []).length), t:["UN RECORD ! FASCINANT !", "Chaque record lui donne un bonus de muscle et un steak qui le cale longtemps. Ta force et la sienne sont liées."]},
   {k:"festin", on:c => (c.journal || []).some(j => j.k && /^f\d/.test(j.k)), t:["Un festin ! Quelle semaine…", "Une semaine sans jamais le laisser avoir faim, et le dimanche il a droit à un festin. La régularité, ça se mange."]},
   {k:"pois", on:c => !!c.peas || (c.journal || []).some(j => /pois chiches/.test(j.t || "")), t:["Une boîte de pois chiches ? Mystérieux…", "Elles arrivent rarement. Quand il est à bout de forces, il l'ouvre tout seul pour tenir. Garde-la précieusement."]},
+  {k:"aura", on:c => (c.auraLog || []).length > 0, t:["QU'EST-CE QUE C'EST QUE ÇA ?! Le ciel… il RÉPOND !", "Mes instruments s'affolent ! Regarde la petite jauge, à gauche… elle BOUGE ! J'appelle ça… l'<b>aura</b>. Oui. L'aura. Je viens de l'inventer.",
+    "Hypothèse n° 1 : elle mesure le lien entre toi et le spécimen. Pas tes muscles : son <b>cœur</b>. Hypothèse n° 2… je n'en ai pas encore.", "Elle ne change ni sa force, ni sa faim, ni sa taille. Juste son ciel, et son humeur. Touche la jauge : je note chaque découverte. À toi de percer ses secrets !"]},
+  {k:"aura-bas", on:c => (c.aura ?? 50) < 30 && (c.auraLog || []).length > 0, t:["Le ciel s'éteint… INQUIÉTANT.", "Le spécimen se sent seul. Je ne sais pas encore tout ce qui l'éteint… mais toi, tu sais ce que tu as oublié de faire."]},
+  {k:"aura-haut", on:c => (c.aura ?? 50) >= 80, t:["IL RAYONNE ! Une aurore… dans ton téléphone !", "Tu as trouvé comment le rendre heureux. Attention : plus elle est haute, plus elle retombe vite si tu le délaisses."]},
+  {k:"aura-secrets", on:c => Object.keys(c.auraSecrets || {}).length >= 6, t:["Six secrets d'aura percés ! Tu me dépasses, collègue.", "Il en reste… et certains sont bien cachés : des rituels, des moments, des nuits. Je n'en dis pas plus. Pour la science !"]},
   {k:"ami", on:() => (S.profile.friends || []).length > 0, t:["Un autre spécimen ! Pour la science, c'est inestimable.", "S'entraîner à deux, c'est plus de régularité. Et voir son Gymon à côté d'un autre… très instructif."]}
 ];
 function noxMaybePop(){
@@ -2587,7 +2689,7 @@ function noxMaybePop(){
   const go = (steps, btns, onPick) => { st.popDay = today; touchProfile(); noxStage(steps, btns, onPick); };
   const ph = NOX_PHEN.find(x => !st.seen[x.k] && x.on(c));
   if(ph){ st.seen[ph.k] = Date.now(); if(ph.k === "evo") st.stageSeen = c.stage;
-    return go([{t:ph.t[0], f:"grin", boom:true}, {t:ph.t[1], f:"smirk", end:true}], [["ok", "Compris !", true]], (k, leave) => leave("La science avance. J'observe !")); }
+    return go(ph.t.map((t, i) => ({t, f:i === 0 ? "grin" : i % 2 ? "smirk" : "grin", ...(i === 0 ? {boom:true} : {}), ...(i === ph.t.length - 1 ? {end:true} : {})})), [["ok", "Compris !", true]], (k, leave) => leave("La science avance. J'observe !")); }
   if(c.stage > (st.stageSeen ?? c.stage)) st.stageSeen = c.stage;   // évolution déjà expliquée une fois : on suit sans revenir
   const ex = noxExam(), pr = noxProof(), p = st.proto; if(!ex || !p) return;
   if(pr && pr.week > NOX.weeks && !(st.report || {})[p.k]){ (st.report = st.report || {})[p.k] = Date.now();
@@ -2626,7 +2728,11 @@ function noxExamOpen(at){
     <div class="nxe-nox"><div class="nxe-face">${noxSVG(NOX_HEAD)}</div><div class="nxe-bub"></div></div><div class="nxe-body"></div><div class="nxe-foot"></div>`;
   document.body.appendChild(el); lockBody(); noxDraw(false);
   el.addEventListener("click", noxExamClick);
-  el.addEventListener("input", e => { const k = e.target.dataset.in; if(k){ noxA[k] = e.target.value.replace(/[^\d.,]/g, ""); } });
+  // Saisie (poids, taille, âge, poids visé, charges max) : le bouton suit la réponse tout de suite, sans redessiner sous le doigt
+  // (23 nov. 2026 : il restait grisé jusqu'à « Précédent » puis « Suivant »)
+  const typed = e => { const k = e.target.dataset.in; if(!k) return; noxA[k] = e.target.value.replace(/[^\d.,]/g, "");
+    const nb = el.querySelector('[data-nxe="next"]'); if(nb) nb.disabled = !NOX_STEPS[noxStep].ok(); };
+  el.addEventListener("input", typed); el.addEventListener("change", typed);   // change : remplissage automatique du clavier
 }
 function noxExamClose(){ const el = document.getElementById("nox-exam"); if(el) el.remove(); unlockBody(); render(); }
 const noxRec = n => n <= 3 ? "Full body" : n === 4 ? "du haut / bas" : n === 5 ? "du haut / bas + push / pull / jambes" : "du push / pull / jambes deux fois";
@@ -3114,7 +3220,7 @@ function noxContractAward(){
   st.forEach((x, i) => { if(!x.ok || won.includes(i)) return; won.push(i); n++;
     memAdd(c, `nx${p.k}-${i}`, "Clause tenue : " + noxClauseTxt(x)[1].replace(/<[^>]+>/g, "") + ".", now, "📜"); });
   const full = n && won.length === st.length && !p.full;
-  if(full){ p.full = 1; c.boost = {until:now + STARS_H * 3600000}; memAdd(c, `nx${p.k}-full`, "Contrat rempli avec le Pr Noxwell, clause par clause ! Il a brillé d'étoiles pendant 2 jours.", now, "🏅"); }
+  if(full){ p.full = 1; c.boost = {until:now + STARS_H * 3600000}; auraAdd(c, "contract"); memAdd(c, `nx${p.k}-full`, "Contrat rempli avec le Pr Noxwell, clause par clause ! Il a brillé d'étoiles pendant 2 jours.", now, "🏅"); }
   if(n){ touchProfile(); toast(full ? `⭐ Contrat rempli ! ${creatureState().name || "Ton Gymon"} brille d'étoiles pendant 2 jours` : `📜 Clause tenue ! ${won.length}/${st.length} au contrat`); }
   return full ? 2 : n ? 1 : 0;
 }
@@ -3265,8 +3371,37 @@ function liveAdjust(i, j){
   if(diff > 0){ x = Math.min(Math.max(x, w + st), roundTo(w * 1.15, st)); while(x - st > w && repsAt(x) < tr) x -= st; }
   else { x = Math.max(Math.min(x, w - st), roundTo(w * 0.8, st), st); }
   if(x === w) return;
-  ex.adj = {w:+x.toFixed(2), r:tr, txt:`Série ${ex.sets.filter((y, k) => k <= j && !y.warm).length} : ${reps} reps au lieu de ${tr}. ${x > w ? "Tu es plus fort que prévu" : "C'était lourd"} : ${fmtN(x)} kg pour les séries suivantes.`};
-  ex.sets.forEach((y, k) => { if(k > j && !y.done && !y.warm && (y.w === "" || num(y.w) === w)) y.w = String(+x.toFixed(2)); });
+  const ch = ex.sets.map((y, k) => k > j && !y.done && !y.warm && (y.w === "" || num(y.w) === w) ? k : -1).filter(k => k >= 0);
+  ex.adj = {w:+x.toFixed(2), r:tr, j, from:s.w, ch, txt:`Série ${ex.sets.filter((y, k) => k <= j && !y.warm).length} : ${reps} reps au lieu de ${tr}. ${x > w ? "Tu es plus fort que prévu" : "C'était lourd"} : ${fmtN(x)} kg pour les séries suivantes.`};
+  ch.forEach(k => { ex.sets[k].w = String(+x.toFixed(2)); });
+}
+/* Exercice sauté (26 nov. 2026, demande du propriétaire) : la première série d'un exercice est validée alors qu'un exercice placé
+   avant lui n'a encore rien de coché → il a été sauté volontairement. L'exercice commencé remonte juste avant le premier sauté,
+   qui reste dans la séance pour plus tard. Un superset bouge d'un bloc et n'est jamais coupé. Renvoie la nouvelle place, sinon null. */
+function skipReorder(i){
+  const a = A(), l = a.exercises, started = x => x.sets.some(y => y.done), pairOf = k => l[k] && l[k].ss ? [k - 1, k + 1].filter(x => l[x] && l[x].ss === l[k].ss) : [];
+  // bloc qui bouge : l'exercice, et son partenaire de superset s'il le suit ou le précède
+  let lo = i, hi = i; pairOf(i).forEach(x => { lo = Math.min(lo, x); hi = Math.max(hi, x); });
+  let k = -1;
+  for(let x = 0; x < lo; x++){ const ex = l[x]; if(started(ex)) continue;
+    if(ex.ss && x > 0 && l[x - 1].ss === ex.ss && started(l[x - 1])) continue;   // 2e moitié d'un superset en cours : pas sautée
+    k = x; break; }
+  if(k < 0) return null;
+  if(l[k].ss && k > 0 && l[k - 1].ss === l[k].ss) k--;   // on ne s'insère jamais au milieu d'un superset
+  const nm = x => exById(x.exId).name, moved = nm(l[i]), block = l.splice(lo, hi - lo + 1), skipped = l[k]; l.splice(k, 0, ...block);
+  noxReply = null;
+  toast(`↕️ ${moved} passe avant ${nm(skipped)}, que tu feras après`);
+  return k + (i - lo);
+}
+function scrollToEx(k){ requestAnimationFrame(() => { const el = document.querySelector(`.ex[data-i="${k}"]`); if(el) el.scrollIntoView({block:"nearest", behavior:"smooth"}); }); }
+/* Série corrigée après validation (24 nov. 2026, bug remonté) : l'ajustement qu'elle avait déclenché est annulé (message retiré,
+   charges suivantes remises si elles n'ont pas été touchées), puis recalculé sur les bonnes valeurs ; « La prochaine fois » aussi. */
+function liveRecheck(i, j){
+  const a = A(), ex = a && a.exercises[i], s = ex && ex.sets[j]; if(!s || s.warm) return;
+  if(ex.adj && ex.adj.j === j){ const ad = ex.adj; delete ex.adj;
+    (ad.ch || []).forEach(k => { const y = ex.sets[k]; if(y && !y.done && num(y.w) === ad.w) y.w = ad.from; }); }
+  if(s.done) liveAdjust(i, j);
+  if(ex.feel) ex.noxNext = noxNext(i);
 }
 function noxHow(){
   openSheet(noxSays("Après le dernier effort, demande-toi : <b>combien de reps aurais-tu encore pu faire</b> avec une bonne technique ? Sois honnête, c'est pour la science !",
@@ -3382,20 +3517,24 @@ function estimateNew(e, lo){
   const lv = LEVELS[Math.min(4, Math.floor(L))] || LEVELS[0];
   return {w:+w.toFixed(2), oneRM, txt:`Elle part de ton niveau ${own ? `en ${pm.toLowerCase()}, mesuré sur tes autres exercices` : grp ? `en ${e.muscle.toLowerCase()}, mesuré sur tes autres exercices` : "moyen, mesuré sur tes autres exercices"} (${lv.toLowerCase()}), et de ton poids de corps (${fmtN(bw)} kg) : tu pourrais soulever environ ${fmtN(oneRM, 1)} kg une seule fois, et on retire 10 % par prudence.`};
 }
-function strengthByMuscle(){
+function strengthByMuscle(at){
   // Par muscle (13 nov. 2026) : chaque exercice compte pour son muscle principal ; resG = moyenne par catégorie (silhouette, choix de séance)
-  const bw = bodyweight(), female = S.profile.sex==="f", now = Date.now(), res = {}, resG = {};
+  // at (24 nov. 2026) : la force telle qu'elle était à cette date (rejeu de la musculature du Gymon)
+  const bw = bodyweight(), female = S.profile.sex==="f", now = at || Date.now(), res = {}, resG = {};
   MUSC.forEach(m => res[m] = {m, ex:[], score:null, trend:null});
   MUSCLES.forEach(g => resG[g] = {m:g, score:null});
   if(!bw) return {bw, res, resG, avg:null};
   allEx().forEach(e => {
     const ref0 = STD[e.id], refR = STD_REPS[e.id]; if(!ref0 && !refR) return;
-    const h = exHistory(e.id); if(!h.length) return;
+    const h = at ? exHistory(e.id).filter(x => x.ts <= at) : exHistory(e.id); if(!h.length) return;
     const recent = h.filter(x => now - x.ts < 120*86400000), base = recent.length ? recent : h;
     const scale = female ? (e.muscle==="Jambes" ? 0.75 : 0.6) : 1;
     let score, val, txt;
     if(refR){ val = Math.max(...base.flatMap(x => x.sets.map(s => num(s.r)))); score = levelScore(val, refR*scale); txt = `${val} reps`; }
-    else { val = Math.max(...base.map(x => x.best)) / bw; score = levelScore(val, ref0*scale); txt = `1RM ${fmtN(val*bw)} kg = ${fmtN(val,2)} × poids de corps`; }
+    // 1RM estimé en comptant les reps en réserve indiquées par le ressenti (audit du 24 nov. 2026 : un joueur qui s'arrête 1 à 2 reps
+    // avant l'échec, comme le demande le coach, était sous-estimé de 5 à 10 %) ; sans ressenti, la série telle quelle
+    else { const rir = f => ({1:4, 2:3, 3:1.5, 4:0.5})[f] || 0, e1 = x => Math.max(...x.sets.map(s => e1rm(num(s.w), num(s.r) + rir(x.feel))));
+      val = Math.max(...base.map(e1)) / bw; score = levelScore(val, ref0*scale); txt = `1RM ${fmtN(val*bw)} kg = ${fmtN(val,2)} × poids de corps`; }
     // Évolution : meilleur 1RM des 6 dernières semaines de pratique vs les 6 semaines précédentes
     const lastTs = h[h.length-1].ts, cut = lastTs - 42*86400000, cut2 = cut - 42*86400000;
     const a = h.filter(x => x.ts > cut), b = h.filter(x => x.ts <= cut && x.ts > cut2);
@@ -3619,15 +3758,17 @@ const CREATURE_CFG = {
   minWeight: [0.06, 0.06, 0.05, 0.3, 1, 2.5, 6, 15, 30, 60, 90, 120, 200],   // poids minimal de chaque stade (kg)
   height: [[6,7], [7,7], [8,14], [15,25], [26,40], [40,55], [55,80], [80,110], [110,150], [150,200], [200,230], [230,260], [260,350]],   // cm
   heightPerSessionAfter: 1,                 // cm par séance après le dernier seuil
-  // Musculature v2 (niveau 0 à 4,5) : grossit avec les séries de chaque séance, de moins en moins vite en approchant du haut,
-  // bonus quand on bat un record ; fond doucement après 14 jours sans travailler le muscle (jamais sous 40 % de son maximum)
-  growth: {perSet:0.04, maxSession:0.45, ceiling:5, max:4.5, prBonus:0.15, target:0.9, catchUp:0.4},
+  // Musculature v4 (24 nov. 2026, décision du propriétaire) : le physique du Gymon suit la force réelle du joueur, pas sa fidélité
+  // ni le volume soulevé. Un muscle grossit jusqu'à 90 % de son score de force (0 à 5 : 1RM rapporté au poids de corps), jamais au-delà :
+  // 10/10 demande un développé couché ≈ 1,65 × le poids de corps. Il fond après 14 jours sans être travaillé (jamais sous 40 % de son maximum).
+  // Sans mesure de force (pas de poids de corps ni d'exercice de référence) : plafond « unmeasured » (≈ 3/10).
+  growth: {perSet:0.04, maxSession:0.45, ceiling:5, max:4.5, prBonus:0.15, target:0.9, catchUp:0.4, unmeasured:1.35},
   atrophy: {afterDays:14, perDay:0.05, floorRatio:0.4},
   levelThresholds: {default:[1.5, 2.5, 3.25, 4]},
   // Sans score de force (abdos, pas de poids de corps…) : nombre de séries de travail du muscle
   setsThresholds: [20, 60, 120, 200],
   // Satiété (13 nov. 2026, remplace la vitalité) : voir le bloc « Satiété » plus bas
-  satiety: {plateauH:6, steakH:12, perRation:20, rationDays:30, rationStart:1000, rationMin:300, spoilDays:5,
+  satiety: {minU:3000, newU:4000, plateauH:6, steakH:12, perRation:20, rationDays:30, rationStart:1000, rationMin:300, spoilDays:5, shrimpDays:2,
     peas:{afterDays:30, chance:1/40, below:5, to:50}, festinMin:50},
   resurrectWeightKeep: 0.7,
   // Masse = image de la charge soulevée (21 nov. 2026, décision du propriétaire) : 60 g à la naissance + 0,3 kg par tonne soulevée
@@ -3640,7 +3781,7 @@ const CREATURE_CFG = {
 };
 const rollStages = () => CREATURE_CFG.stageRange.map(([a,b]) => a + Math.floor(Math.random()*(b-a+1)));
 function creatureState(){
-  if(!S.profile.creature) S.profile.creature = {v:4, mv:3, sv:1, at:rollStages(), born:Date.now(), fed:[], fidelity:0, food:0, weight:CREATURE_CFG.minWeight[0], stage:0, levels:{}, last:0, lastMeal:null,
+  if(!S.profile.creature) S.profile.creature = {v:4, mv:5, sv:1, at:rollStages(), born:Date.now(), fed:[], fidelity:0, food:0, weight:CREATURE_CFG.minWeight[0], stage:0, levels:{}, last:0, lastMeal:null,
     sat:100, satT:Date.now(), full:0, fridge:[], wv:3, tall:0};
   const c = S.profile.creature;
   if((c.v||0) < 4){   // passage de 4 à 13 formes : l'ancien stade garde sa forme la plus proche
@@ -3663,7 +3804,7 @@ function creatureState(){
 function creatureResurrect(){
   const c = creatureState(); if(!c.dead) return;
   const pending = (c.pending || []).slice();
-  c.dead = null; c.pending = []; memAdd(c, null, "Ressuscité !", Date.now(), "✨"); c.resurrections = (c.resurrections||0) + 1;
+  c.dead = null; c.pending = []; memAdd(c, null, "Ressuscité !", Date.now(), "✨"); c.aura = Math.max(c.aura || 0, 5); c.auraT = Date.now(); auraAdd(c, "resurrect"); c.resurrections = (c.resurrections||0) + 1;
   c.weight = c.weight * CREATURE_CFG.resurrectWeightKeep;
   c.last = Date.now(); c.sat = 100; c.satT = Date.now(); c.full = Date.now() + SAT.plateauH * 3600000;
   // Les séances faites pendant qu'il était mort le nourrissent maintenant
@@ -3728,7 +3869,8 @@ function satTick(c, now){
     const t5 = satStart(c) + satHoursTo(c.sat ?? 100, SAT.peas.below) * 3600000;
     c.sat = SAT.peas.to; c.satT = Math.min(now, t5); c.full = 0; c.peasUsed = {ts:c.satT}; c.peas = null; memAdd(c, null, "Il a ouvert la boîte de pois chiches pour tenir.", c.satT, "🥫"); saveLocal(); }
   if(satExact(c, now) <= 0){ const t0 = satStart(c) + satHoursTo(c.sat ?? 100, 0) * 3600000;
-    c.dead = {ts:Math.min(now, t0), since:c.last || c.born}; c.pending = []; memAdd(c, null, "Il est mort de faim.", c.dead.ts, "🪦"); saveLocal(); }
+    c.dead = {ts:Math.min(now, t0), since:c.last || c.born}; c.pending = []; memAdd(c, null, "Il est mort de faim.", c.dead.ts, "🪦");
+    if(typeof c.aura === "number" && c.aura > 0){ c.aura = 0; auraLog(c, "death", 0, c.dead.ts); (c.auraSecrets = c.auraSecrets || {}).death = Date.now(); } saveLocal(); }
 }
 // Jours restants avant la mort sans manger (boîte de pois chiches comprise)
 function creatureDaysLeft(c){
@@ -3748,11 +3890,15 @@ function satRation(at){
    le remet à 100 % ; plus que d'habitude, le surplus va au frigo ; moins, il n'atteint pas 100 %. Valeur d'un repas : le creux à
    combler (au moins la baisse d'un écart habituel entre deux séances) pour un repas habituel, au prorata des kg. */
 function satUsual(at, kind){   // kind : « cardio » ou « muscu » (repas de séance, comparé aux séances du même type) ; sinon toutes les séances (frigo)
-  const D = 86400000, t = at || Date.now(), N = SAT.rationDays, l = S.workouts.filter(w => { const e = w.end || w.start; return e < t && e >= t - N * D && gymFood(w) > 0; });
-  const lk = kind ? l.filter(w => sessionKind(w) === kind) : l, ref = lk.length >= 3 ? lk : l;
-  const U = ref.length >= 3 ? ref.reduce((x, w) => x + gymFood(w), 0) / ref.length : satRation(t) * 7 / 3;   // nouveau joueur : comme avant (3 séances par semaine)
+  const D = 86400000, t = at || Date.now(), N = SAT.rationDays, l = S.workouts.filter(w => { const e = w.end || w.start; return e < t && e >= t - N * D && satFood(w) > 0; });
+  const avg = a => a.reduce((x, w) => x + satFood(w), 0) / a.length, lk = kind ? l.filter(w => sessionKind(w) === kind) : l, ref = lk.length >= 3 ? lk : l;
+  // Nouveau joueur (moins de 3 séances en 30 jours) : une séance de débutant complète, ≈ 4 t (15 à 20 séries)
+  let U = ref.length >= 3 ? avg(ref) : SAT.newU;
+  // Le cardio n'est jamais plus facile que la muscu habituelle du joueur : 20 min de marche ne remplacent pas une séance
+  const lm = l.filter(w => sessionKind(w) === "muscu"); if(kind === "cardio" && lm.length >= 3) U = Math.max(U, avg(lm));
+  U = Math.max(SAT.minU, U);   // une séance habituelle vaut au moins ≈ 30 min d'effort modéré
   const gapH = l.length >= 3 ? Math.min(120, Math.max(24, N * 24 / l.length)) : 56;
-  return {U:Math.max(SAT.rationMin, U), low:Math.max(10, 100 - satDecay(100, Math.max(0, gapH - SAT.plateauH)))};
+  return {U, low:Math.max(10, 100 - satDecay(100, Math.max(0, gapH - SAT.plateauH)))};
 }
 // Manger kg (équivalent poulet) jusqu'à 100 % ; steak et omelette (whole) : 1 ration = +20 %, mangés en entier. Seul ce qui est mangé fait grossir.
 function satEat(c, kg, at, plateauH, whole, kind){
@@ -3769,10 +3915,11 @@ function satEat(c, kg, at, plateauH, whole, kind){
   return eat;
 }
 /* Frigo : ce qu'il ne peut pas manger y part ; périme en 5 jours (l'omelette jamais) ; il mange d'abord le plus ancien.
-   Aliments : 🍗 poulet (kg soulevés), ⭐ portion dorée (bonus du coup critique), 🥩 steak (record : 1 ration et 12 h à 100 %),
+   Aliments : 🍗 poulet (kg soulevés), 🍤 portion dorée (bonus du coup critique ; une étoile jusqu'au 25 nov. 2026), 🥩 steak (record : 1 ration et 12 h à 100 %),
    🥚 omelette (3e séance de la semaine : 1 ration, ne périme pas). La boîte de pois chiches est à part (c.peas). */
-const FOODS = {poulet:{e:"🍗", n:"Poulet"}, or:{e:"⭐", n:"Portion dorée"}, steak:{e:"🥩", n:"Steak du record"}, omelette:{e:"🥚", n:"Omelette de la régularité"}, fiole:{e:"🧪", n:"Fiole de sérum"}};
-const spoilAt = it => it.k === "omelette" || it.k === "fiole" ? Infinity : it.t + SAT.spoilDays * 86400000;
+const FOODS = {poulet:{e:"🍗", n:"Poulet"}, or:{e:"🍤", n:"Crevettes dorées"}, steak:{e:"🥩", n:"Steak du record"}, omelette:{e:"🥚", n:"Omelette de la régularité"}, fiole:{e:"🧪", n:"Fiole de sérum"}};
+// Crevettes dorées (bonus du coup critique, 25 nov. 2026, demande du propriétaire) : fruits de mer, elles périment en 2 jours
+const spoilAt = it => it.k === "omelette" || it.k === "fiole" ? Infinity : it.t + (it.k === "or" ? SAT.shrimpDays : SAT.spoilDays) * 86400000;
 /* Étoiles du contrat rempli (21 nov. 2026, décision du propriétaire) : pendant 2 jours, des étoiles tournent autour du Gymon.
    Aucun effet sur le jeu. Une fiole 🧪 reçue le 21 nov. (version retirée le jour même) ne fait plus que ça quand on la boit. */
 const STARS_H = 48;
@@ -3782,19 +3929,24 @@ function fioleDrink(c, it){
   c.boost = {until:Math.max(now, (c.boost || {}).until || 0) + STARS_H * 3600000}; return {eaten:0, it, fiole:true};
 }
 function fridgeAdd(c, k, kg, t){ const it = {id:uidGen("f"), k, kg:Math.round(kg || 0), t:t || Date.now()}; (c.fridge = c.fridge || []).push(it); return it; }
+// Périmé (25 nov. 2026, demande du propriétaire) : il reste au frigo, grisé et immangeable, jusqu'à ce que le joueur le nettoie
 function fridgeTick(c, now){
-  now = now || Date.now(); const f = c.fridge || [], gone = f.filter(it => spoilAt(it) <= now); if(!gone.length) return;
-  c.fridge = f.filter(it => spoilAt(it) > now);
+  now = now || Date.now(); const gone = (c.fridge || []).filter(it => !it.bad && spoilAt(it) <= now); if(!gone.length) return;
+  gone.forEach(it => it.bad = Math.min(now, spoilAt(it)));
   c.spoiled = {kg:gone.reduce((t, it) => t + (it.k === "poulet" || it.k === "or" ? it.kg : 0), 0), n:gone.length, ts:now}; saveLocal();
 }
-const fridgeKg = c => (c.fridge || []).reduce((t, it) => t + (it.k === "poulet" || it.k === "or" ? it.kg : 0), 0);
+const fridgeBad = c => (c.fridge || []).filter(it => it.bad);
+function fridgeClean(c){ const n = fridgeBad(c).length; if(!n) return 0; c.fridge = (c.fridge || []).filter(it => !it.bad); c.spoiled = null; auraAdd(c, "clean"); touchProfile(); return n; }
+const fridgeKg = c => (c.fridge || []).reduce((t, it) => t + (!it.bad && (it.k === "poulet" || it.k === "or") ? it.kg : 0), 0);
 // Manger un aliment du frigo (jusqu'à 100 %) ; renvoie {eaten, it} ou {full:true}
 function fridgeEat(c, id){
   const at = Math.max(Date.now(), c.satT || 0), it = (c.fridge || []).find(x => x.id === id); if(!it || c.dead) return null;
+  if(it.bad) return {bad:true, it};   // périmé : il n'en veut pas
   if(it.k === "fiole") return fioleDrink(c, it);
   if(satExact(c, at) >= 99.5) return {full:true, it};
   if(it.k === "steak" || it.k === "omelette"){
     const e = satEat(c, satRation(at), at, it.k === "steak" ? SAT.steakH : SAT.plateauH, true); c.fridge = c.fridge.filter(x => x !== it); return {eaten:e, it}; }
+  if(satExact(c, at) >= 50) auraAdd(c, "feed");
   const e = satEat(c, it.kg, at); it.kg = Math.round(it.kg - e); if(it.kg < 1) c.fridge = c.fridge.filter(x => x !== it);
   return {eaten:e, it};
 }
@@ -3816,7 +3968,7 @@ function festinCheck(c, now){
   const d = new Date(now);
   if(d.getDay() === 0 && d.getHours() >= 18 && c.wk.full && c.wk.min >= SAT.festinMin && c.festDone !== c.wk.k) c.festDue = c.wk.k;
   if(!c.festDue || c.festDone === c.festDue) return false;
-  c.festDone = c.festDue; c.festDue = null; fridgeAdd(c, "steak", 0, now); memAdd(c, "f" + c.festDone, "Festin du dimanche : il n'a jamais eu faim de la semaine.", now, "🎉"); saveLocal(); return true;
+  c.festDone = c.festDue; c.festDue = null; fridgeAdd(c, "steak", 0, now); auraAdd(c, "festin"); memAdd(c, "f" + c.festDone, "Festin du dimanche : il n'a jamais eu faim de la semaine.", now, "🎉"); saveLocal(); return true;
 }
 function festinShow(c){
   celebClose(true);
@@ -3851,7 +4003,7 @@ function peasSheet(c){
 }
 function fridgeEatOldest(c){
   let tot = 0;
-  for(const it of (c.fridge || []).filter(x => x.k === "poulet" || x.k === "or").sort((a, b) => a.t - b.t)){
+  for(const it of (c.fridge || []).filter(x => !x.bad && (x.k === "poulet" || x.k === "or")).sort((a, b) => a.t - b.t)){
     const r = fridgeEat(c, it.id); if(!r || r.full) break; tot += r.eaten; if(satExact(c) >= 99.5) break; }
   return tot;
 }
@@ -3869,43 +4021,56 @@ function muscleLevel(c, m, at){
 // Niveau d'une catégorie (case « Muscles ») : moyenne de ses muscles, hors muscles surtout travaillés en indirect
 const groupLevel = (c, g, at) => { const l = (FINE[g] || [g]).filter(m => !MINOR.has(m)); return l.reduce((t, m) => t + muscleLevel(c, m, at), 0) / l.length; };
 const muscleMelting = (c, m, at) => muscleLevel(c, m, at) < ((c.levels||{})[m] || 0) - 0.01;
-// Croissance v2 : chaque séance qui travaille un muscle le fait grossir selon ses séries (4 séries ≈ +0,16 au départ),
-// de moins en moins vite près du sommet, +0,15 de bonus sur un record. Plus de plafond lié à la force : tant qu'on s'entraîne, il grossit.
+// Croissance v4 (24 nov. 2026) : chaque séance qui travaille un muscle le rapproche de sa force réelle (au moins 40 % de l'écart,
+// ou la croissance habituelle selon les séries, +0,15 sur un record), sans jamais la dépasser. Plus fort = plus gros ; plus de volume ≠ plus gros.
 function growMuscles(c, w){
   const G = CREATURE_CFG.growth, t = w.end || w.start, sets = {}, pr = new Set();
   c.levels = c.levels || {}; c.lastWorked = c.lastWorked || {}; c.peak = c.peak || {};
-  // 17 muscles (13 nov. 2026) : chaque série compte pour chaque muscle au prorata de l'exercice (squat : quadriceps 1, fessiers 0,7…) ;
-  // le bonus record va au muscle principal. Moins d'une demi-série équivalente : pas de croissance.
-  w.exercises.forEach(ex => { const e = exById(ex.exId); if(isCardio(e)) return;   // cardio : ne change pas les muscles (21 nov. 2026, décision du propriétaire)
+  // Chaque série compte pour chaque muscle au prorata de l'exercice (squat : quadriceps 1, fessiers 0,7…). Moins d'une demi-série : rien.
+  const via = {};   // muscle → exercices qui l'ont travaillé (pour un muscle sans mesure de force propre)
+  w.exercises.forEach(ex => { const e = exById(ex.exId); if(!e || isCardio(e)) return;   // cardio : ne change pas les muscles (21 nov. 2026)
     const n = workSets(ex).length; if(!n) return;
-    Object.entries(exWork(e)).forEach(([m, p]) => sets[m] = (sets[m]||0) + n * p);
+    Object.entries(exWork(e)).forEach(([m, p]) => { sets[m] = (sets[m]||0) + n * p; (via[m] = via[m] || []).push([primOf(e), n * p]); });
     if((w.prs||[]).includes(ex.exId)) pr.add(primOf(e)); });
-  // Rattrapage selon la force (15 nov. 2026, décision du propriétaire) : un pratiquant avancé doit vite avoir un Gymon à son image,
-  // sans pénaliser les novices. Cible = 90 % du score de force du muscle (0 à 5, 1RM rapporté au poids de corps, barème femmes) ;
-  // sous la cible, chaque séance qui travaille le muscle rapporte au moins 40 % de l'écart. Au-dessus, la croissance habituelle.
-  const sb = Object.keys(sets).length ? strengthByMuscle() : null;
+  if(!Object.keys(sets).length) return;
+  const sb = strengthByMuscle(t), scoreOf = m => { const x = sb.res[m] && sb.res[m].score; return typeof x === "number" && isFinite(x) ? x : null; };
   Object.entries(sets).forEach(([m, n]) => { if(n < 0.5) return;
     const cur = muscleLevel(c, m, t);   // la fonte éventuelle est d'abord appliquée
-    const sc = sb && sb.res[m] && sb.res[m].score, T = typeof sc === "number" && isFinite(sc) ? G.target * sc : 0;
+    c.lastWorked[m] = Math.max(c.lastWorked[m] || 0, t);   // travaillé : il ne fond plus, même s'il ne grossit pas
+    // Sans mesure propre : la force des exercices qui l'ont travaillé (fessiers d'un squat = force au squat), sinon la moyenne de tes muscles
+    let sc = scoreOf(m);
+    if(sc === null){ let a = 0, wt = 0; (via[m] || []).forEach(([pm, k]) => { const v = scoreOf(pm); if(v !== null){ a += v * k; wt += k; } }); sc = wt ? a / wt : sb.avg; }
+    const T = Math.min(G.max, typeof sc === "number" && isFinite(sc) ? G.target * sc : G.unmeasured);
+    if(cur >= T){ c.levels[m] = Math.round(cur * 100) / 100; return; }   // déjà à l'image de ta force : il faut devenir plus fort
     const base = Math.min(G.maxSession, G.perSet * n) * Math.max(0.08, 1 - cur / G.ceiling);
-    const gain = (cur < T ? Math.max(base, G.catchUp * (T - cur)) : base) + (pr.has(m) ? G.prBonus : 0);
-    c.levels[m] = Math.round(Math.min(G.max, cur + gain) * 100) / 100;
-    c.lastWorked[m] = Math.max(c.lastWorked[m] || 0, t); c.peak[m] = Math.max(c.peak[m] || 0, c.levels[m]);
+    // Rattrapage au prorata du travail : complet à partir de 3 séries équivalentes (un squat fait plus pour les quadriceps que pour les adducteurs)
+    const gain = Math.max(base, G.catchUp * Math.min(1, n / 3) * (T - cur)) + (pr.has(m) ? G.prBonus : 0);
+    c.levels[m] = Math.round(Math.min(T, cur + gain) * 100) / 100;
+    c.peak[m] = Math.max(c.peak[m] || 0, c.levels[m]);
   });
+  // Muscles sans créneau propre (lombaires, avant-bras, adducteurs, obliques), surtout travaillés en indirect : ils suivent leur groupe
+  // quand il est travaillé (audit du 24 nov. 2026 ; à la maison, sans soulevé de terre, les lombaires restaient à 0/10)
+  NO_SLOT.forEach(m => { const g = GROUP_OF[m], main = (FINE[g] || []).filter(x => !NO_SLOT.has(x)); if(!main.some(x => (sets[x] || 0) >= 0.5)) return;
+    const avg = main.reduce((a, x) => a + muscleLevel(c, x, t), 0) / main.length, cur = muscleLevel(c, m, t);
+    if(avg > cur){ c.levels[m] = Math.round(avg * 100) / 100; c.peak[m] = Math.max(c.peak[m] || 0, c.levels[m]); }
+    c.lastWorked[m] = Math.max(c.lastWorked[m] || 0, t); });
 }
 // Correctif : recalcule la musculature à partir des seules séances réellement faites depuis la naissance
 function creatureFixLevels(){
-  const c = S.profile.creature; if(!c || (c.mv || 0) >= 3) return;
+  const c = S.profile.creature; if(!c || (c.mv || 0) >= 5) return;
   // Musculature v2 : rejouée sur les séances déjà mangées, avec la nouvelle croissance et la fonte.
   // v3 (13 nov. 2026, 17 muscles) : rejouée de même, chaque muscle au prorata ; décision du propriétaire : les niveaux
   // reflètent l'historique réel, quitte à baisser pour un muscle jamais travaillé (exception à « un niveau ne se perd jamais »).
-  c.levels = {}; c.lastWorked = {}; c.peak = {};
-  S.workouts.filter(w => c.fed.includes(w.id)).sort((a,b) => a.start-b.start).forEach(w => growMuscles(c, w));
+  // v4 (24 nov. 2026, décision du propriétaire) : rejouée avec la croissance liée à la force, chaque séance avec la force de ce jour-là ;
+  // les niveaux peuvent baisser (même exception, voulue). v5 (audit du 24 nov. 2026) : force avec reps en réserve, muscles sans créneau
+  // qui suivent leur groupe ; rejouée une fois de plus.
+  c.levels = {}; c.lastWorked = {}; c.peak = {}; const fed = new Set(c.fed);
+  exHistMemo = {}; try{ S.workouts.filter(w => fed.has(w.id)).sort((a,b) => a.start-b.start).forEach(w => growMuscles(c, w)); } finally { exHistMemo = null; }
   const now = Date.now(), grace = now - CREATURE_CFG.atrophy.afterDays * 86400000;   // la fonte démarre à partir d'aujourd'hui
   MUSC.forEach(m => { if(c.lastWorked[m]){ c.levels[m] = muscleLevel(c, m, now); c.lastWorked[m] = Math.max(c.lastWorked[m], grace); } });
   if(c.ref) c.ref = snapNow(c);   // l'avant / après repart des nouveaux muscles
   if(c.lastMeal) c.lastMeal = {...c.lastMeal, ups:[], dl:{}};
-  c.mv = 3; c.v = Math.max(c.v || 0, 2); saveLocal();
+  c.mv = 5; c.v = Math.max(c.v || 0, 2); saveLocal();
 }
 /* Coup critique (décidé le 12 nov. 2026) : à partir de la 3e série de travail, 12 % de chances qu'une série nourrisse double le Gymon,
    2 fois au plus par séance. Le volume de la séance (historique, records, coach) ne change pas : seul le repas du Gymon compte le bonus.
@@ -3953,8 +4118,14 @@ function creatureFeed(w){
   c.stage = Math.max(c.stage, stageFor(c.fidelity, c));              // un stade acquis ne se perd jamais
   c.weight += vol / 1000 * CREATURE_CFG.kgPerTonne;                    // masse = charge soulevée, mangée ou non
   const full = sessionFull(w); if(full) c.tall = (c.tall ?? 0) + 1;      // taille = séances complètes
-  c.meal = null; const ate = satEat(c, vol, t, undefined, false, sessionKind(w)), ateB = bonus ? satEat(c, bonus, t) : 0, fr = [];
-  if(vol - ate >= 1) fr.push(fridgeAdd(c, "poulet", vol - ate, t));
+  const sf = satFood(w);   // ce qui nourrit la satiété (calories nettes pour le cardio)
+  if(satBefore >= 50) auraAdd(c, "feed");
+  if((w.prs || []).length) auraAdd(c, "record");
+  { const r = (S.profile.routines || []).find(x => x.id === w.routineId); if(r && r.plan && noxExam()) auraAdd(c, "prof"); }
+  { const hs = S.workouts.filter(x => x !== w && (c.fed || []).includes(x.id)).slice(-10).map(x => new Date(x.start).getHours()), h = new Date(w.start).getHours();
+    if(hs.length >= 4 && hs.filter(x => Math.abs(x - h) <= 1).length >= hs.length * 0.6) auraAdd(c, "hour"); }
+  c.meal = null; const ate = satEat(c, sf, t, undefined, false, sessionKind(w)), ateB = bonus ? satEat(c, bonus, t) : 0, fr = [];
+  if(sf - ate >= 1) fr.push(fridgeAdd(c, "poulet", sf - ate, t));
   if(bonus - ateB >= 1) fr.push(fridgeAdd(c, "or", bonus - ateB, t));
   if((w.prs || []).length) fr.push(fridgeAdd(c, "steak", 0, t));
   const ws = weekStart(w.end || w.start), nWeek = S.workouts.filter(x => c.fed.includes(x.id) && (x.end || x.start) >= ws && (x.end || x.start) <= (w.end || w.start)).length;
@@ -4482,12 +4653,19 @@ function gyZoom(svg, c){
   const z = f / (0.96 * (GY_FILL[c.stage] || 1)), h = 344 / z, w = 240 / z;
   return svg.replace('viewBox="0 -24 240 344"', `viewBox="${(120 - w/2).toFixed(1)} ${(320 - h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}"`);
 }
+// Bas utile de la page Gymon : le haut du menu, ou celui du minuteur de repos s'il est affiché (25 nov. 2026 : séance en cours,
+// le minuteur recouvrait les boutons S'entraîner, Nourrir, Laver…)
+const gyRestOn = () => { const r = document.getElementById("rest"); return !!(r && !r.hidden && r.getBoundingClientRect().height); };
+function gyBottom(nav){ const r = document.getElementById("rest"), t = nav.getBoundingClientRect().top;
+  return r && !r.hidden && r.getBoundingClientRect().height ? Math.min(t, r.getBoundingClientRect().top) : t; }
 function fitGymon(){
   const g = document.querySelector(".gy:not(.gy-dead)"), nav = document.getElementById("tabs"); if(!g || !nav) return;
+  if(!gyRestOn()) document.body.classList.remove("rest-pad");
   window.scrollTo(0, 0); g.classList.add("gy-fit"); document.body.dataset.fit = "1";
-  g.style.height = Math.max(360, nav.getBoundingClientRect().top - g.getBoundingClientRect().top - 8) + "px";
+  const floor = gyRestOn() ? 200 : 360;   // minuteur affiché : le Gymon rapetisse plutôt que de cacher ses boutons
+  g.style.height = Math.max(floor, gyBottom(nav) - g.getBoundingClientRect().top - 8) + "px";
   const over = document.documentElement.scrollHeight - innerHeight;   // ce qui dépasse encore (marges) : on le reprend sur la zone du Gymon
-  if(over > 0) g.style.height = Math.max(360, parseFloat(g.style.height) - over) + "px";
+  if(over > 0 && !gyRestOn()) g.style.height = Math.max(floor, parseFloat(g.style.height) - over) + "px";
   gyFitCheck(); requestAnimationFrame(gyFitCheck); setTimeout(gyFitCheck, 350);
 }
 // iPhone (15 nov. 2026) : la barre d'onglets flottante peut finir plus haut que mesuré (zones de sécurité, mode écran d'accueil).
@@ -4495,8 +4673,16 @@ function fitGymon(){
 function gyFitCheck(){
   const g = document.querySelector(".gy.gy-fit"), nav = document.getElementById("tabs"); if(!g || !nav || tab !== "creature") return;
   const last = g.lastElementChild; if(!last) return;
-  const d = last.getBoundingClientRect().bottom - (nav.getBoundingClientRect().top - 10);
-  if(d > 0.5) g.style.height = Math.max(300, parseFloat(g.style.height || g.getBoundingClientRect().height) - d) + "px";
+  const d = last.getBoundingClientRect().bottom - (gyBottom(nav) - 10);
+  if(d > 0.5) g.style.height = Math.max(gyRestOn() ? 200 : 300, parseFloat(g.style.height || g.getBoundingClientRect().height) - d) + "px";
+  // Pas assez de place (petit écran, bandeau d'installation) : marge sous la page de la hauteur du minuteur, et on fait défiler
+  // juste ce qu'il faut pour garder les boutons au-dessus de lui
+  const r = document.getElementById("rest"), on = gyRestOn(); document.body.classList.toggle("rest-pad", on);
+  if(on){ document.body.style.setProperty("--rest-h", Math.ceil(innerHeight - r.getBoundingClientRect().top + 8) + "px");   // tout ce qui est fixé en bas : minuteur et onglets
+    let over = last.getBoundingClientRect().bottom - (r.getBoundingClientRect().top - 8);
+    if(over > 0.5){ const lb = last.getBoundingClientRect().bottom, gb = g.getBoundingClientRect().bottom;
+      if(lb > gb) g.style.height = (parseFloat(g.style.height || g.getBoundingClientRect().height) + lb - gb) + "px";   // la page prend la hauteur de son contenu…
+      over = last.getBoundingClientRect().bottom - (r.getBoundingClientRect().top - 8); if(over > 0.5) window.scrollBy(0, over); } }   // … et défile juste assez
 }
 addEventListener("resize", () => { if(tab === "creature") fitGymon(); });
 if(window.visualViewport) visualViewport.addEventListener("resize", () => { if(tab === "creature") fitGymon(); });
@@ -4541,7 +4727,7 @@ function memVisit(c){
     memAdd(c, null, `Retrouvailles après ${n} jours.`, now, "🤗"); gyMsg = {ts:now, txt:`Tu m'as manqué ! 🥺 ${n} jours sans te voir…`, cls:"gy-hop", eye:"happy", arm:0}; }
   if(!c.seen || now - c.seen > 3600000){ c.seen = now; saveLocal(); }
   MEM.anniv.forEach(([d, l]) => { if(now - c.born >= d * D && !(c.anniv || []).includes(d)){ (c.anniv = c.anniv || []).push(d); const at = c.born + d * D, fresh = now - at < 7 * D;
-    memAdd(c, "a" + d, `${l} ensemble !`, fresh ? now : at, "🎂"); if(fresh) show = l; } });
+    memAdd(c, "a" + d, `${l} ensemble !`, fresh ? now : at, "🎂"); if(fresh){ show = l; auraAdd(c, "anniv"); } } });
   const v = satExact(c, now);
   if(v < 30 && !c.hungry){ c.hungry = 1; memAdd(c, null, "Il a eu très faim…", now, "😣"); } else if(v >= 50 && c.hungry) c.hungry = 0;
   if(show) saveLocal();
@@ -4592,6 +4778,7 @@ function showerAnim(zone, done){
   setTimeout(() => { el.remove(); zone.classList.remove("gy-showering"); if(done) done(); }, 2400);
 }
 function washGymon(){ const c = creatureState(), first = !c.washTs || !(c.journal || []).some(j => j.k === "wash1");
+  if(isSmelly(c)) auraAdd(c, "washLate"); else if(isSweaty(c)) auraAdd(c, "wash");
   c.washTs = Date.now(); if(first) memAdd(c, "wash1", "Première douche !", Date.now(), "🚿"); touchProfile(); }
 /* Case « Satiété » (option C, 13 nov. 2026) : satiété, petit frigo et ce qu'il contient ; la toucher ouvre le frigo */
 const FRIDGE_SVG = open => `<svg viewBox="0 0 40 60" aria-hidden="true"><rect x="3" y="2" width="34" height="56" rx="6" fill="#dfe4f1" stroke="#7d86a3" stroke-width="2"/>
@@ -4599,34 +4786,54 @@ const FRIDGE_SVG = open => `<svg viewBox="0 0 40 60" aria-hidden="true"><rect x=
   : `<rect x="3" y="20" width="34" height="2" fill="#7d86a3"/><rect x="29" y="8" width="3" height="9" rx="1.5" fill="#7d86a3"/><rect x="29" y="26" width="3" height="14" rx="1.5" fill="#7d86a3"/>`}</svg>`;
 const satColor = v => v >= 70 ? "#3bd16f" : v >= 45 ? "#ffd23f" : v >= 25 ? "#ff9f43" : "#ff5a5f";
 function satChipHTML(c, v){
-  const kg = fridgeKg(c), sp = (c.fridge || []).filter(x => x.k !== "poulet" && x.k !== "or").length;
+  const kg = fridgeKg(c), sp = (c.fridge || []).filter(x => !x.bad && x.k !== "poulet" && x.k !== "or").length, bad = fridgeBad(c).length;
   const t = kg >= 1000 ? `${fmtN(kg / 1000, 1)} t` : kg ? `${Math.round(kg)} kg` : "";
   return `<button class="gy-chip bl gy-sat" data-act="fridge" aria-label="Satiété ${v} %, ouvrir le frigo"><small>Satiété</small>${v} %
     <span class="sat-bar"><i style="width:${v}%;background:${satColor(v)}"></i></span>
-    <span class="sat-row"><span class="mini-fr">${FRIDGE_SVG(false)}</span><b>${t || (sp ? "" : "vide")}${sp ? `${t ? " " : ""}+${sp}` : ""}</b>${c.peas ? "<i>🥫</i>" : ""}</span></button>`;
+    <span class="sat-row"><span class="mini-fr">${FRIDGE_SVG(false)}</span><b>${t || (sp ? "" : "vide")}${sp ? `${t ? " " : ""}+${sp}` : ""}</b>${c.peas ? "<i>🥫</i>" : ""}${bad ? "<i>🤢</i>" : ""}</span></button>`;
+}
+// Frigo regroupé (25 nov. 2026, demande du propriétaire) : une ligne par aliment (poulet, portion dorée, steaks, omelettes, fioles),
+// le plus ancien mangé d'abord ; le périmé n'a plus de lignes, il est résumé dans le bouton « Nettoyer le frigo »
+const FR_ORDER = ["poulet", "or", "steak", "omelette", "fiole"], FR_ICON_KG = 1000, FR_ICON_MAX = 12;
+function fridgeGroups(c){
+  return FR_ORDER.map(k => { const l = (c.fridge || []).filter(it => !it.bad && it.k === k).sort((a, b) => a.t - b.t);
+    return l.length ? {k, items:l, kg:l.reduce((t, it) => t + (it.kg || 0), 0), first:l[0]} : null; }).filter(Boolean);
+}
+function fridgeEatGroup(c, k){
+  const l = (c.fridge || []).filter(it => !it.bad && it.k === k).sort((a, b) => a.t - b.t); if(!l.length) return null;
+  if(k !== "poulet" && k !== "or") return fridgeEat(c, l[0].id);
+  let tot = 0, any = null;
+  for(const it of l){ const r = fridgeEat(c, it.id); if(!r) break; if(r.full){ if(!any) return r; break; } any = any || r; tot += r.eaten || 0; if(satExact(c) >= 99.5) break; }
+  return any ? {...any, eaten:tot} : null;
 }
 function fridgeSheet(){
   const c = creatureState(), now = Date.now(), v = creatureSatiety(c), u = satUsual(), nm = c.name || "ton Gymon", D = 86400000;
-  const items = (c.fridge || []).slice().sort((a, b) => (a.k === "omelette") - (b.k === "omelette") || a.t - b.t);
+  const groups = fridgeGroups(c), bad = fridgeBad(c), badKg = bad.reduce((t, it) => t + (it.k === "poulet" || it.k === "or" ? it.kg : 0), 0);
   const gain = kg => Math.min(100 - v, kg * Math.max(100 - v, u.low) / u.U);
-  const row = it => { const f = FOODS[it.k], left = spoilAt(it) - now, d = Math.ceil(left / D);
-    const title = it.k === "poulet" || it.k === "or" ? `${f.n} · ${fmtVol(it.kg)}` : f.n;
-    const sub = it.k === "poulet" ? `≈ +${fmtN(gain(it.kg), 0)} % de satiété` : it.k === "or" ? `bonus du coup critique · ≈ +${fmtN(gain(it.kg), 0)} %`
-      : it.k === "steak" ? "1 ration (+20 %) et 12 h à 100 %" : it.k === "fiole" ? "Des étoiles autour de lui pendant 2 jours, pour le plaisir" : "1 ration (+20 %)";
-    const badge = it.k === "fiole" ? `<span class="fr-d">sérum</span>` : it.k === "omelette" ? `<span class="fr-d">ne périme pas</span>` : `<span class="fr-d ${d <= 1 ? "w" : ""}">${left < 12*3600000 ? "périme bientôt" : d <= 1 ? "périme demain" : d + " j"}</span>`;
-    return `<button class="fr-row" data-act="fr-eat" data-id="${it.id}"><span class="fr-e">${f.e}</span><span class="fr-t"><b>${esc(title)}</b><span>${esc(sub)}</span></span>${badge}</button>`; };
+  const row = g => { const f = FOODS[g.k], n = g.items.length, left = spoilAt(g.first) - now, d = Math.ceil(left / D), bulk = g.k === "poulet" || g.k === "or";
+    const title = bulk ? `${f.n} · ${fmtVol(g.kg)}` : `${f.n}${n > 1 ? ` × ${n}` : ""}`;
+    const sub = g.k === "poulet" ? `≈ +${fmtN(gain(g.kg), 0)} % de satiété${n > 1 ? ` · ${n} restes, le plus ancien d'abord` : ""}`
+      : g.k === "or" ? `bonus du coup critique · ≈ +${fmtN(gain(g.kg), 0)} % · fraîches 2 jours`
+      : g.k === "steak" ? "1 ration (+20 %) et 12 h à 100 %" : g.k === "fiole" ? "Des étoiles autour de lui pendant 2 jours, pour le plaisir" : "1 ration (+20 %)";
+    const badge = g.k === "fiole" ? `<span class="fr-d">sérum</span>` : g.k === "omelette" ? `<span class="fr-d">ne périme pas</span>`
+      : `<span class="fr-d ${d <= 1 ? "w" : ""}">${left < 12*3600000 ? "périme bientôt" : d <= 1 ? "périme demain" : (n > 1 ? "dès " : "") + d + " j"}</span>`;
+    // Quantité visible d'un coup d'œil (25 nov. 2026) : un pilon par tonne (12 au plus, puis « + »), sinon un par aliment
+    const q = bulk ? Math.max(1, Math.round(g.kg / FR_ICON_KG)) : n, shown = Math.min(FR_ICON_MAX, q);
+    const strip = `<span class="fr-q" aria-hidden="true">${f.e.repeat(shown)}${q > FR_ICON_MAX ? "<i>+</i>" : ""}</span>`;
+    return `<button class="fr-row" data-act="fr-eat" data-k="${g.k}" data-id="${g.first.id}"><span class="fr-e">${f.e}</span><span class="fr-t"><b>${esc(title)}</b>${strip}<span>${esc(sub)}</span></span>${badge}</button>`; };
   openSheet(`<div class="fr-head"><span class="fr-ico">${FRIDGE_SVG(true)}</span><div><h3>Le frigo de ${esc(nm)}</h3>
       <p class="small muted" style="margin:2px 0 6px">Satiété ${v} % · une séance habituelle (≈ ${fmtVol(u.U)}) le remet à 100 %, le surplus va au frigo</p><span class="sat-bar wide"><i style="width:${v}%;background:${satColor(v)}"></i></span></div></div>
-    ${v >= 99.5 ? `<p class="small" style="margin:0">Il n'a plus faim pour l'instant.</p>` : items.length ? `<p class="small muted" style="margin:0">Touche un aliment pour le lui donner : il mange jusqu'à 100 %.</p>` : ""}
-    ${items.length || c.peas ? `<div class="fr-list">${items.map(row).join("")}
+    ${bad.length ? `<button class="btn primary fr-clean" data-act="fr-clean">🧽 Nettoyer le frigo<small>${bad.length > 1 ? `${bad.length} aliments ont périmé` : "Un aliment a périmé"}${badKg ? ` (${fmtVol(badKg)} de poulet)` : ""} : il n'en veut plus</small></button>` : ""}
+    ${v >= 99.5 ? `<p class="small" style="margin:0">Il n'a plus faim pour l'instant.</p>` : groups.length ? `<p class="small muted" style="margin:0">Touche un aliment pour le lui donner : il mange jusqu'à 100 %, le plus ancien d'abord.</p>` : ""}
+    ${groups.length || c.peas ? `<div class="fr-list">${groups.map(row).join("")}
       ${c.peas ? `<div class="fr-row peas"><span class="fr-e">🥫</span><span class="fr-t"><b>Boîte de pois chiches</b><span>mangée toute seule sous 5 % : remonte à 50 %</span></span><span class="fr-d">réserve</span></div>` : ""}</div>`
-      : `<p class="small muted" style="margin:0">Le frigo est vide. Après chaque séance, ce que ${esc(nm)} ne peut pas manger y est rangé (5 jours avant de périmer).</p>`}
-    ${items.some(x => x.k === "poulet" || x.k === "or") && v < 99.5 ? `<button class="btn primary" data-act="fr-oldest">Nourrir avec le plus ancien</button>` : ""}
+      : bad.length ? "" : `<p class="small muted" style="margin:0">Le frigo est vide. Après chaque séance, ce que ${esc(nm)} ne peut pas manger y est rangé (5 jours avant de périmer).</p>`}
     <button class="btn" data-act="gy-curve" data-k="3">Courbe de la satiété</button>`, null, "fr-sheet");
 }
 // Caresse (appui long) et chatouilles (double toucher) : une réaction, des cœurs, aucune règle touchée
 let gyMsg = null, gyTapAt = 0, gyTapT = null, gyPetAt = 0, gyPress = null;
 function gyGesture(k){
+  if(k === "pet") auraAdd(creatureState(), "hug");
   gyMsg = k === "pet" ? {ts:Date.now(), txt:"Rrrr… encore ! 💜", cls:"gy-pet", eye:"sleep"} : {ts:Date.now(), txt:"Hihi ! Arrête, ça chatouille ! 😆", cls:"gy-tickle", eye:"happy"};
   render();
   const st = document.querySelector(".gy-stage"); if(!st) return;
@@ -4651,11 +4858,11 @@ function feedThrow(emoji){
 }
 // Barre d'actions façon Tamagotchi (15 nov. 2026) : s'entraîner, nourrir, laver, câlin, carnet de santé ; une pastille signale ce qui est attendu
 function gyActionsHTML(c, v){
-  const smelly = isSmelly(c), sweaty = isSweaty(c), food = (c.fridge || []).some(x => x.k !== "poulet" && x.k !== "or" || x.kg > 0);
+  const smelly = isSmelly(c), sweaty = isSweaty(c), food = (c.fridge || []).some(x => !x.bad && (x.k !== "poulet" && x.k !== "or" || x.kg > 0)), rot = fridgeBad(c).length > 0;
   const newJ = (c.journal || []).some(j => j.ts > (c.jSeen || 0) && j.k !== "born");
   const A = [
     {act:"train-best", e:"🏋️", l:S.profile.active ? "Reprendre" : "S'entraîner", a:S.profile.active ? "•" : "", s:S.profile.active ? "séance en cours" : "démarrer la séance conseillée", cls:" go"},
-    {act:"fridge", e:"🍗", l:"Nourrir", a:v < 50 ? "!" : v < 100 && food ? "•" : "", w:v < 30, s:`Satiété ${v} %`},
+    {act:"fridge", e:"🍗", l:"Nourrir", a:v < 50 || rot ? "!" : v < 100 && food ? "•" : "", w:v < 30 || rot, s:rot ? "du périmé à jeter au frigo" : `Satiété ${v} %`},
     {act:"gy-wash", e:"🚿", l:"Laver", a:smelly ? "!" : sweaty ? "•" : "", w:smelly, s:smelly ? "il sent mauvais" : sweaty ? "il transpire" : "propre"},
     {act:"gy-pet", e:"💜", l:"Câlin", a:"", s:"un câlin"},
     {act:"gy-journal", e:"🩺", l:"Carnet de santé", a:newJ ? "•" : "", s:newJ ? "nouveau fait marquant" : "courbes et faits marquants"},
@@ -4663,8 +4870,177 @@ function gyActionsHTML(c, v){
   return `<nav class="gy-acts" aria-label="S'occuper de ${esc(c.name || "ton Gymon")}">${A.map(x => `<button class="gy-act${x.cls || ""}${x.a ? " on" : ""}${x.w ? " warn" : ""}" data-act="${x.act}"${x.tab ? ` data-tab="${x.tab}"` : ""} aria-label="${x.l} : ${esc(x.s)}">
     <span class="ga-i">${x.e}${x.a ? `<b class="ga-b">${x.a === "!" ? "!" : ""}</b>` : ""}</span><span class="ga-l">${x.l}</span></button>`).join("")}</nav>`;
 }
+/* ---------- Aura (24 nov. 2026, décision du propriétaire, idée n° 7) ----------
+   L'aura mesure le lien entre le joueur et son Gymon (soin, attention, vie sociale), pas le sport. Purement cosmétique : elle ne change
+   que le fond d'écran de la page Gymon et ses répliques ; jamais le stade, la fidélité, les muscles ni la satiété. Seule jauge qui baisse
+   vraiment, sans danger. Jauge verticale discrète à gauche, sans pourcentage, sans couleur d'aura. Mort = 0. Pas de lampe (24 nov.).
+   Le joueur découvre les règles petit à petit : chaque source, la première fois, fait parler le Gymon et ajoute un « secret » à la fiche. */
+const AURA = {start:50, floorMax:20, floorPerSession:0.4, logMax:14, erode:0.04, absentDays:3};
+// Sources : d = effet, cap = fois par jour (au-delà : rien), hint = ce que dit le Gymon la première fois, sec = le secret dans la fiche
+const AURA_SRC = {
+  hug:{e:"💜", l:"Câlin", d:3, cap:5, hint:"Un câlin ! Je me sens tout lumineux 💜", sec:"Les câlins le font briller (5 par jour, pas plus)."},
+  hugs:{e:"😅", l:"Trop de câlins", d:-2, cap:3, hint:"Ok ok, ça suffit les câlins 😅", sec:"Au-delà de 5 câlins par jour, il en a marre."},
+  feed:{e:"🍗", l:"Nourri avant d'avoir faim", d:3, cap:2, hint:"Manger avant d'avoir faim… quel luxe ✨", sec:"Le nourrir avant qu'il ait faim (satiété au-dessus de 50 %)."},
+  wash:{e:"🚿", l:"Douche après l'effort", d:5, cap:1, hint:"Ahh, je sens bon, je brille !", sec:"Une douche tant qu'il transpire."},
+  clean:{e:"🧽", l:"Frigo nettoyé", d:2, cap:1, hint:"Le frigo est tout propre !", sec:"Nettoyer le frigo quand quelque chose a périmé."},
+  fridgeBad:{e:"🤢", l:"Du périmé au frigo", d:-1, hint:"Ça pue dans le frigo…", sec:"Du périmé qui traîne au frigo l'éteint doucement."},
+  washLate:{e:"🧼", l:"Douche (enfin !)", d:2, cap:1, hint:"Enfin propre ! Il était temps…", sec:"Une douche quand il sent mauvais : mieux que rien."},
+  visit:{e:"👋", l:"Visite du jour", d:2, cap:1, hint:"Tu passes me voir ? Ça me fait chaud au cœur.", sec:"Une petite visite chaque jour."},
+  variety:{e:"🌈", l:"Plein d'attentions", d:3, cap:1, hint:"Câlin, repas, douche… tu me gâtes aujourd'hui !", sec:"Plusieurs gestes différents dans la même journée."},
+  duo:{e:"🤝", l:"Séance en duo", d:10, cap:2, hint:"Ton pote est trop cool !", sec:"S'entraîner en duo avec un ami."},
+  duoNew:{e:"🆕", l:"Nouveau pote", d:5, cap:1, hint:"Un nouveau copain Gymon ! Le monde s'agrandit.", sec:"Un duo avec un nouveau pote : encore mieux."},
+  maitre:{e:"👑", l:"Maître du duo", d:3, cap:1, hint:"C'est toi qui menais la séance ? Trop fort !", sec:"Être le maître d'un duo."},
+  contract:{e:"🏆", l:"Contrat rempli", d:20, cap:1, hint:"Promesse tenue ! Regarde le ciel !", sec:"Remplir le contrat du Pr Noxwell : énorme bonus."},
+  prof:{e:"🧪", l:"Programme du professeur", d:2, cap:1, hint:"Le programme du professeur ! Je me sens… scientifique.", sec:"Suivre une séance du programme du Pr Noxwell."},
+  festin:{e:"🍖", l:"Festin du dimanche", d:8, cap:1, hint:"Un festin ! Je n'ai jamais été aussi heureux.", sec:"Le festin du dimanche."},
+  record:{e:"⭐", l:"Record", d:1, cap:1, hint:"Un record ! Ça me fait briller un tout petit peu.", sec:"Un record donne un petit coup de pouce (petit seulement)."},
+  hour:{e:"⏰", l:"Ton heure habituelle", d:2, cap:1, hint:"Pile à l'heure, comme d'habitude. J'adore les rituels.", sec:"S'entraîner à la même heure, semaine après semaine."},
+  sleep:{e:"🌙", l:"Nuit tranquille", d:1, cap:1, hint:"J'ai dormi comme un bébé. Merci de m'avoir laissé tranquille.", sec:"Il adore qu'on le laisse dormir la nuit."},
+  anniv:{e:"🎂", l:"Anniversaire", d:10, cap:1, hint:"On fête notre anniversaire ! Je rayonne !", sec:"Fêter son anniversaire avec lui."},
+  resurrect:{e:"✨", l:"Résurrection", d:15, cap:1, hint:"Je suis revenu… grâce à toi.", sec:"Le ressusciter : il repart de presque rien, mais avec toi."},
+  night:{e:"🥱", l:"Réveillé la nuit", d:-3, cap:1, hint:"Mmh… il est tard… je dormais…", sec:"Ouvrir l'app entre minuit et 6 h le réveille."},
+  smell:{e:"🦨", l:"Il sent mauvais", d:-2, hint:"Je sens fort… et je me sens terne.", sec:"Une semaine sans douche : l'aura s'éteint doucement."},
+  hunger:{e:"😣", l:"Faim", d:-2, hint:"J'ai faim… tout devient gris.", sec:"La faim l'éteint (sous 50 %, et plus vite sous 30 %)."},
+  absent:{e:"💤", l:"Absence", d:-3, hint:"Tu étais où ? Il fait si sombre sans toi…", sec:"Plus de 3 jours sans visite : son aura s'érode."},
+  neglect:{e:"🍂", l:"Un peu délaissé", d:-1, hint:"Personne ne s'occupe de moi aujourd'hui ?", sec:"Plus son aura est haute, plus elle fond vite quand on le délaisse."},
+  contractFail:{e:"📉", l:"Contrat raté", d:-10, cap:1, hint:"Le contrat… on ne l'a pas tenu. Ça me rend triste.", sec:"Un contrat raté ou abandonné le rend morose."},
+  death:{e:"🪦", l:"Mort de faim", d:0, hint:"", sec:"S'il meurt, son aura retombe à zéro."}
+};
+const AURA_DOWN_DAILY = new Set(["smell", "hunger", "absent", "neglect", "fridgeBad"]);
+const auraFloor = c => c.dead ? 0 : Math.min(AURA.floorMax, (c.fidelity || 0) * AURA.floorPerSession);   // un vieux Gymon ne retombe jamais tout à fait au niveau d'un nouveau-né
+const auraTier = a => a < 12 ? 0 : a < 37 ? 1 : a < 62 ? 2 : a < 87 ? 3 : 4;
+const AURA_TIERS = ["Éteint", "Morose", "Normal", "Joyeux", "Rayonnant"];
+const AURA_MOOD = ["est dans le noir.", "est un peu morose.", "va bien.", "est joyeux.", "rayonne."];
+const AURA_LINES = [["…", "Il fait froid.", "Tu reviens ?"], ["Bof.", "Un câlin, peut-être ?", "Il fait un peu sombre ici…"], [],
+  ["On fait quoi aujourd'hui ?!", "J'ai bien dormi ✨", "Regarde les lucioles !"], ["Regarde comme ça brille ! C'est grâce à toi.", "Le ciel est en fête !", "Je me sens invincible !"]];
+let auraHint = null, auraPulse = 0;
+// Aura de départ, calculée sur l'histoire d'un Gymon existant (aucun vétéran dans le noir le jour de la mise à jour) ; mort = 0
+function auraInit(c){
+  if(typeof c.aura === "number") return;
+  const now = Date.now(), D = 86400000;
+  if(c.dead){ c.aura = 0; }
+  else { const fest = (c.journal || []).filter(j => j.k && /^f\d/.test(j.k)).length, duos = (S.profile.teams || []).length;
+    const recent = (c.fed || []).length ? S.workouts.filter(w => (c.fed || []).includes(w.id) && now - (w.end || w.start) < 30 * D).length : 0;
+    const washed = c.washTs && now - c.washTs < MEM.smellDays * D;
+    c.aura = Math.round(Math.min(85, Math.max(AURA.start - 10, 40 + 3 * Math.min(5, fest) + 4 * Math.min(5, duos) + Math.min(15, recent) + (washed ? 5 : 0)))); }
+  c.auraT = now; c.auraLog = []; c.auraSecrets = {}; c.auraSeen = c.aura;
+}
+function auraLog(c, k, d, ts){
+  const l = c.auraLog = Array.isArray(c.auraLog) ? c.auraLog : [], same = AURA_DOWN_DAILY.has(k) && l.slice(0, 6).find(e => e.k === k && (ts || Date.now()) - e.t < 7 * 86400000);
+  if(same){ same.d = Math.round((same.d + d) * 10) / 10; same.t = Math.max(same.t, ts || Date.now()); l.sort((x, y) => y.t - x.t); }   // les baisses lentes se cumulent en une ligne par cause
+  else l.unshift({k, d:Math.round(d * 10) / 10, t:ts || Date.now()});
+  if(l.length > AURA.logMax) l.length = AURA.logMax;
+}
+function auraDiscover(c, k){
+  c.auraSecrets = c.auraSecrets || {};
+  if(c.auraSecrets[k]) return;
+  c.auraSecrets[k] = Date.now(); const src = AURA_SRC[k];
+  // Découverte : une notification discrète (la bulle reste aux répliques importantes) ; la fiche « Son aura » garde le secret
+  if(src && src.sec && k !== "death"){ const n = Object.keys(c.auraSecrets).filter(x => x !== "death").length, all = Object.keys(AURA_SRC).length - 1;
+    clearTimeout(auraDiscover.t); auraDiscover.t = setTimeout(() => toast(`✨ Secret d'aura ${n}/${all} : ${src.sec}`), 400); }
+}
+// Un geste : saut visible tout de suite ; rendements décroissants vers le haut ; plafond par jour et par source
+function auraAdd(c, k, opt){
+  const src = AURA_SRC[k]; if(!src || !c || (c.dead && k !== "death")) return 0;
+  auraInit(c); auraTick(c);
+  const today = dayKey(), dd = c.auraDay && c.auraDay.d === today ? c.auraDay : (c.auraDay = {d:today, n:{}});
+  if(k === "hug" && (dd.n.hug || 0) >= 5) return auraAdd(c, "hugs");   // au-delà de 5 câlins, il en a marre
+  if(src.cap && (dd.n[k] || 0) >= src.cap) return 0;
+  dd.n[k] = (dd.n[k] || 0) + 1;
+  let d = (opt && opt.d) ?? src.d;
+  if(d > 0) d *= 1 - c.aura / 150;
+  const before = c.aura;
+  c.aura = Math.max(d < 0 ? Math.min(c.aura, auraFloor(c)) : 0, Math.min(100, c.aura + d));
+  if(Math.abs(c.aura - before) >= 0.05 || k === "death") auraLog(c, k, c.aura - before);
+  auraDiscover(c, k); auraPulse = Date.now();
+  // Variété : trois attentions différentes dans la journée
+  if(k !== "variety" && ["hug", "feed", "wash", "washLate", "visit"].filter(x => dd.n[x]).length >= 3) auraAdd(c, "variety");
+  touchProfile();
+  return c.aura - before;
+}
+// Baisses lentes et érosion, rattrapées jour par jour depuis la dernière mise à jour
+function auraTick(c, now){
+  auraInit(c); now = now || Date.now(); const D = 86400000; if(c.dead){ if(c.aura > 0){ c.aura = 0; auraLog(c, "death", 0); } c.auraT = now; return; }
+  const p = noxSt().proto;
+  if(p && !p.full && !p.auraFail && noxContract && now > p.start + NOX.weeks * 7 * D){ p.auraFail = 1; auraAdd(c, "contractFail"); }
+  let t = c.auraT || now, steps = 0;
+  while(now - t >= D && steps < 90){ t += D; steps++;
+    const fl = auraFloor(c), dn = (k, d) => { if(c.aura <= fl) return; const b = c.aura; c.aura = Math.max(fl, c.aura - d); auraLog(c, k, c.aura - b, t); auraDiscover(c, k); };
+    const seen = c.seen || c.born || t, v = satExact(c, t);
+    if(t - seen > AURA.absentDays * D) dn("absent", 3);
+    if(c.stage >= 2 && c.washTs && t - c.washTs > MEM.smellDays * D) dn("smell", 2);
+    if(v < 30) dn("hunger", 4); else if(v < 50) dn("hunger", 2);
+    if((c.fridge || []).some(it => it.bad && t - it.bad > D)) dn("fridgeBad", 1);
+    const cared = (c.auraLog || []).some(e => e.d > 0 && e.t > t - D && e.t <= t);
+    if(!cared && c.aura > fl + 5) dn("neglect", Math.max(0.5, AURA.erode * (c.aura - fl)));
+  }
+  c.auraT = steps ? t : (c.auraT || now);
+}
+// Visite de la page Gymon : une fois par jour ; la nuit (minuit–6 h) elle le réveille ; une nuit tranquille, il remercie
+function auraVisit(c){
+  if(c.dead || c.stage < 2) return;
+  const h = gyHourFix ?? new Date().getHours(), today = dayKey();
+  if(h < 6){ c.auraNight = today; auraAdd(c, "night"); return; }
+  if(c.auraVisitDay === today) return;
+  const first = !c.auraVisitDay; c.auraVisitDay = today;
+  if(!first && c.auraNight !== today) auraAdd(c, "sleep");
+  auraAdd(c, "visit");
+}
+function auraGaugeHTML(c){
+  const a = c.aura ?? AURA.start, seen = c.auraSeen ?? a, clamp = v => Math.max(0, Math.min(1, v));
+  const fill = v => `height:${Math.max(3, Math.round(v))}%;background:rgba(255,255,255,${(0.35 + 0.65 * clamp(v / 100)).toFixed(2)});box-shadow:0 0 ${Math.round(18 * clamp((v - 50) / 50))}px rgba(255,255,255,.75)`;
+  return `<button class="aura-g${Date.now() - auraPulse < 900 ? " pulse" : ""}" data-act="aura-sheet" aria-label="Son aura : ${AURA_TIERS[auraTier(a)].toLowerCase()}" data-to="${fill(a)}"><span class="aura-t"><b style="${fill(seen)}"></b></span></button>`;
+}
+// Décor : fondu continu entre les paliers (noir et pluie → étoiles → lucioles et étoiles filantes → aurore et feux d'artifice)
+function auraBg(c){
+  let el = document.getElementById("aura-bg");
+  if(!el){ el = document.createElement("div"); el.id = "aura-bg"; el.setAttribute("aria-hidden", "true");
+    const h = ['<div class="ly l0"></div><div class="ly l1"></div><div class="ly l2"></div><div class="ly l3"></div><div class="ly l4"></div><div class="ly la"></div>'];
+    for(let i = 0; i < 22; i++) h.push(`<i class="rn" style="left:${3 + i * 4.5}%;top:${(i * 53) % 90}%;animation-delay:${((i * 0.37) % 1.1).toFixed(2)}s"></i>`);
+    AURA_STARS.forEach(([x, y, z], i) => h.push(`<i class="st" style="left:${x}%;top:${y}%;width:${z}px;height:${z}px;animation-delay:${(i % 7) * 0.45}s"></i>`));
+    [[80,6],[58,16]].forEach(([x, y], i) => h.push(`<i class="sh" style="left:${x}%;top:${y}%;animation-delay:${i * 2.3}s"></i>`));
+    [[30,1],[72,13],[4,15]].forEach(([x, y], i) => h.push(`<i class="bu" style="left:${x}%;top:${y}%;animation-delay:${i * 0.9}s"></i>`));
+    [[14,44],[26,36],[78,42],[86,34],[68,52],[10,58],[90,56],[40,60]].forEach(([x, y], i) => h.push(`<i class="fl" style="left:${x}%;top:${y}%;animation-delay:${i * 0.7}s"></i>`));
+    el.innerHTML = h.join(""); document.body.prepend(el); }
+  const a = c.aura ?? AURA.start, clamp = v => Math.max(0, Math.min(1, v)), o = [1, clamp(a / 25), clamp((a - 25) / 25), clamp((a - 50) / 25), clamp((a - 75) / 25), clamp((a - 80) / 20)];
+  el.querySelectorAll(".ly").forEach((x, i) => x.style.opacity = o[i]);
+  el.querySelectorAll(".rn").forEach(x => x.style.opacity = clamp((22 - a) / 22));
+  el.querySelectorAll(".st").forEach((x, i) => x.style.opacity = clamp((a - AURA_STARS[i][3]) / 12));
+  el.querySelectorAll(".sh").forEach(x => x.style.opacity = clamp((a - 68) / 10));
+  el.querySelectorAll(".bu").forEach(x => x.style.opacity = clamp((a - 88) / 10));
+  el.querySelectorAll(".fl").forEach(x => x.style.opacity = clamp((a - 62) / 14));
+  document.body.style.setProperty("--aura-lift", clamp(a / 50).toFixed(2));
+  document.body.classList.toggle("aura-glow", a > 72);
+}
+const AURA_STARS = [[8,8,2.5,26],[18,4,3.5,30],[30,11,2.5,34],[44,3,2.5,38],[57,9,3.5,28],[70,5,2.5,42],[84,12,2.5,32],[92,4,3.5,46],[12,20,2.5,48],[24,26,3.5,52],[38,17,2.5,36],[62,21,2.5,56],[78,24,3.5,40],[90,29,2.5,60],[6,35,2.5,64],[20,40,2.5,44],[86,42,2.5,68],[50,14,3.5,58],[34,33,2.5,72],[66,33,2.5,76],[16,52,2.5,80],[82,55,2.5,84],[48,27,2.5,66],[74,15,2.5,50]];
+// Après le rendu : la jauge rattrape sous les yeux du joueur ce qui s'est passé pendant son absence, les icônes des causes tombent
+function auraAfterRender(c){
+  const g = document.querySelector(".aura-g"); if(!g) return;
+  const a = c.aura ?? AURA.start, seen = c.auraSeen ?? a;
+  if(Math.abs(a - seen) >= 0.5){
+    const since = (c.auraLog || []).filter(e => e.t > (c.auraSeenT || 0)).slice(0, 4);
+    requestAnimationFrame(() => setTimeout(() => { const b = g.querySelector("b"); if(b) b.setAttribute("style", g.dataset.to); g.classList.add("pulse"); }, 350));
+    since.forEach((e, i) => { const s = document.createElement("span"); s.className = "aura-fly " + (e.d < 0 ? "down" : "up"); s.textContent = (AURA_SRC[e.k] || {}).e || "✨";
+      s.style.animationDelay = (0.25 + i * 0.25) + "s"; g.appendChild(s); setTimeout(() => s.remove(), 2600); });
+    c.auraSeen = a; c.auraSeenT = Date.now(); saveLocal();
+  }
+}
+function auraSheet(){
+  const c = creatureState(); auraTick(c); const a = c.aura ?? AURA.start, nm = c.name || "Ton Gymon", when = t => { const d = Math.floor((Date.now() - t) / 86400000);
+    return Date.now() - t < 3600000 ? "à l'instant" : d === 0 ? "aujourd'hui" : d === 1 ? "hier" : d < 7 ? `il y a ${d} j` : "cette semaine"; };
+  const log = (c.auraLog || []).slice(0, 5), found = Object.keys(AURA_SRC).filter(k => (c.auraSecrets || {})[k]), all = Object.keys(AURA_SRC).filter(k => k !== "death");
+  openSheet(`<h3>Son aura</h3>
+    <p class="small muted" style="margin:0">${esc(nm)} ${AURA_MOOD[auraTier(a)]} Son aura dit à quel point il se sent entouré : tes soins, ta présence, tes potes. Elle ne change que son décor et son humeur, jamais ses stats.</p>
+    ${log.length ? `<div class="aura-ev">${log.map(e => `<div><span class="ar ${e.d < 0 ? "dn" : "up"}">${e.d < 0 ? "↓" : "↑"}</span><b>${(AURA_SRC[e.k] || {}).e || ""} ${esc((AURA_SRC[e.k] || {}).l || "")}</b><small>${when(e.t)}</small></div>`).join("")}</div>`
+      : `<p class="small muted" style="margin:0">Rien encore. Occupe-toi de lui, et regarde la jauge.</p>`}
+    <h4 class="aura-h">Secrets d'aura · ${found.filter(k => k !== "death").length} / ${all.length}</h4>
+    <div class="aura-sec">${all.map(k => (c.auraSecrets || {})[k] ? `<div class="on"><i>${AURA_SRC[k].e}</i><span>${esc(AURA_SRC[k].sec)}</span></div>` : `<div><i>?</i><span>Encore un mystère…</span></div>`).join("")}</div>
+    <button class="btn" data-act="close">Fermer</button>`, null, "aura-sheet");
+}
+
 function viewCreature(){
   const c = creatureState(), vit = creatureSatiety(c); creatureLog(c);
+  auraInit(c); auraTick(c); if(tab === "creature") auraVisit(c);
   const annivL = c.dead ? null : memVisit(c);
   { const aw = !c.dead && noxExam() ? noxContractAward() : 0;
     if(aw) gyMsg = {ts:Date.now(), txt:aw === 2 ? "Contrat rempli ! Regarde-moi briller ⭐⭐⭐" : "Une clause du contrat de tenue ! Le Pr Noxwell va être fier 📜", eye:"happy"}; }
@@ -4693,7 +5069,7 @@ function viewCreature(){
     <section class="gy ${c.stage < 2 ? "gy-egg" : ""} ${m0 === "sleep" ? "gy-night" : ""}">
       ${beforeAfterHTML(c)}
       <div class="gy-stage" data-act="gy-more-tap" role="button" aria-label="Voir mon Gymon de plus près">
-        <div class="gy-aura"></div>
+        <div class="gy-aura"></div>${c.stage >= 2 || c.dead ? auraGaugeHTML(c) : ""}
         ${boostOn(c) ? (() => { const f = 0.30 + 0.70 * Math.min(1, Math.log(Math.max(6, creatureHeight(c)) / 6) / Math.log(350 / 6));   // autour du Gymon, à sa taille (même échelle que gyZoom)
           return `<span class="gy-stars" style="top:${(100 - f * 48).toFixed(1)}%;--r:${Math.round(55 + f * 110)}px" aria-label="Contrat rempli : il brille d'étoiles">${"<i>★</i>".repeat(6)}</span>`; })() : ""}
         <i class="gy-spark" style="--x:18%;--y:22%;--d:0s"></i><i class="gy-spark" style="--x:80%;--y:30%;--d:1.3s"></i>
@@ -5328,8 +5704,9 @@ function gymonLines(c){
     if(v <= 30) melt.unshift(`Je meurs de faim ! Plus que ${left} jour${left > 1 ? "s" : ""}… ${fk ? "le frigo ou une séance, vite 🍗" : "une séance, vite 🏋️"}`); }
   // Frigo (13 nov. 2026) : boîte de pois chiches ouverte, poulet périmé, poulet qui va périmer — dits en premier
   if(c.peasUsed && now - c.peasUsed.ts < 3*D) melt.unshift("J'ai dû ouvrir la boîte de pois chiches… ouf ! Reviens vite me nourrir 🥫");
-  if(c.spoiled && now - c.spoiled.ts < 2*D) melt.unshift(c.spoiled.kg ? `Beurk ! ${fmtVol(c.spoiled.kg)} de poulet ont périmé au frigo 🤢` : "Beurk ! Quelque chose a périmé au frigo 🤢");
-  if((c.fridge || []).some(it => spoilAt(it) - now < D)) melt.push("Le frigo sent bizarre… donne-moi vite ce qui va périmer 🍗");
+  { const bad = fridgeBad(c); if(bad.length){ const kg = bad.reduce((t, it) => t + (it.k === "poulet" || it.k === "or" ? it.kg : 0), 0);
+    melt.unshift(kg ? `Beurk ! ${fmtVol(kg)} de poulet ont périmé au frigo 🤢 Tu peux le nettoyer ? 🧽` : "Beurk ! Quelque chose a périmé au frigo 🤢 Tu peux le nettoyer ? 🧽"); } }
+  if((c.fridge || []).some(it => !it.bad && spoilAt(it) - now < D)) melt.push("Le frigo sent bizarre… donne-moi vite ce qui va périmer 🍗");
   L.unshift(...melt); L.prio = melt.length;   // la fonte et le frigo sont dits en premier
   if(boostOn(c)) L.unshift("Contrat rempli avec le Pr Noxwell ⭐ Je brille !");
   { const ctr = noxExam() && noxContract(), p = noxSt().proto;
@@ -5338,6 +5715,7 @@ function gymonLines(c){
       const g = st.find(x => x.k === "gym"); if(g && !g.ok) L.push(`Le Pr Noxwell parie que j'atteindrai ${fmtN(g.h, 0)} cm. On lui montre ? 📏`); } }
   const v = creatureSatiety(c); if(v < 50) L.push(fridgeKg(c) ? "Il reste du poulet au frigo… j'ai faim 🍗" : "J'ai faim… une séance ?");
   L.prio = L.length;   // tout ce qui touche au jeu passe avant les conseils
+  { const tl = AURA_LINES[auraTier(c.aura ?? AURA.start)]; if(tl.length) L.push(tl[Math.floor(now / 3600000) % tl.length]); }   // aura : son humeur, juste après les phrases du jeu
   return L;
 }
 
@@ -5406,6 +5784,19 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-11-26", t:"📝 Une note par exercice", x:"Cran du siège, prise, placement, sensation : touche 📝 sur un exercice en séance pour noter ce qu'il faut retenir. La note s'affiche à chaque séance sous le nom de l'exercice, et se retrouve dans sa fiche."},
+  {d:"2026-11-26", t:"↕️ Exercice sauté ? L'ordre s'adapte", x:"En séance, si tu commences un exercice avant un autre que tu n'as pas encore fait, l'app comprend que tu l'as sauté : l'exercice commencé remonte, et celui sauté t'attend pour après. Les supersets restent ensemble."},
+  {d:"2026-11-25", t:"🤝 Compare ton Gymon à celui d'un ami", x:"Dans Sociabiliser, touche un ami Gymon : vos deux Gymon s'affichent côte à côte, avec poids, taille, séances et chaque groupe de muscles. Et le bonus du coup critique devient des crevettes dorées 🍤 : attention, elles ne se gardent que 2 jours au frigo !"},
+  {d:"2026-11-25", t:"⏱️ Gymon et minuteur de repos", x:"Pendant une séance, le minuteur de repos ne cache plus les boutons de la page Gymon. Et la portion dorée du frigo a un nouveau visuel : une crevette dorée 🍤, riche en protéines."},
+  {d:"2026-11-25", t:"🍗 Un frigo plus lisible", x:"Une ligne par aliment : tout ton poulet sur une seule ligne (il mange le plus ancien d'abord), avec un pilon par tonne pour voir d'un coup d'œil si le frigo est plein ; les steaks et omelettes avec leur nombre. Ce qui a périmé est résumé dans le bouton « Nettoyer le frigo »."},
+  {d:"2026-11-25", t:"🧽 Nettoyer le frigo", x:"Ce qui périme reste maintenant dans le frigo, grisé : ton Gymon n'en veut plus et ça sent mauvais. Ouvre le frigo et touche « Nettoyer le frigo » pour le jeter. Ton Gymon adore quand c'est propre."},
+  {d:"2026-11-24", t:"🌌 L'aura de ton Gymon", x:"Une petite jauge est apparue à gauche de ton Gymon : son aura. Elle dit à quel point il se sent entouré, et change son ciel, de la nuit noire à l'aurore. Ce qui la fait monter ou descendre ? À toi de le découvrir… le Pr Noxwell enquête aussi. Elle ne touche jamais à sa force, sa faim ni sa taille."},
+  {d:"2026-11-24", t:"🧬 Ton Gymon, fidèle à ta force", x:"Le coach monte toujours la charge quand tu dépasses l'objectif sans difficulté (fini les haltères bloqués à la même charge). Ta force est mieux mesurée, en comptant les reps que tu avais encore en réserve. Lombaires, avant-bras, adducteurs et obliques suivent leur groupe, et le Pr Noxwell prévoit des abdos chaque semaine. Ton Gymon a été recalculé une fois de plus sur ton historique."},
+  {d:"2026-11-24", t:"💪 Les muscles de ton Gymon suivent ta force", x:"Ton Gymon grossit quand tu deviens plus fort : chaque muscle suit ta charge max rapportée à ton poids de corps, plus ton volume ou ta fidélité. Un 10/10 se mérite, c'est un physique d'athlète. Ses muscles ont été recalculés sur ton historique, ils ont pu baisser."},
+  {d:"2026-11-24", t:"⏱️ Heure de fin plus juste", x:"La barre de séance compte maintenant ton repos en cours et tes séries d'échauffement, et affiche le temps qu'il reste. L'heure de fin ne fait plus de bonds quand tu coches une série : elle bouge seulement si tu vas plus vite ou plus lentement que prévu."},
+  {d:"2026-11-24", t:"✏️ Les corrections comptent tout de suite", x:"Tu t'es trompé de reps ou de charge sur une série déjà validée ? Corrige-la : le Pr Noxwell recalcule aussitôt ses conseils pour les séries suivantes et pour la prochaine fois."},
+  {d:"2026-11-23", t:"🩺 Examen du Pr Noxwell réparé", x:"Après avoir tapé ton poids, ta taille, ton âge ou ton poids visé, le bouton pour continuer s'active tout de suite : plus besoin de revenir en arrière pour le débloquer."},
+  {d:"2026-11-22", t:"🍗 Ton Gymon a plus d'appétit", x:"Remonter sa satiété demande maintenant un vrai effort : 20 min de marche ne suffisent plus à le remplir. Ta séance habituelle le remet toujours à 100 %, mais le cardio ne peut pas faire plus facile que ta muscu habituelle, et il compte seulement les calories dépensées en plus du repos. Sa masse et sa taille ne changent pas."},
   {d:"2026-11-22", t:"🧹 Plus de programmes imposés", x:"Les programmes Push, Pull et Legs de départ disparaissent (ceux que tu avais modifiés restent). Sans séance, la page Séance te propose le bilan du Pr Noxwell ou de créer ta propre séance."},
   {d:"2026-11-22", t:"🏷️ D'où vient chaque séance", x:"Sur la page Séance, une pastille indique l'origine de chaque séance : 🧪 Pr Noxwell (son programme et ses suggestions du jour), ✍️ créée par toi, ou 📋 modèle de départ."},
   {d:"2026-11-22", t:"🛌 Récupération et séance du jour plus fines", x:"Une marche ou un petit footing ne fatiguent plus tes jambes comme une séance. Si un muscle n'est pas encore récupéré, le coach ne monte pas la charge (et l'allège un peu s'il est vraiment fatigué). La séance conseillée tient compte de ton heure habituelle, de ta semaine et de ce que tu fais demain ; après une séance, le repos est conseillé et la séance reste en option."},
@@ -5734,7 +6125,7 @@ function render(){
   document.querySelector('.tabs [data-tab="creature"]').classList.toggle("sick", !!sick);
   v.innerHTML = installHint() + (tab==="creature" ? viewCreature() : tab==="seance" ? (S.profile.active ? viewActive() : gymonHealthAlert() + viewHome())
     : tab==="routine" ? viewPlan() : tab==="progres" ? (progSub==="hist" ? progSeg() + viewHistory() : progSeg() + viewProgress()) : tab==="reglages" ? viewSettings() : viewExercises());
-  delete document.body.dataset.fit; if(tab === "creature"){ fitGymon(); noxSchedule(); }
+  delete document.body.dataset.fit; if(tab === "creature"){ fitGymon(); noxSchedule(); const ac = creatureState(); if(ac.stage >= 2 || ac.dead){ document.body.classList.add("aura-on"); auraBg(ac); auraAfterRender(ac); } else document.body.classList.remove("aura-on"); }
   tickClock(); wakeLock();
 }
 
@@ -5911,7 +6302,9 @@ function viewActive(){
     return `<article class="card ex" data-i="${i}">
       <div class="ex-head">${ex.ss ? `<span class="ss-n">${esc(ex.ss)}${ssK}</span>` : ""}${thumb(e,"ex-info")}<div class="tt"><h3>${esc(e.name)}</h3><span class="tag"><span class="mdot" style="${mc(e.muscle)}"></span>${esc(primOf(e))} · ${esc(e.equip)}</span></div>
         ${ex.sets.some(s => s.done && !s.warm) || isCardio(e) ? "" : `<button class="icon-btn" data-act="ex-swap" data-i="${i}" aria-label="Remplacer par un autre exercice du même muscle">↻</button>`}
+        <button class="icon-btn note-btn${exNote(e.id) ? " on" : ""}" data-act="ex-note" data-id="${e.id}" aria-label="${exNote(e.id) ? "Voir ma note" : "Ajouter une note"}">📝</button>
         <button class="icon-btn" data-act="ex-menu" data-i="${i}" aria-label="Options de l'exercice">⋯</button></div>
+      ${exNote(e.id) ? `<button class="ex-note" data-act="ex-note" data-id="${e.id}"><span aria-hidden="true">📝</span><span>${esc(exNote(e.id))}</span></button>` : ""}
       <button class="coach ${c.deload?"deload":""} ${noxMet()?"nx":""}" data-act="coach-why" data-i="${i}">
         ${noxMet() ? '<span class="nox-fio">🧪</span>' : ""}<span class="ctag">${esc(c.tag)}</span>
         <span class="ct">${c.w||c.r ? `Objectif ${c.sets} × ${c.r||c.lo} ${c.w?`à ${fmtN(c.w)} kg`:unitOf(e)}` : `Objectif ${c.lo}–${c.hi} ${unitOf(e)}`}${c.fatigue ? `<small class="fat"> · fatigue −${c.fatigue} %</small>` : ""}</span>
@@ -6004,12 +6397,22 @@ const SESS = {step:10, min:15, max:180, slack:8};
 function sessExMin(ex, k, list){   // minutes restantes pour un exercice de la séance (mêmes temps que estMinutes)
   const e = exById(ex.exId); if(!e) return 0; const left = ex.sets.filter(x => !x.done && !x.warm).length;
   if(isCardio(e)) return left * (num((ex.sets.find(x => !x.done) || {}).r) || NOX_CARDIO_MIN);
-  const rest = S.profile.rest < 0 ? (REST_BY_RANGE[repRange(e)[0]] || 120) : (S.profile.rest || 90), chained = ex.ss && list[k + 1] && list[k + 1].ss === ex.ss;
-  return (left * (40 + (chained ? 15 : rest)) + (ex.sets.some(x => x.done) ? 0 : 90)) / 60;
+  const rest = sessRestOf(e), chained = ex.ss && list[k + 1] && list[k + 1].ss === ex.ss, warm = ex.sets.filter(x => x.warm && !x.done).length;
+  return (left * (40 + (chained ? 15 : rest)) + warm * 75 + (ex.sets.some(x => x.done) ? 0 : 90)) / 60;   // échauffement : ≈ 45 s + 30 s de pause par série
 }
+const sessRestOf = e => S.profile.rest < 0 ? (REST_BY_RANGE[repRange(e)[0]] || 120) : (S.profile.rest || 90);
 // Heure réelle de fin (pratique pour reprendre le travail) : maintenant + ce qu'il reste à faire, recalculée à chaque série validée
 const sessClock = (a, endMin) => { const d = new Date(a.start + endMin * 60000); return `${d.getHours()}h${String(d.getMinutes()).padStart(2, "0")}`; };   // ex. 12h10
-const sessLeft = a => a.exercises.reduce((t, ex, k) => t + sessExMin(ex, k, a.exercises), 0);
+/* Temps restant (24 nov. 2026, remonté par le propriétaire : l'heure de fin semblait figée) : le repos en cours compte,
+   et la toute dernière série n'est suivie d'aucun repos. Ainsi l'heure de fin reste stable quand on suit le rythme prévu. */
+function sessLeft(a){
+  let t = a.exercises.reduce((x, ex, k) => x + sessExMin(ex, k, a.exercises), 0);
+  const lastEx = a.exercises.slice().reverse().find(ex => { const e = exById(ex.exId); return e && !isCardio(e) && ex.sets.some(x => !x.done && !x.warm); });
+  if(lastEx) t -= sessRestOf(exById(lastEx.exId)) / 60;
+  if(restState) t += Math.max(0, restState.end - Date.now()) / 60000;
+  return Math.max(0, t);
+}
+const sessLeftTxt = a => { const m = Math.round(sessLeft(a)); return m < 1 ? "presque fini" : `encore ≈ ${m} min`; };
 function sessPlanDay(a){ const r = a.routineId && S.profile.routines.find(x => x.id === a.routineId); return r && r.plan && S.profile.plan ? (S.profile.plan.days || []).find(d => d.dow === r.dow) : null; }
 function sessDur(a){
   if(!a.dur){ const d = sessPlanDay(a), est = 5 + sessLeft(a);
@@ -6020,7 +6423,7 @@ function sessBarHTML(){
   const a = S.profile.active; if(!a || !a.exercises.length) return "";
   const dur = sessDur(a), el = (Date.now() - a.start) / 60000, end = el + sessLeft(a), pct = Math.min(100, el / dur * 100);
   return `<section class="sess-bar${el > dur ? " over" : ""}" id="sess-bar"><div class="sess-top"><button class="sess-b" data-act="sess-dur" data-d="-${SESS.step}" aria-label="Raccourcir la séance de ${SESS.step} min">−</button>
-      <div class="sess-txt"><b id="sess-el">${fmtClock(Date.now() - a.start)}</b><span> / ${dur} min</span><small id="sess-end">Fin prévue à ${sessClock(a, end)}</small></div>
+      <div class="sess-txt"><b id="sess-el">${fmtClock(Date.now() - a.start)}</b><span> / ${dur} min</span><small id="sess-end">Fin prévue à ${sessClock(a, end)} · ${sessLeftTxt(a)}</small></div>
       <button class="sess-b" data-act="sess-dur" data-d="${SESS.step}" aria-label="Rallonger la séance de ${SESS.step} min">+</button></div>
     <div class="sess-track"><i id="sess-fill" style="width:${pct.toFixed(1)}%"></i><em style="left:${Math.min(100, end / dur * 100).toFixed(1)}%" id="sess-mark" title="Fin prévue"></em></div></section>`;
 }
@@ -6029,7 +6432,7 @@ function sessTick(){
   const dur = sessDur(a), el = (Date.now() - a.start) / 60000; f.style.width = Math.min(100, el / dur * 100).toFixed(1) + "%";
   const t = document.getElementById("sess-el"); if(t) t.textContent = fmtClock(Date.now() - a.start);
   const end = el + sessLeft(a), e2 = document.getElementById("sess-end"), m = document.getElementById("sess-mark");
-  if(e2) e2.textContent = `Fin prévue à ${sessClock(a, end)}`; if(m) m.style.left = Math.min(100, end / dur * 100).toFixed(1) + "%";
+  if(e2) e2.textContent = `Fin prévue à ${sessClock(a, end)} · ${sessLeftTxt(a)}`; if(m) m.style.left = Math.min(100, end / dur * 100).toFixed(1) + "%";
   document.getElementById("sess-bar").classList.toggle("over", el > dur);
 }
 // Un exercice de plus, dans la logique du programme : muscle du jour le moins servi (au poids du muscle), favoris et habitudes d'abord
@@ -6257,6 +6660,7 @@ function exOptsHTML(e){
   if(!e) return "";
   const o = exOpt(e.id), mine = myPhoto(e.id), custom = !EX_IDS.has(e.id) && (S.profile.custom || []).some(x => x.id === e.id);
   return `<section class="card ex-opts"><b>Mes réglages</b>
+    <div class="note-f"><span>📝 Ma note<small class="muted" style="display:block">Réglage de la machine, placement, sensation : visible pendant la séance</small></span>${noteBox(e.id)}</div>
     <div class="row"><label class="btn sm" style="flex:1">📷 ${mine ? "Changer la photo" : "Photo de ma machine"}<input type="file" accept="image/*" id="ph-file" data-id="${e.id}" hidden></label>
       ${mine ? `<button class="btn sm ghost danger" data-act="ph-del" data-id="${e.id}">Retirer</button>` : ""}</div>
     ${isCardio(e) ? "" : `<div class="row"><span style="flex:1">Unilatéral<small class="muted" style="display:block">Un côté puis l'autre : charge et reps notées pour un côté, le volume compte les deux</small></span>
@@ -6447,7 +6851,7 @@ function beep(){ try{ if(!audioCtx) return; const o = audioCtx.createOscillator(
   o.frequency.value = 880; g.gain.setValueAtTime(.25, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.6);
   o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.6); }catch(e){} }
 function startRest(sec){ if(!sec) return; flash(null); restState = {end:Date.now()+sec*1000, total:sec*1000, warned:false}; drawRest(); }
-function stopRest(){ restState = null; document.getElementById("rest").hidden = true; }
+function stopRest(){ restState = null; const el = document.getElementById("rest"), was = !el.hidden; el.hidden = true; if(was && tab === "creature") fitGymon(); }
 function drawRest(){
   const el = document.getElementById("rest");
   if(!restState){ el.hidden = true; return; }
@@ -6455,13 +6859,14 @@ function drawRest(){
   if(left <= 0){ stopRest(); beeps(3); flash("go"); return; }
   if(left <= 10000 && !restState.warned && restState.total > 12000){ restState.warned = true; beeps(1); flash("warn", Math.ceil(left/1000)); }
   if(restState.warned){ const n = document.getElementById("fl-n"); if(n) n.textContent = Math.ceil(left/1000); }
-  el.hidden = false;
+  if(el.hidden){ el.hidden = false; if(tab === "creature") requestAnimationFrame(fitGymon); }   // le minuteur apparaît : la page Gymon se resserre au-dessus
   // Les boutons ne sont créés qu'une fois : les reconstruire 4 fois par seconde faisait perdre des touchers
   if(!el.querySelector(".rest-t")){ el.classList.remove("pop-only"); el.innerHTML = `<div class="rest-in"><div class="rest-row"><span class="small rest-l">Repos</span><span class="rest-t"></span><span class="spacer"></span>
     <button class="btn sm" data-act="rest-minus">−15 s</button><button class="btn sm" data-act="rest-plus">+15 s</button><button class="btn sm" data-act="rest-skip">Passer</button></div>
     <div class="rest-bar"></div></div>`; }
   const t = fmtClock(left), tt = el.querySelector(".rest-t"); if(tt.textContent !== t) tt.textContent = t;
   el.querySelector(".rest-bar").style.width = (100*left/restState.total).toFixed(1) + "%";
+  if(tab === "creature" && document.querySelector(".gy.gy-fit")) gyFitCheck();   // la barre peut changer de hauteur : les boutons du Gymon restent au-dessus
 }
 function tickClock(){ const c = document.getElementById("clock"); if(c && S.profile.active) c.textContent = fmtClock(Date.now()-S.profile.active.start); sessTick(); }
 setInterval(tickClock, 1000);
@@ -6492,7 +6897,7 @@ const ACT = {
     openSheet(`<h3>Mon Gymon</h3>
       <p class="muted" style="margin:-4px 0 0">${c.lastMeal ? `Dernier repas : ${fmtVol(c.lastMeal.vol)} soulevés.` : "Il attend son premier repas."} Il a partagé ${c.fidelity} séance${c.fidelity>1?"s":""} avec toi.</p>
       <div class="vol">${MUSCLES.map(g => `<p class="vol-g">${g}</p>` + FINE[g].map(m => { const l = muscleLevel(c, m); return `<div class="vol-row"><span>${m}</span><div class="vol-bar"><i style="width:${Math.max(3, Math.min(100, l/4.5*100))}%;${mc(g)}"></i></div><b class="num">${Math.round(l/4.5*10)}/10</b></div>`; }).join("")).join("")}</div>
-      <p class="small muted" style="margin:0">Chaque muscle travaillé (série validée) grossit, et fond s'il est oublié plus de 14 jours. Le volume soulevé le nourrit, ta fidélité le fait grandir. Quand évoluera-t-il ? Lui seul le sait.</p>
+      <p class="small muted" style="margin:0">Ses muscles suivent ta force réelle (ta charge max rapportée à ton poids de corps) : pour qu'ils grossissent, deviens plus fort. Un muscle oublié plus de 14 jours fond. Le volume soulevé le nourrit, ta fidélité le fait grandir. Quand évoluera-t-il ? Lui seul le sait.</p>
       <button class="btn" data-act="close">Fermer</button>`); },
   "gy-flip": (b, e) => { e.stopPropagation(); gyBack = !gyBack; gyFlipAnim = true; render(); gyFlipAnim = false; },
   "gy-curve": (b, e) => { e.stopPropagation(); const c = creatureState(), k = +b.dataset.k; creatureLog(c);
@@ -6506,7 +6911,9 @@ const ACT = {
       <button class="btn" data-act="close">Fermer</button>`);
     curvePts = pts; curveFmt = L[1]; },
     fridge: (b, e) => { if(e) e.stopPropagation(); fridgeSheet(); },
-  "fr-eat": b => { const c = creatureState(), r = fridgeEat(c, b.dataset.id); if(!r) return;
+  "fr-clean": () => { const c = creatureState(), n = fridgeClean(c); if(!n) return; toast(`🧽 Frigo tout propre : ${n > 1 ? `${n} aliments périmés jetés` : "l'aliment périmé est jeté"} ✨`); fridgeSheet(); render(); },
+  "fr-eat": b => { const c = creatureState(), r = b.dataset.k ? fridgeEatGroup(c, b.dataset.k) : fridgeEat(c, b.dataset.id); if(!r) return;
+    if(r.bad){ toast("Beurk, c'est périmé ! Nettoie le frigo 🧽"); return; }
     if(r.fiole){ touchProfile(); closeSheet(); gyAte = {ts:Date.now(), e:"🧪", k:"fiole"}; tab = "creature"; render(); feedThrow("🧪"); return; }
     if(r.full){ toast("Il n'a plus faim pour l'instant"); return; }
     touchProfile(); closeSheet(); gyAte = {ts:Date.now(), e:FOODS[r.it.k].e, k:r.it.k}; tab = "creature"; render(); feedThrow(FOODS[r.it.k].e); },
@@ -6514,6 +6921,7 @@ const ACT = {
     touchProfile(); closeSheet(); gyAte = {ts:Date.now(), e:"🍗", k:"poulet", kg}; tab = "creature"; render(); feedThrow("🍗"); },
     "gy-wash": (b, e) => { if(e) e.stopPropagation(); washGymon(); const z = document.querySelector(".gy-stage");
     showerAnim(z, () => { gyMsg = {ts:Date.now(), txt:"Tout propre ! ✨ Merci !", eye:"happy", cls:"gy-hop"}; render(); }); },
+  "aura-sheet": (b, e) => { if(e) e.stopPropagation(); auraSheet(); },
   "gy-journal": (b, e) => { if(e) e.stopPropagation(); const c = creatureState(); c.jSeen = Math.max(Date.now(), ...(c.journal || []).map(j => j.ts)); saveLocal(); journalSheet(); render(); },
   "gy-pet": (b, e) => { if(e) e.stopPropagation(); if(gymonAsleep(creatureState())){ ACT["gy-wake"](); return; } gyGesture("pet"); },
   "celeb-wash": b => { washGymon(); b.disabled = true; showerAnim(document.getElementById("celeb-gy"), () => { b.textContent = "✨ Tout propre !"; }); },
@@ -6759,7 +7167,8 @@ const ACT = {
       const nx = ex.sets[j+1]; if(nx && !nx.done && !nx.warm && nx.w==="" && s.w!=="" && !s.warm) nx.w = s.w;
       if(!s.warm) setReaction(ex, s);
       if(!s.warm) liveAdjust(i, j);
-    } else { s.done = false; delete s.critOK; }
+      if(!s.warm && ex.sets.filter(y => y.done && !y.warm).length === 1){ const k = skipReorder(i); if(k !== null){ touchProfile(); render(); scrollToEx(k); return; } }
+    } else { s.done = false; delete s.critOK; liveRecheck(i, j); }
     touchProfile(); render();
   },
   // Toucher le numéro d'une série la passe en échauffement, placée en tête (un échauffement après les séries de travail n'a pas de sens) ; toucher « É » l'annule
@@ -6794,10 +7203,14 @@ const ACT = {
       ${i>0?`<button class="btn" data-act="ex-move" data-i="${i}" data-d="-1">Monter</button>`:""}
       ${i<n-1?`<button class="btn" data-act="ex-move" data-i="${i}" data-d="1">Descendre</button>`:""}
       ${A().exercises[i].ss ? `<button class="btn" data-act="ex-ss-off" data-i="${i}">⛓ Délier le superset</button>` : i<n-1 && !isCardio(e) && !isCardio(exById(A().exercises[i+1].exId)) ? `<button class="btn" data-act="ex-ss" data-i="${i}">⛓ Superset avec ${esc(exById(A().exercises[i+1].exId).name)}</button>` : ""}
+      <button class="btn" data-act="ex-note" data-id="${e.id}">📝 ${exNote(e.id) ? "Ma note" : "Ajouter une note"}</button>
       <button class="btn" data-act="ex-info-close" data-id="${e.id}">Fiche de l'exercice</button>
       ${isCardio(e) ? "" : `<div class="row" style="padding:2px 4px"><span style="flex:1">Unilatéral (un côté puis l'autre)</span><button class="sw" data-act="ex-uni" data-id="${e.id}" aria-pressed="${!!exOpt(e.id).uni}" aria-label="Unilatéral"></button></div>`}
       <button class="btn danger" data-act="ex-remove" data-i="${i}">Retirer de la séance</button>
       <button class="btn ghost" data-act="close">Fermer</button>`); },
+  "ex-note": b => noteSheet(b.dataset.id),
+  "note-ok": () => { closeSheet(); render(); },
+  "note-del": b => { setExOpt(b.dataset.id, "note", ""); closeSheet(); render(); toast("Note effacée"); },
   "ex-ss": b => { const i = +b.dataset.i, l = A().exercises, used = new Set(l.map(x => x.ss).filter(Boolean));
     let L = "A"; while(used.has(L)) L = String.fromCharCode(L.charCodeAt(0) + 1);
     if(l[i + 1].ss) l.filter(x => x.ss === l[i + 1].ss).forEach(x => delete x.ss);
@@ -7261,7 +7674,9 @@ function teamRecord(team){ if(!team) return null; return {v:team.v || TEAM_V, ro
 function teamLog(w){ if(!w.team) return; const l = S.profile.teams = Array.isArray(S.profile.teams) ? S.profile.teams : [];
   l.push({v:TEAM_V, wid:w.id, ts:w.start, role:w.team.role, friend:w.team.friend ? {uid:w.team.friend.uid, name:w.team.friend.name, lvl:w.team.friend.lvl} : null});
   if(l.length > 500) l.splice(0, l.length - 500);
-  if(w.team.friend){ const f = (S.profile.friends || []).find(x => x.uid === w.team.friend.uid); if(f) f.together = (f.together || 0) + 1; } }
+  if(w.team.friend){ const f = (S.profile.friends || []).find(x => x.uid === w.team.friend.uid); if(f) f.together = (f.together || 0) + 1; }
+  { const c = creatureState(), f = w.team.friend && (S.profile.friends || []).find(x => x.uid === w.team.friend.uid);
+    auraAdd(c, "duo"); if(f && (f.together || 0) <= 1) auraAdd(c, "duoNew"); if(w.team.role === "maitre") auraAdd(c, "maitre"); } }
 function sanitizeTeam(t){ if(!t || typeof t !== "object") return undefined;
   const fr = t.friend && typeof t.friend === "object" ? {uid:teamClean(t.friend.uid, 12), name:teamClean(t.friend.name), lvl:Math.max(-1, Math.min(4, Math.round(num(t.friend.lvl)))), n:Math.max(0, Math.round(num(t.friend.n))), card:typeof t.friend.card === "string" ? t.friend.card.slice(0, 120) : ""} : null;
   return {v:Math.round(num(t.v)) || 1, role:t.role === "suiveur" ? "suiveur" : "maitre", ts:isTime(t.ts) ? t.ts : Date.now(), friend:fr}; }
@@ -7276,10 +7691,36 @@ function socialSheet(){
     <button class="btn" data-act="team-join">📷 Rejoindre la séance d'un ami</button>
     <div class="row"><button class="btn" style="flex:1" data-act="team-mycard">🤝 Montrer mon Gymon</button><button class="btn" style="flex:1" data-act="team-scan">📷 Scanner un Gymon</button></div>
     ${fr.length ? `<p class="hs-h">Mes amis Gymon (${fr.length})</p><div class="friends">${fr.map(f => { const p = friendFromCard(f);
-      return `<div class="friend">${p ? `<span class="fr-svg">${friendSVG(p.gy, true)}</span>` : ""}<span><b>${esc(f.name)}</b><small>${f.lvl >= 0 ? esc(levelTxt(f.lvl)) : "Ami Gymon"}${f.together ? ` · ${f.together} séance${f.together > 1 ? "s" : ""} ensemble` : ""}</small></span></div>`; }).join("")}</div>` : ""}
+      return `<button class="friend" data-act="friend-cmp" data-uid="${esc(f.uid)}"${p ? "" : " disabled"}>${p ? `<span class="fr-svg">${friendSVG(p.gy, true)}</span>` : ""}<span><b>${esc(f.name)}</b><small>${f.lvl >= 0 ? esc(levelTxt(f.lvl)) : "Ami Gymon"}${f.together ? ` · ${f.together} séance${f.together > 1 ? "s" : ""} ensemble` : ""}</small></span>${p ? `<i class="fr-go" aria-hidden="true">›</i>` : ""}</button>`; }).join("")}</div>` : ""}
     <button class="btn ghost" data-act="close">Fermer</button>`);
 }
+/* Comparer avec un ami (25 nov. 2026, demande du propriétaire) : les deux Gymon côte à côte, tels qu'au dernier scan de l'ami.
+   Poids, taille, séances, puis chaque groupe de muscles en /10 ; le meilleur de chaque ligne est mis en avant. */
+function friendCompare(uid){
+  const f = (S.profile.friends || []).find(x => x.uid === uid), p = friendFromCard(f); if(!p) return;
+  const c = creatureState(), me = teamClean(S.profile.firstName) || "Toi", ten = l => Math.round(l / 4.5 * 10);
+  const grp = (lv, g) => { const l = (FINE[g] || [g]).filter(m => !MINOR.has(m)); return l.reduce((t, m) => t + (lv(m) || 0), 0) / l.length; };
+  const mine = g => ten(grp(m => muscleLevel(c, m), g)), his = g => ten(grp(m => p.gy.lv[m], g));
+  const row = (label, a, b, fmt, bar) => { const w = a > b ? "a" : b > a ? "b" : "";
+    return `<div class="cmp-r"><span class="cmp-v ${w === "a" ? "win" : ""}">${fmt(a)}${bar ? `<i style="width:${a * 10}%"></i>` : ""}</span><span class="cmp-l">${label}</span><span class="cmp-v b ${w === "b" ? "win" : ""}">${fmt(b)}${bar ? `<i style="width:${b * 10}%"></i>` : ""}</span></div>`; };
+  const days = Math.floor((Date.now() - (f.last || Date.now())) / 86400000);
+  openSheet(`<h3>${esc(me)} et ${esc(f.name)}</h3>
+    <p class="small muted" style="margin:0">Le Gymon de ${esc(f.name)} tel que tu l'as vu ${days <= 0 ? "aujourd'hui" : days === 1 ? "hier" : `il y a ${days} jours`}. Scanne-le à nouveau pour le mettre à jour.</p>
+    <div class="cmp-duo"><div class="cmp-g"><div class="duo-svg">${mySVG(false)}</div><b>${esc(c.name || me)}</b><small>${esc(me)}</small></div>
+      <div class="cmp-g"><div class="duo-svg b">${friendSVG(p.gy, false)}</div><b>${esc(p.gy.gname || "Son Gymon")}</b><small>${esc(f.name)}</small></div></div>
+    <div class="cmp">
+      ${row("Poids", c.weight || 0, p.gy.weight, fmtWeight)}
+      ${row("Taille", Math.round(creatureHeight(c)), p.gy.height, v => `${fmtN(v, 0)} cm`)}
+      ${row("Séances", c.fidelity || 0, f.n || 0, v => fmtN(v, 0))}
+      <p class="cmp-h">Muscles</p>
+      ${MUSCLES.map(g => row(g, mine(g), his(g), v => `${v}/10`, true)).join("")}
+    </div>
+    ${f.together ? `<p class="small muted" style="margin:0;text-align:center">🤝 ${f.together} séance${f.together > 1 ? "s" : ""} ensemble</p>` : ""}
+    <button class="btn" data-act="gy-social-back">‹ Mes amis Gymon</button>`, null, "cmp-sheet");
+}
 Object.assign(ACT, {
+  "friend-cmp": b => friendCompare(b.dataset.uid),
+  "gy-social-back": () => socialSheet(),
   "gy-social": (b, e) => { if(e) e.stopPropagation(); socialSheet(); },
   "team-share": () => { closeSheet(); showQR("session"); },
   "team-mycard": () => { closeSheet(); showQR("friend"); },
@@ -7309,7 +7750,8 @@ async function importText(txt){
     if(!S.profile.firstName && typeof (d.profile || {}).firstName === "string") S.profile.firstName = teamClean(d.profile.firstName);
     // Options et photos par exercice (18 nov. 2026) : on complète sans écraser ce qui est déjà réglé sur ce téléphone
     const xo = (d.profile || {}).exOpts;
-    if(xo && typeof xo === "object") Object.entries(xo).slice(0, 2000).forEach(([id, o]) => { if(!safeId(id) || !o || typeof o !== "object" || S.profile.exOpts && S.profile.exOpts[id]) return;
+    if(xo && typeof xo === "object") Object.entries(xo).slice(0, 2000).forEach(([id, o]) => { if(!safeId(id) || !o || typeof o !== "object") return;
+      if(typeof o.note === "string" && !exNote(id) && noteClean(o.note).trim()) setExOpt(id, "note", noteClean(o.note)); if(S.profile.exOpts && S.profile.exOpts[id] && Object.keys(S.profile.exOpts[id]).some(k => k !== "note")) return;
       if(o.uni) setExOpt(id, "uni", 1); const v = Math.min(500, Math.max(0, num(o.empty))); if(v) setExOpt(id, "empty", v); });
     if(d.photos && typeof d.photos === "object"){ Object.entries(d.photos).slice(0, 300).forEach(([id, ph]) => { if(safeId(id) && typeof ph === "string" && ph.length < 400000 && PH_RE.test(ph) && !photos()[id]) photos()[id] = ph; });
       if(!savePhotos()) toast("Toutes les photos n'ont pas pu être gardées (place)"); }
@@ -7358,8 +7800,11 @@ function cleanCreature(x){
   const c = {v:4, born:x.born, fed:ids(x.fed).slice(-1000), pending:ids(x.pending), fidelity:Math.round(n(x.fidelity, 0, 1e5, 0)), food:n(x.food, 0, 1e9, 0),
     weight:n(x.weight, 0, 1e6, CREATURE_CFG.minWeight[stage]), stage, levels:byMuscle(x.levels, 0, 4.5), lastWorked:byMuscle(x.lastWorked, 0, now), peak:byMuscle(x.peak, 0, 4.5),
     last:n(x.last, 0, now, 0), lastMeal:null, ...(x.sv === 1 ? {sv:1, sat:n(x.sat, 0, 100, 100), satT:n(x.satT, 0, now, now), full:n(x.full, 0, now + 13*3600000, 0)} : {vit:n(x.vit, 0, 100, 100)}),
-    fridge:(Array.isArray(x.fridge) ? x.fridge : []).filter(it => it && FOODS[it.k] && isTime(it.t)).slice(-60).map(it => ({id:safeId(it.id) ? it.id : uidGen("f"), k:it.k, kg:Math.round(n(it.kg, 0, 1e7, 0)), t:it.t})),
-    ...(x.peas && isTime(x.peas.t) ? {peas:{t:x.peas.t}} : {}),     ...(x.boost && isTime(x.boost.until) ? {boost:{until:Math.min(x.boost.until, now + 30 * 86400000)}} : {}), ...(typeof x.festDone === "number" && isFinite(x.festDone) ? {festDone:x.festDone} : {}), mv:Math.round(n(x.mv, 0, 99, 0)), resurrections:Math.round(n(x.resurrections, 0, 1e4, 0)),
+    fridge:(Array.isArray(x.fridge) ? x.fridge : []).filter(it => it && FOODS[it.k] && isTime(it.t)).slice(-60).map(it => ({id:safeId(it.id) ? it.id : uidGen("f"), k:it.k, kg:Math.round(n(it.kg, 0, 1e7, 0)), t:it.t, ...(isTime(it.bad) ? {bad:it.bad} : {})})),
+    ...(x.peas && isTime(x.peas.t) ? {peas:{t:x.peas.t}} : {}),     ...(x.boost && isTime(x.boost.until) ? {boost:{until:Math.min(x.boost.until, now + 30 * 86400000)}} : {}), ...(typeof x.festDone === "number" && isFinite(x.festDone) ? {festDone:x.festDone} : {}),
+    ...(typeof x.aura === "number" && isFinite(x.aura) ? {aura:Math.min(100, Math.max(0, x.aura)), auraT:isTime(x.auraT) ? Math.min(x.auraT, now) : now, auraSeen:Math.min(100, Math.max(0, n(x.auraSeen, 0, 100, x.aura))),
+      auraSecrets:Object.fromEntries(Object.keys(AURA_SRC).filter(k => x.auraSecrets && isTime(x.auraSecrets[k])).map(k => [k, x.auraSecrets[k]])),
+      auraLog:(Array.isArray(x.auraLog) ? x.auraLog : []).filter(e => e && AURA_SRC[e.k] && isTime(e.t) && typeof e.d === "number" && isFinite(e.d)).slice(0, AURA.logMax).map(e => ({k:e.k, d:Math.max(-100, Math.min(100, e.d)), t:e.t}))} : {}), mv:Math.round(n(x.mv, 0, 99, 0)), resurrections:Math.round(n(x.resurrections, 0, 1e4, 0)),
     dead:x.dead && isTime(x.dead.ts) ? {ts:x.dead.ts, since:isTime(x.dead.since) ? x.dead.since : x.dead.ts} : null,
     graves:(Array.isArray(x.graves) ? x.graves : []).filter(t => t && typeof t === "object").slice(-50).map(t => ({stage:Math.round(n(t.stage, 0, N - 1, 0)), fidelity:Math.round(n(t.fidelity, 0, 1e5, 0)), died:n(t.died, 0, now, now)}))};
   if(Array.isArray(x.at) && x.at.length === N && x.at.every(v => typeof v === "number" && isFinite(v))) c.at = x.at.map(v => Math.max(0, Math.round(v)));
@@ -7420,15 +7865,20 @@ document.addEventListener("input", e => {
     const pl = t.dataset.f==="w" && document.getElementById(`pl-${tr.dataset.i}-${tr.dataset.j}`);
     if(pl) pl.textContent = plateText(exById(A().exercises[+tr.dataset.i].exId), num(t.value) || num(String(t.placeholder).replace(/\s/g,"")));
     touchProfile(); const m = document.getElementById("live-meta"); if(m) m.textContent = liveMeta(); const mb = document.getElementById("meal"); if(mb) mb.outerHTML = mealBar(); }
+  else if(t.id==="ex-note-in" && t.dataset.id){ setExOpt(t.dataset.id, "note", noteClean(t.value).trim() ? noteClean(t.value) : ""); }
   else if(t.id==="w-name" && A()){ A().name = t.value; touchProfile(); }
   else if(t.id==="r-name" && draft){ draft.name = t.value; }
   else if(t.id==="ex-q"){ exFilter.q = t.value; document.getElementById("ex-list").innerHTML = exListHTML(null,"browse"); }
   else if(t.id==="pick-q" && picker){ exFilter.q = t.value; refreshPicker(); }
 });
 document.addEventListener("change", e => {
+  // Reps ou charge d'une série déjà validée corrigées : le professeur recalcule (au départ du champ, sans redessiner sous le doigt)
+  if(e.target.dataset.f && A()){ const tr = e.target.closest("tr"); if(!tr) return; const i = +tr.dataset.i, j = +tr.dataset.j, ex = A().exercises[i], st = ex && ex.sets[j];
+    if(st && st.done && !st.warm){ liveRecheck(i, j); touchProfile(); pendingRender = true; flushPending(); } return; }
   if(e.target.id==="imp-file"){ const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
     const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.onerror = () => toast("Lecture du fichier impossible"); rd.readAsText(f); return; }
   if(e.target.id==="ph-file"){ const f = e.target.files && e.target.files[0], id = e.target.dataset.id; e.target.value = ""; if(f && id) addPhoto(id, f); return; }
+  if(e.target.id==="ex-note-in"){ if(A()) softRender(); return; }
   if(e.target.id==="ex-step"){ const v = Math.min(50, Math.max(0, num(e.target.value))); setExOpt(e.target.dataset.id, "step", v || 0); if(A()) softRender(); toast(v ? `Palier : ${fmtN(v)} kg` : "Palier par défaut"); return; }
   if(e.target.id==="ex-empty"){ const v = Math.min(500, Math.max(0, num(e.target.value))); setExOpt(e.target.dataset.id, "empty", v || 0); if(A()) softRender(); toast(v ? `Poids à vide : ${fmtN(v)} kg` : "Poids à vide par défaut"); return; }
   if(e.target.id==="gravl-file"){ const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
