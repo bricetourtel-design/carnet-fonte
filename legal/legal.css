@@ -1,0 +1,12 @@
+/* Pages juridiques : mêmes couleurs que l'app, lisibles hors de l'app (liens des stores) */
+:root{--bg:#f2f2f7;--fg:#000;--muted:#6c6c70;--accent:#007aff;--line:rgba(60,60,67,.18);color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--bg:#000;--fg:#fff;--muted:#98989f;--accent:#0a84ff;--line:rgba(84,84,88,.6);color-scheme:dark}}
+html,body{background:var(--bg);color:var(--fg)}
+body{margin:0;font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main,nav{max-width:680px;margin:0 auto;padding:24px 16px}
+nav{padding-bottom:0;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+a{color:var(--accent)}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:28px 0 6px}
+.maj{color:var(--muted);font-size:14px;margin:0 0 20px}
+li{margin:4px 0}

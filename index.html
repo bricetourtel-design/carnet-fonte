@@ -455,6 +455,8 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;font-variant-numer
 .cr-meal b{color:var(--fg);font-size:16px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .foot{font-size:13px;color:var(--muted);text-align:center;padding-top:8px}
+.legal{font-size:15px;line-height:1.45}.legal h1{font-size:22px;margin:0 0 2px}.legal h2{font-size:17px;margin:18px 0 4px}
+.legal p{margin:6px 0}.legal ul{margin:6px 0;padding-left:20px}.legal .maj{color:var(--muted);font-size:13px;margin:0 0 10px}.legal a{color:var(--accent)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 
 /* ---------- Liquid Glass : surfaces de verre dépoli sur un fond coloré doux ---------- */
@@ -1035,7 +1037,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-11-26 b";
+const APP_VERSION = "2026-12-05 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -6707,7 +6709,27 @@ function viewSettings(){
       <label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
     </section>
+    <section class="card" id="a-propos" style="display:flex;flex-direction:column;gap:10px">
+      <b>À propos</b>
+      <p class="small muted" style="margin:0">Gymon donne des repères d'entraînement, pas un avis médical. En cas de doute sur votre santé, demandez l'avis d'un médecin.</p>
+      <div class="row wrap">${LEGAL_DOCS.map(([k, l]) => `<button class="btn sm" data-act="legal" data-doc="${k}">${l}</button>`).join("")}<a class="btn sm" style="text-decoration:none" href="mailto:${CONTACT_MAIL}">Nous écrire</a></div>
+    </section>
     <p class="foot">Gymon · aucune IA dans l'application · Assisté par IA<br>Photos d'exercices : Free Exercise DB (domaine public)<br>Version ${APP_VERSION}</p>`;
+}
+/* À propos (5 déc. 2026) : textes juridiques dans legal/, une seule source pour l'app et les fiches des stores.
+   La page est lue puis affichée dans une feuille (son <main> seulement), hors ligne grâce au service worker. */
+const CONTACT_MAIL = "gymon.contact@gmail.com";
+const LEGAL_DOCS = [["confidentialite", "Confidentialité"], ["conditions", "Conditions et santé"], ["mentions-legales", "Mentions légales"]];
+function openLegal(doc){
+  if(!LEGAL_DOCS.some(([k]) => k === doc)) return;
+  const closeBtn = `<button class="btn ghost" data-act="close">Fermer</button>`;
+  openSheet(`<div class="legal" id="legal-doc"><p class="muted">Chargement…</p></div>${closeBtn}`);
+  fetch(`legal/${doc}.html`).then(r => { if(!r.ok) throw 0; return r.text(); }).then(t => {
+    const m = new DOMParser().parseFromString(t, "text/html").querySelector("main"), box = document.getElementById("legal-doc");
+    if(!m || !box) return;   // fenêtre fermée entre-temps
+    m.querySelectorAll("a[href]").forEach(a => { if(!/^(https?:|mailto:)/.test(a.getAttribute("href"))) a.replaceWith(...a.childNodes); else a.target = "_blank"; });
+    box.replaceChildren(...m.childNodes);
+  }).catch(() => { const box = document.getElementById("legal-doc"); if(box) box.innerHTML = `<p class="muted">Page indisponible hors connexion. Réessayez une fois en ligne.</p>`; });
 }
 
 /* ---------- Feuilles, toasts ---------- */
@@ -6887,6 +6909,7 @@ const ACT = {
   "start-empty": () => startWorkout("Séance libre", []),
   tuto: () => showTuto(0, "gymon"),
   "tuto-app": () => showTuto(0, "app"),
+  legal: b => openLegal(b.dataset.doc),
   "tuto-next": () => showTuto(tutoI + 1),
   "tuto-prev": () => showTuto(tutoI - 1),
   "tuto-end": () => endTuto(),
@@ -7964,6 +7987,7 @@ function onboarding(){
       <label class="field" style="flex:1;min-width:130px">Taille (cm)<input id="ob-height" inputmode="numeric" placeholder="Ex. 178"></label></div>
     <label class="field">Vous êtes<select id="ob-sex"><option value="h">Un homme</option><option value="f">Une femme</option></select></label>
     <p class="small muted" style="margin:-4px 0 0">Sert aux repères de force et, pour les femmes, à tenir compte des règles dans le suivi des séances.</p>
+    <p class="small muted" style="margin:0">🩺 Gymon donne des repères d'entraînement, pas un avis médical. Problème de cœur, de tension, grossesse ou reprise après blessure : demandez d'abord l'avis d'un médecin. Conditions et confidentialité : Réglages › À propos.</p>
     <div class="row"><button class="btn ghost" style="flex:1" data-act="close">Plus tard</button><button class="btn primary" style="flex:1" data-act="ob-save">Commencer</button></div>`,
     () => { S.profile.onboarded = true; touchProfile(); if(!S.profile.tutoDone) setTimeout(() => showTuto(0), 250); });
 }
