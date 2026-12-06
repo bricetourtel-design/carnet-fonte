@@ -1,0 +1,79 @@
+# Fabrique l'app Android (dossier stores/android, Trusted Web Activity qui ouvre le site) et la signe avec la clé d'envoi.
+# Lancement à la main : onglet Actions › « Android : fichier pour le Play Store » › Run workflow.
+# Le fichier .aab signé est à télécharger en bas de la page de l'exécution (Artifacts), puis à envoyer dans la Play Console.
+# Secrets du dépôt nécessaires : ANDROID_KEYSTORE_B64 (clé d'envoi, en base64) et ANDROID_KEYSTORE_PASSWORD.
+name: "Android : fichier pour le Play Store"
+
+on:
+  # Essai sur la branche de travail, sans toucher au site (à retirer une fois l'app publiée)
+  push:
+    branches: [claude/peaceful-clarke-rclcv8]
+    paths: [stores/android/**, .github/workflows/android-aab.yml]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Numéro de version affiché sur le Play Store (ex. 1.0)"
+        required: true
+        default: "1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: stores/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Vérifier les secrets
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$ANDROID_KEYSTORE_B64" ] || { echo "::error::Secret manquant : ANDROID_KEYSTORE_B64"; exit 1; }
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "::error::Secret manquant : ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+
+      - name: Numéros de version
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"${{ inputs.version || '1.0' }}\"/" app/build.gradle
+          grep -n 'versionCode\|versionName' app/build.gradle
+
+      - name: Compiler
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+
+      - name: Permissions et identifiant publicitaire
+        run: |
+          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "Manifeste fusionné : $M"; grep -o 'android:name="[^"]*permission[^"]*"' "$M" | sort -u || true
+          grep -q 'AD_ID' "$M" && echo "AD_ID : PRÉSENTE" || echo "AD_ID : absente"
+          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -iE 'ads|gms|firebase|analytics' || echo "Aucune bibliothèque publicitaire ou d'analyse Google"
+
+      - name: Signer avec la clé d'envoi
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab"
+          jarsigner -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEYSTORE_PASSWORD" \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab" upload
+          jarsigner -verify "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab" | tail -1
+          rm -f "$RUNNER_TEMP/upload.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gymon-android-${{ inputs.version || '1.0' }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/gymon-*.aab
+          retention-days: 30

@@ -1,0 +1,36 @@
+# État des stores
+
+À lire avant de toucher à l'app ; à mettre à jour (date en tête de ligne) après chaque action sur un store.
+Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gymon.
+
+## Google Play — test fermé en préparation
+
+| Élément | État |
+| --- | --- |
+| Type d'app | Trusted Web Activity : l'app affiche le site `https://bricetourtel-design.github.io/carnet-fonte/`. Données = celles de Chrome. |
+| Mises à jour | **Automatiques : chaque push sur `main` arrive aussi dans l'app du Play Store.** Un nouveau fichier .aab n'est nécessaire que si `stores/android/` change. |
+| Version envoyée | 1.0, build 2 (6 déc. 2026), canal « Tests fermés - Alpha », pas encore envoyée pour examen |
+| Pays | France, Belgique, Suisse, Luxembourg, Canada |
+| Testeurs | Liste « Testeurs Gymon » : 1 sur 12 au 6 déc. ; 14 jours de test fermé exigés avant la production |
+| Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
+| Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
+
+## App Store — en attente du compte
+
+| Élément | État |
+| --- | --- |
+| Type d'app | Copie embarquée (Capacitor 8.6.2) : `index.html`, `img/`, `legal/` copiés dans l'app |
+| Mises à jour | **Pas automatiques** : une modification n'arrive sur iPhone qu'après le workflow « iOS : envoi sur TestFlight » puis la revue Apple |
+| Compte | Apple Developer payé le 5 déc. 2026, validation Apple en attente |
+| Reste à faire | Identifiant `fr.carnetfonte.app`, fiche App Store Connect, clé API, secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID` |
+
+## Ce qui a été déclaré aux stores (le code doit rester conforme)
+
+- **Données** : seule sortie du téléphone, les statistiques GoatCounter (`gcCount` : installation, ouvertures, actif à 7 et 30 jours, partage d'image), anonymes, en HTTPS, refusables dans Réglages. Déclarées comme « Interactions avec l'appli », finalité Analyse, facultatives, non partagées. Aucun compte, aucune autre donnée collectée.
+- **Aucun identifiant publicitaire** (pas de permission `AD_ID`), aucune publicité, aucune bibliothèque Google Play Services ou Firebase.
+- **Santé** : activité physique et remise en forme ; nutrition et gestion du poids (objectif de perte de poids du Pr Noxwell, calories). Pas un dispositif médical.
+- **Public** : 13 ans et plus ; classification PEGI 3. Aucun échange de contenu entre utilisateurs par un serveur.
+- **Achats** : aucun pour l'instant.
+- **Adresses publiées** : politique de confidentialité `legal/confidentialite.html`, site `/carnet-fonte/`, contact gymon.contact@gmail.com.
+
+Toute nouvelle requête réseau, donnée envoyée, permission, publicité, achat ou fonction de santé oblige à mettre à jour la politique de confidentialité **et** les déclarations des stores **avant** le push sur `main` : prévenir le propriétaire.

@@ -1649,6 +1649,8 @@ let S = {profile:defaultProfile(), workouts:[]};
    ni statistiques ni service worker. Sur le web, rien de tout cela ne s'exécute. Aucun serveur : tout reste dans le téléphone. */
 const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
 const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? window.Capacitor.getPlatform() : "web";
+// App Android du Play Store (Trusted Web Activity) : Chrome ouvre le site avec le référent android-app://fr.carnetfonte.app, retenu pour la session
+const IN_TWA = (() => { try{ if(/^android-app:\/\/fr\.carnetfonte\.app/.test(document.referrer)) sessionStorage.setItem("gymon.twa", "1"); return sessionStorage.getItem("gymon.twa") === "1"; }catch(e){ return false; } })();
 const STORE_URL = {ios:"", android:""};   // liens des fiches App Store et Google Play : à remplir le jour de la publication
 const NAT = {file:"gymon/donnees.json", photos:"gymon/photos.json", stamp:"gymon.savedAt", restored:"gymon.restored", notif:7};
 // Date de la dernière écriture réussie dans le stockage web, lue avant que le démarrage n'écrive quoi que ce soit
@@ -6771,7 +6773,7 @@ function viewSettings(){
         <label class="btn sm" for="gravl-file">Importer depuis Gravl (CSV)</label><input id="gravl-file" class="vh" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain"></div>
       <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (iCloud ou Google) si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
       ${!NATIVE && (STORE_URL.ios || STORE_URL.android) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${STORE_URL.ios ? ` · <a href="${esc(STORE_URL.ios)}" target="_blank" rel="noopener">App Store</a>` : ""}${STORE_URL.android ? ` · <a href="${esc(STORE_URL.android)}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
-      <label class="row" style="gap:10px;align-items:flex-start" ${NATIVE ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
+      <label class="row" style="gap:10px;align-items:flex-start" ${IN_STORE_APP ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
     </section>
     <section class="card" id="a-propos" style="display:flex;flex-direction:column;gap:10px">
@@ -8039,7 +8041,9 @@ function cleanImport(d){
 }
 
 /* ---------- Installation : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite ---------- */
-const isInstalled = () => NATIVE || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+// App des stores : l'app iPhone embarquée (capacitor://) et l'app Android du Play Store (TWA, qui affiche ce site) comptent comme installées
+const IN_STORE_APP = NATIVE || IN_TWA || location.protocol === "capacitor:";
+const isInstalled = () => IN_STORE_APP || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 function installHint(){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
   if(isInstalled() || S.profile.installHintOff || !(ios || android)) return "";
@@ -8101,7 +8105,7 @@ const h = (location.hash||"").slice(1); if(TITLES[h]) tab = h; else if(h==="hist
    Rien d'autre n'est envoyé : ni séance, ni nom, ni Gymon. Désactivable dans Réglages. Inactif tant que GC_CODE est vide. */
 const GC_CODE = "gymon";   // code du compte GoatCounter (ex. "gymon" pour gymon.goatcounter.com)
 function gcCount(path){
-  if(NATIVE || !GC_CODE || S.profile.noStats || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
+  if(IN_STORE_APP || !GC_CODE || S.profile.noStats || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
   try{ const u = `https://${GC_CODE}.goatcounter.com/count?p=${encodeURIComponent(path)}&e=true&t=${encodeURIComponent(path)}&rnd=${Math.random().toString(36).slice(2)}`;
     if(navigator.sendBeacon) navigator.sendBeacon(u); else (new Image()).src = u; }catch(e){}
 }
