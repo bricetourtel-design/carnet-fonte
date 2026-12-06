@@ -1,0 +1,10 @@
+No account and no login are needed. The app is in French and works fully offline: all data stays on the device (no server, no analytics, no ads).
+
+How to try it:
+1. On first launch, enter a body weight and height (any values) and tap "Commencer". The professor character then introduces the creature (the Gymon).
+2. Tab "Séance": start a workout, enter weight and reps for a set and tick it. A rest timer starts; if the screen is locked, a local notification announces the end of the rest (permission asked at the first rest).
+3. Tab "Gymon": the creature grows with workouts; tap it to interact.
+4. Settings (gear icon) › "Sauvegarder mes données" exports a backup file through the share sheet.
+
+Camera: used only to scan a friend's QR code for a team workout (Gymon tab › Sociabiliser) and to photograph a gym machine. Photos: only the picture the user picks. Nothing leaves the device.
+Health: training log with load suggestions; it gives no medical advice (stated on first launch and in Settings › À propos).
