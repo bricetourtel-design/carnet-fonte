@@ -407,6 +407,8 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;font-variant-numer
 .ex-opts .row{align-items:center}
 .note-in{min-height:88px!important;font-family:inherit!important;font-size:16px!important;line-height:1.4;resize:vertical;border:1px solid var(--glass-line);background:var(--glass);border-radius:10px;padding:10px 12px;width:100%;color:var(--fg)}
 .note-f{display:flex;flex-direction:column;gap:6px}
+.nat-tr{width:100%;border:1px solid var(--glass-line);background:var(--glass);color:var(--fg);cursor:pointer}
+.nat-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
 .ex-note{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(255,214,10,.10);border:1px solid rgba(255,214,10,.28);font-size:14px;line-height:1.35;color:var(--fg);white-space:pre-line;overflow-wrap:anywhere}
 .ex-note span:last-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .note-btn{opacity:.55}.note-btn.on{opacity:1}
@@ -1035,7 +1037,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-11-26 b";
+const APP_VERSION = "2026-12-06 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1639,6 +1641,64 @@ function defaultProfile(){
 /* ---------- État et stockage ---------- */
 const LS = "carnet-fonte.v1";
 let S = {profile:defaultProfile(), workouts:[]};
+/* ---------- App des stores (6 déc. 2026) : la même page tourne sur le web (testeurs) et dans la coque App Store / Google Play (dossier app/, Capacitor) ----------
+   Dans l'app seulement : les données sont aussi écrites dans un fichier de l'app (compris dans la sauvegarde du téléphone, iCloud ou Google), car iOS peut vider
+   le stockage web quand la place manque ; partage par la feuille native ; notification de fin de repos écran verrouillé ; écran allumé en séance ;
+   ni statistiques ni service worker. Sur le web, rien de tout cela ne s'exécute. Aucun serveur : tout reste dans le téléphone. */
+const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? window.Capacitor.getPlatform() : "web";
+const STORE_URL = {ios:"", android:""};   // liens des fiches App Store et Google Play : à remplir le jour de la publication
+const NAT = {file:"gymon/donnees.json", photos:"gymon/photos.json", stamp:"gymon.savedAt", restored:"gymon.restored", notif:7};
+// Date de la dernière écriture réussie dans le stockage web, lue avant que le démarrage n'écrive quoi que ce soit
+const NAT_LS_T0 = (() => { try{ return +localStorage.getItem(NAT.stamp) || 0; }catch(e){ return 0; } })();
+let natReady = !NATIVE, natPending = false, natTimer = null, natAwake = false;
+function nat(plugin, method, opt){
+  try{ if(NATIVE && typeof window.Capacitor.nativePromise === "function") return window.Capacitor.nativePromise(plugin, method, opt || {}); }catch(e){ return Promise.reject(e); }
+  return Promise.reject(new Error("web"));
+}
+const natWriteFile = (path, data) => nat("Filesystem", "writeFile", {path, data, directory:"DATA", encoding:"utf8", recursive:true});
+const natReadFile = path => nat("Filesystem", "readFile", {path, directory:"DATA", encoding:"utf8"}).then(r => r && typeof r.data === "string" ? r.data : null, () => null);
+let natStamp = 0;
+// Copie dans le fichier de l'app : groupée (0,5 s), immédiate quand l'app passe en arrière-plan. Rien tant que le démarrage n'a pas vérifié le fichier.
+function natSave(now){
+  if(!NATIVE) return; if(!natReady){ natPending = true; return; }
+  clearTimeout(natTimer); natTimer = null;
+  if(!now){ natTimer = setTimeout(() => natSave(true), 500); return; }
+  natWriteFile(NAT.file, JSON.stringify({t:natStamp || Date.now(), S})).catch(() => {});
+}
+// Démarrage dans l'app : si le fichier est plus récent que le stockage web (vidé par iOS, ou plein), il redevient la référence
+async function natBoot(){
+  const txt = await natReadFile(NAT.file); let f = null; try{ f = txt && JSON.parse(txt); }catch(e){ f = null; }
+  if(f && f.S && f.S.profile && Array.isArray(f.S.workouts) && +f.t > NAT_LS_T0){
+    let again = false; try{ again = !!sessionStorage.getItem(NAT.restored); }catch(e){}
+    if(!again){ try{ sessionStorage.setItem(NAT.restored, "1"); localStorage.setItem(LS, JSON.stringify(f.S)); localStorage.setItem(NAT.stamp, String(+f.t)); location.reload(); return "reload"; }catch(e){} }
+    // Stockage web trop petit : on travaille directement sur le fichier
+    S.profile = {...defaultProfile(), ...f.S.profile}; S.workouts = f.S.workouts; natStamp = +f.t; creatureState(); render();
+  }
+  const ph = await natReadFile(NAT.photos); let o = null; try{ o = ph && JSON.parse(ph); }catch(e){ o = null; }
+  if(o && typeof o === "object" && JSON.stringify(o) !== JSON.stringify(photos())){ PHOTOS = o; if(tab === "exercices" || A()) render(); }
+  natReady = true; natSave(true); natPending = false;
+  return "ok";
+}
+// Partage d'un fichier par la feuille native (Fichiers, iCloud Drive, e-mail, Photos…) ; enc absent = contenu en base64
+async function natShareFile(name, data, enc, title, text){
+  const r = await nat("Filesystem", "writeFile", {path:"partage/" + name, data, directory:"CACHE", ...(enc ? {encoding:enc} : {}), recursive:true});
+  return nat("Share", "share", {title, dialogTitle:title, files:[r.uri], ...(text ? {text} : {})});
+}
+const natCanceled = e => /cancel|annul|abort/i.test(String(e && (e.message || e.errorMessage || e)));
+const blobB64 = blob => new Promise((ok, ko) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).replace(/^data:[^,]*,/, "")); rd.onerror = ko; rd.readAsDataURL(blob); });
+// Fin du repos écran verrouillé : notification programmée quand l'app passe en arrière-plan, annulée au retour (dans l'app, le minuteur suffit)
+function natRestNotify(on){
+  if(!NATIVE) return;
+  nat("LocalNotifications", "cancel", {notifications:[{id:NAT.notif}]}).catch(() => {});
+  if(on && restState && restState.end - Date.now() > 2000)
+    nat("LocalNotifications", "schedule", {notifications:[{id:NAT.notif, title:"Repos terminé ⏱️", body:"C'est reparti : ta série suivante t'attend.", schedule:{at:new Date(restState.end).toISOString(), allowWhileIdle:true}}]}).catch(() => {});
+}
+// Lien à joindre aux partages : la fiche du store dans l'app, l'adresse de la page sur le web
+const shareLink = () => NATIVE ? (STORE_URL[PLATFORM] || "") : location.origin + location.pathname;
+if(NATIVE) document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "hidden"){ natSave(true); natRestNotify(true); } else natRestNotify(false);
+});
 let tab = "creature", progSub = "prog", progEx = null, restState = null, sheetOnClose = null, pendingRender = false;
 let mode = "local", saveTimer = null;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -1656,7 +1716,7 @@ function dropStarters(){
   S.profile.routines = (S.profile.routines || []).filter(r => { const o = OLD_STARTERS.find(x => x.id === r.id); return !o || !same(o, r); });
   S.profile.startersOff = 1; saveLocal();
 }
-function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+function saveLocal(){ natStamp = Date.now(); try{ localStorage.setItem(LS, JSON.stringify(S)); if(NATIVE) localStorage.setItem(NAT.stamp, String(natStamp)); }catch(e){} natSave(); }
 function touchProfile(){ saveLocal(); }
 async function saveWorkout(w){ saveLocal(); }
 async function removeWorkout(id){ saveLocal(); }
@@ -1687,7 +1747,9 @@ const PH_KEY = "carnet-fonte.photos", PH_RE = /^data:image\/(jpeg|png|webp);base
 let PHOTOS = null;
 function photos(){ if(!PHOTOS){ try{ const o = JSON.parse(localStorage.getItem(PH_KEY)); PHOTOS = o && typeof o === "object" ? o : {}; }catch(e){ PHOTOS = {}; } } return PHOTOS; }
 const myPhoto = id => { const p = photos()[id]; return typeof p === "string" && PH_RE.test(p) ? p : ""; };
-function savePhotos(){ try{ localStorage.setItem(PH_KEY, JSON.stringify(photos())); return true; }catch(e){ return false; } }
+function savePhotos(){ let ok = true; try{ localStorage.setItem(PH_KEY, JSON.stringify(photos())); }catch(e){ ok = false; }
+  if(NATIVE && natReady){ natWriteFile(NAT.photos, JSON.stringify(photos())).catch(() => {}); return true; }   // dans l'app, le fichier n'a pas la limite de 5 Mo
+  return ok; }
 function addPhoto(id, f){
   const url = URL.createObjectURL(f), img = new Image();
   img.onload = () => {
@@ -5130,7 +5192,7 @@ function cardSVG(kind, wid){
     <text x="100" y="1016" fill="#fff" font-size="32" font-weight="700">${X(title)}</text>
     ${stats.map(([k,v],i) => `<text x="${180 + i*240}" y="1086" text-anchor="middle" fill="#fff" font-size="46" font-weight="800">${X(v)}</text><text x="${180 + i*240}" y="1122" text-anchor="middle" fill="#fff" fill-opacity=".6" font-size="24">${X(k)}</text>`).join("")}
     ${best.map((b,i) => `<text x="100" y="${1184 + i*40}" fill="#fff" font-size="27"><tspan font-weight="700">${b.pr ? "★ " : ""}${X(b.name)}</tspan><tspan fill-opacity=".75"> · ${X(b.txt)}</tspan></text>`).join("")}
-    <text x="540" y="1330" text-anchor="middle" fill="#fff" fill-opacity=".45" font-size="22">${X(location.host + location.pathname)}</text>
+    <text x="540" y="1330" text-anchor="middle" fill="#fff" fill-opacity=".45" font-size="22">${X(NATIVE ? "Gymon · App Store et Google Play" : location.host + location.pathname)}</text>
   </svg>`;
 }
 function cardPNG(svg){
@@ -5153,7 +5215,8 @@ function shareSheet(kind, wid){
 function shareSend(){
   if(!shareFile) return;
   gcCount("partage-image"); gcOnce("gymon.gc.partage", "partage-premier");   // statistiques anonymes : seulement le fait de partager
-  const c = creatureState(), text = `${c.name || "Mon Gymon"} sur Gymon 💪 ${location.origin + location.pathname}`;
+  const c = creatureState(), text = `${c.name || "Mon Gymon"} sur Gymon 💪 ${shareLink()}`.trim();
+  if(NATIVE){ blobB64(shareFile).then(b => natShareFile("gymon.png", b, null, "Mon Gymon", text)).catch(e => { if(!natCanceled(e)) toast("Partage impossible"); }); return; }
   if(navigator.canShare && navigator.canShare({files:[shareFile]})) navigator.share({files:[shareFile], text}).catch(() => {});
   else { const a = document.createElement("a"); a.href = URL.createObjectURL(shareFile); a.download = "gymon.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée"); }
 }
@@ -5911,7 +5974,7 @@ function maybeWhatsNew(){
 // Retour dans l'app (iPhone : elle reste souvent ouverte en arrière-plan) : on cherche une mise à jour et on montre les nouveautés
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState !== "visible") return;
-  if(navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  if(navigator.serviceWorker && !NATIVE) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
   setTimeout(maybeWhatsNew, 600);
 });
 
@@ -6118,6 +6181,7 @@ const setTxt = (s, e) => (num(s.w) ? fmtN(num(s.w))+" kg × " : "") + (num(s.r)|
 /* ---------- Rendu ---------- */
 const TITLES = {creature:"Mon Gymon", seance:"Séance", routine:"Routine", historique:"Historique", progres:"Progrès", exercices:"Exercices", reglages:"Réglages"};
 function render(){
+  if(NATIVE) wakeLock();   // dans l'app, l'écran reste allumé pendant toute la séance, puis s'éteint normalement
   document.getElementById("title").textContent = TITLES[tab]; document.body.dataset.tab = tab;
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab===tab ? "page" : "false"));
   const v = document.getElementById("view");
@@ -6703,11 +6767,12 @@ function viewSettings(){
       <div class="row wrap"><button class="btn sm" data-act="whats-new">Les nouveautés</button><button class="btn sm" data-act="tuto-app">Revoir le guide de l'app</button><button class="btn sm" data-act="tuto">Revoir le tuto du Gymon</button></div>
       <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button>
         <label class="btn sm" for="gravl-file">Importer depuis Gravl (CSV)</label><input id="gravl-file" class="vh" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain"></div>
-      <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre.</p>
-      <label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
+      <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (iCloud ou Google) si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
+      ${!NATIVE && (STORE_URL.ios || STORE_URL.android) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${STORE_URL.ios ? ` · <a href="${esc(STORE_URL.ios)}" target="_blank" rel="noopener">App Store</a>` : ""}${STORE_URL.android ? ` · <a href="${esc(STORE_URL.android)}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
+      <label class="row" style="gap:10px;align-items:flex-start" ${NATIVE ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
     </section>
-    <p class="foot">Gymon · aucune IA dans l'application · Assisté par IA<br>Photos d'exercices : Free Exercise DB (domaine public)<br>Version ${APP_VERSION}</p>`;
+    <p class="foot">Gymon · aucune IA dans l'application · Assisté par IA<br>Photos d'exercices : Free Exercise DB (domaine public)<br><a href="confidentialite.html">Confidentialité</a> · Version ${APP_VERSION}</p>`;
 }
 
 /* ---------- Feuilles, toasts ---------- */
@@ -6850,7 +6915,8 @@ let audioCtx = null;
 function beep(){ try{ if(!audioCtx) return; const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.frequency.value = 880; g.gain.setValueAtTime(.25, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.6);
   o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.6); }catch(e){} }
-function startRest(sec){ if(!sec) return; flash(null); restState = {end:Date.now()+sec*1000, total:sec*1000, warned:false}; drawRest(); }
+function startRest(sec){ if(!sec) return;
+  if(NATIVE && !S.profile.natNotif){ S.profile.natNotif = 1; touchProfile(); nat("LocalNotifications", "requestPermissions").catch(() => {}); } flash(null); restState = {end:Date.now()+sec*1000, total:sec*1000, warned:false}; drawRest(); }
 function stopRest(){ restState = null; const el = document.getElementById("rest"), was = !el.hidden; el.hidden = true; if(was && tab === "creature") fitGymon(); }
 function drawRest(){
   const el = document.getElementById("rest");
@@ -6874,6 +6940,7 @@ setInterval(() => { if(restState) drawRest(); }, 250);
 
 let lock = null;
 async function wakeLock(){
+  if(NATIVE){ const on = !!S.profile.active; if(on !== natAwake){ natAwake = on; nat("KeepAwake", on ? "keepAwake" : "allowSleep").catch(() => {}); } return; }
   try{ if(S.profile.active && !lock && navigator.wakeLock && document.visibilityState==="visible"){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", ()=>lock=null); }
        else if(!S.profile.active && lock){ lock.release(); lock = null; } }catch(e){ lock = null; }
 }
@@ -7271,6 +7338,7 @@ const ACT = {
       <div class="row"><button class="btn ghost" style="flex:1" data-act="close">Fermer</button><button class="btn" style="flex:1" data-act="copy-exp">Copier en texte</button></div>`); },
   "exp-file": () => { if(!expFile) return;
     const done = msg => { S.profile.lastExport = Date.now(); touchProfile(); toast(msg); };
+    if(NATIVE){ natShareFile(expFile.name, exportText(), "utf8", "Sauvegarde Gymon").then(() => done("Sauvegarde enregistrée"), e => { if(!natCanceled(e)) toast("Partage impossible : utilisez « Copier en texte »"); }); return; }
     if(navigator.canShare && navigator.canShare({files:[expFile]})) navigator.share({files:[expFile]}).then(() => done("Sauvegarde enregistrée"), () => {});
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(expFile); a.download = expFile.name; document.body.appendChild(a); a.click(); a.remove(); done("Fichier téléchargé"); } },
   "copy-exp": () => { const t = exportText();
@@ -7772,6 +7840,9 @@ async function importText(txt){
     const p = d.profile || {};   // poids, taille, sexe : repris seulement si ce téléphone ne les a pas encore
     if(!S.profile.bw && num(p.bw) > 0 && num(p.bw) < 400){ S.profile.bw = num(p.bw); if(p.sex === "h" || p.sex === "f") S.profile.sex = p.sex; }
     if(!S.profile.height && num(p.height) > 0 && num(p.height) < 260) S.profile.height = num(p.height);
+    ["onboarded", "tutoDone", "tutoAppDone"].forEach(k => { if(p[k] && !S.profile[k]) S.profile[k] = true; });
+    if(typeof p.wnSeen === "string" && /^\d{4}-\d\d-\d\d$/.test(p.wnSeen) && (!S.profile.wnSeen || p.wnSeen > S.profile.wnSeen)) S.profile.wnSeen = p.wnSeen;
+    if(["dark", "light", "auto"].includes(p.theme) && S.workouts.length === fresh.length){ S.profile.theme = p.theme; applyTheme(); }   // téléphone neuf : l'apparence suit
     const gy = importCreature(p.creature);
     touchProfile(); closeSheet(); render();
     for(const w of fresh) await saveWorkout(w);
@@ -7945,7 +8016,7 @@ function cleanImport(d){
 }
 
 /* ---------- Installation : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite ---------- */
-const isInstalled = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const isInstalled = () => NATIVE || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 function installHint(){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
   if(isInstalled() || S.profile.installHintOff || !(ios || android)) return "";
@@ -7956,8 +8027,10 @@ function installHint(){
 ACT["install-off"] = () => { S.profile.installHintOff = true; touchProfile(); render(); };
 
 /* ---------- Premier lancement : poids, taille, référence de force ---------- */
+let obTransfer = false;
 function onboarding(){
   openSheet(`<h3>Bienvenue sur Gymon</h3>
+    ${NATIVE ? `<button class="alert row nat-tr" data-act="nat-transfer" style="text-align:left;gap:10px;align-items:center"><span style="font-size:22px">📲</span><span style="flex:1"><b>Tu avais déjà Gymon dans Safari ou Chrome ?</b><small class="muted" style="display:block">Récupère ton Gymon, ses séances et son stade</small></span><span class="chev">›</span></button>` : ""}
     <p class="small muted" style="margin:0">Trois informations pour comparer vos charges aux niveaux de référence. Elles restent uniquement dans ce téléphone et se modifient dans Réglages, l'engrenage en haut de l'écran.</p>
     <div class="row wrap">
       <label class="field" style="flex:1;min-width:130px">Poids de corps (kg)<input id="ob-bw" inputmode="decimal" placeholder="Ex. 80"></label>
@@ -7965,8 +8038,19 @@ function onboarding(){
     <label class="field">Vous êtes<select id="ob-sex"><option value="h">Un homme</option><option value="f">Une femme</option></select></label>
     <p class="small muted" style="margin:-4px 0 0">Sert aux repères de force et, pour les femmes, à tenir compte des règles dans le suivi des séances.</p>
     <div class="row"><button class="btn ghost" style="flex:1" data-act="close">Plus tard</button><button class="btn primary" style="flex:1" data-act="ob-save">Commencer</button></div>`,
-    () => { S.profile.onboarded = true; touchProfile(); if(!S.profile.tutoDone) setTimeout(() => showTuto(0), 250); });
+    () => { S.profile.onboarded = true; touchProfile(); if(!S.profile.tutoDone && !obTransfer) setTimeout(() => showTuto(0), 250); });
 }
+// Transfert depuis la version web (6 déc. 2026) : la sauvegarde habituelle, choisie au premier lancement de l'app. Rien ne passe par un serveur.
+ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = false;
+  openSheet(`<h3>📲 Récupérer mon Gymon</h3>
+    <p class="small muted" style="margin:0">Il arrive avec tout : séances, stade, fidélité, aura, programmes, amis, notes et photos.</p>
+    <ol class="small nat-steps"><li>Ouvre Gymon dans Safari ou Chrome, comme avant.</li>
+      <li>Réglages ⚙️ › <b>Sauvegarder mes données</b> › <b>Enregistrer le fichier</b> (Fichiers, iCloud Drive, Google Drive ou e-mail).</li>
+      <li>Reviens ici et choisis ce fichier.</li></ol>
+    <label class="btn primary" for="imp-file">Choisir le fichier</label><input id="imp-file" class="vh" type="file" accept=".json,application/json,text/plain">
+    <p class="small muted" style="margin:0">Plus tard, c'est aussi possible : Réglages › Restaurer une sauvegarde.</p>
+    <button class="btn ghost" data-act="close">Commencer avec un nouvel œuf</button>`, () => { if(!S.profile.tutoDone) setTimeout(() => showTuto(0), 250); });
+};
 ACT["ob-save"] = () => {
   const bw = num(document.getElementById("ob-bw").value), ht = num(document.getElementById("ob-height").value);
   if(bw && (bw < 30 || bw > 250)){ toast("Poids de corps entre 30 et 250 kg"); return; }
@@ -7983,6 +8067,7 @@ function applyTheme(){
   if(t === "auto") el.removeAttribute("data-theme"); else el.dataset.theme = t;
   const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches), m = document.querySelector('meta[name="theme-color"]');
   if(m) m.content = dark ? "#140F24" : "#F5F1FF";
+  if(NATIVE) nat("SystemBars", "setStyle", {style:dark ? "DARK" : "LIGHT"}).catch(() => {});
 }
 /* ---------- Démarrage ---------- */
 loadLocal(); applyTheme();
@@ -7992,7 +8077,7 @@ const h = (location.hash||"").slice(1); if(TITLES[h]) tab = h; else if(h==="hist
    Rien d'autre n'est envoyé : ni séance, ni nom, ni Gymon. Désactivable dans Réglages. Inactif tant que GC_CODE est vide. */
 const GC_CODE = "gymon";   // code du compte GoatCounter (ex. "gymon" pour gymon.goatcounter.com)
 function gcCount(path){
-  if(!GC_CODE || S.profile.noStats || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
+  if(NATIVE || !GC_CODE || S.profile.noStats || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
   try{ const u = `https://${GC_CODE}.goatcounter.com/count?p=${encodeURIComponent(path)}&e=true&t=${encodeURIComponent(path)}&rnd=${Math.random().toString(36).slice(2)}`;
     if(navigator.sendBeacon) navigator.sendBeacon(u); else (new Image()).src = u; }catch(e){}
 }
@@ -8037,7 +8122,8 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 if(!S.profile.onboarded){ if(S.workouts.length || S.profile.bw){ S.profile.onboarded = true; saveLocal(); } else onboarding(); }
 if(S.profile.onboarded && !S.profile.tutoDone) showTuto(0);   // utilisateurs existants : le tuto une fois
 setTimeout(maybeWhatsNew, 400);
-if("serviceWorker" in navigator){
+if(NATIVE) natBoot();   // vérifie le fichier de l'app (restaure si iOS a vidé le stockage web), puis le tient à jour
+if("serviceWorker" in navigator && !NATIVE){   // dans l'app, les fichiers sont embarqués et les mises à jour passent par les stores
   // Nouvelle version installée : on recharge une fois pour l'afficher (les données restent dans le téléphone)
   const hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if(hadSW && !window.__reloaded){ window.__reloaded = true; location.reload(); } });
