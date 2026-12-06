@@ -5851,6 +5851,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-06", t:"🔒 Confidentialité mise à jour", x:"Gymon arrive sur l'App Store et Google Play. Ces apps n'envoient aucune statistique : rien ne quitte ton téléphone. Sur l'iPhone, ton Gymon est aussi rangé dans la sauvegarde iCloud, et une notification te prévient de la fin du repos écran verrouillé. Tu passes à l'app ? « Sauvegarder mes données » ici, puis « Tu avais déjà Gymon ? » au premier lancement."},
   {d:"2026-11-26", t:"📝 Une note par exercice", x:"Cran du siège, prise, placement, sensation : touche 📝 sur un exercice en séance pour noter ce qu'il faut retenir. La note s'affiche à chaque séance sous le nom de l'exercice, et se retrouve dans sa fiche."},
   {d:"2026-11-26", t:"↕️ Exercice sauté ? L'ordre s'adapte", x:"En séance, si tu commences un exercice avant un autre que tu n'as pas encore fait, l'app comprend que tu l'as sauté : l'exercice commencé remonte, et celui sauté t'attend pour après. Les supersets restent ensemble."},
   {d:"2026-11-25", t:"🤝 Compare ton Gymon à celui d'un ami", x:"Dans Sociabiliser, touche un ami Gymon : vos deux Gymon s'affichent côte à côte, avec poids, taille, séances et chaque groupe de muscles. Et le bonus du coup critique devient des crevettes dorées 🍤 : attention, elles ne se gardent que 2 jours au frigo !"},
@@ -8057,7 +8058,7 @@ ACT["install-off"] = () => { S.profile.installHintOff = true; touchProfile(); re
 let obTransfer = false;
 function onboarding(){
   openSheet(`<h3>Bienvenue sur Gymon</h3>
-    ${NATIVE ? `<button class="alert row nat-tr" data-act="nat-transfer" style="text-align:left;gap:10px;align-items:center"><span style="font-size:22px">📲</span><span style="flex:1"><b>Tu avais déjà Gymon dans Safari ou Chrome ?</b><small class="muted" style="display:block">Récupère ton Gymon, ses séances et son stade</small></span><span class="chev">›</span></button>` : ""}
+    ${IN_STORE_APP ? `<button class="alert row nat-tr" data-act="nat-transfer" style="text-align:left;gap:10px;align-items:center"><span style="font-size:22px">📲</span><span style="flex:1"><b>Tu avais déjà un Gymon ?</b><small class="muted" style="display:block">Dans Safari, Chrome ou sur un autre téléphone : récupère-le avec ses séances et son stade</small></span><span class="chev">›</span></button>` : ""}
     <p class="small muted" style="margin:0">Trois informations pour comparer vos charges aux niveaux de référence. Elles restent uniquement dans ce téléphone et se modifient dans Réglages, l'engrenage en haut de l'écran.</p>
     <div class="row wrap">
       <label class="field" style="flex:1;min-width:130px">Poids de corps (kg)<input id="ob-bw" inputmode="decimal" placeholder="Ex. 80"></label>
@@ -8072,7 +8073,7 @@ function onboarding(){
 ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = false;
   openSheet(`<h3>📲 Récupérer mon Gymon</h3>
     <p class="small muted" style="margin:0">Il arrive avec tout : séances, stade, fidélité, aura, programmes, amis, notes et photos.</p>
-    <ol class="small nat-steps"><li>Ouvre Gymon dans Safari ou Chrome, comme avant.</li>
+    <ol class="small nat-steps"><li>Ouvre ton ancien Gymon, là où il vit : Safari, Chrome ou ton ancien téléphone.</li>
       <li>Réglages ⚙️ › <b>Sauvegarder mes données</b> › <b>Enregistrer le fichier</b> (Fichiers, iCloud Drive, Google Drive ou e-mail).</li>
       <li>Reviens ici et choisis ce fichier.</li></ol>
     <label class="btn primary" for="imp-file">Choisir le fichier</label><input id="imp-file" class="vh" type="file" accept=".json,application/json,text/plain">

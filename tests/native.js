@@ -31,7 +31,7 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
 
   // 1. Version web : rien de natif
   const w = await open(false);
-  const web = await w.evaluate(() => ({native: NATIVE, link: shareLink(), stats: !document.querySelector("#stats-on") ? null : true, inst: isInstalled()}));
+  const web = await w.evaluate(() => ({native: NATIVE, store: IN_STORE_APP, link: shareLink(), stats: !document.querySelector("#stats-on") ? null : true, inst: isInstalled()}));
   ok(web.native === false && /index\.html$/.test(web.link) && web.inst === false, "web : NATIVE faux, lien de partage = la page, bandeau d'installation inchangé", web);
 
   // 2. App : premier lancement, transfert proposé, fichier de l'app écrit
@@ -96,6 +96,16 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
   await p3.evaluate(() => { photos()["dc-barre"] = "data:image/jpeg;base64,AAAA"; savePhotos(); });
   const ph = await p3.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("__fs"))["DATA:gymon/photos.json"] || "{}"));
   ok(ph["dc-barre"] === "data:image/jpeg;base64,AAAA", "photos : copiées dans un fichier de l'app", Object.keys(ph));
+
+  // 8. App Android du Play Store (TWA) : le site s'ouvre depuis l'app, aucune statistique, pas d'invitation à installer
+  const tctx = await b.newContext({...devices["Pixel 7"]}), t = await tctx.newPage(); t.on("pageerror", e => errs.push(e.message));
+  await t.addInitScript(() => { sessionStorage.setItem("gymon.twa", "1"); navigator.sendBeacon = () => { window.__beacon = (window.__beacon || 0) + 1; return true; };
+    addEventListener("DOMContentLoaded", () => { gyHourFix = 12; noxMaybeIntro = () => {}; noxCalm = () => false; }); });
+  await t.goto(URL); await t.waitForTimeout(400);
+  const twa = await t.evaluate(() => { gcCount("test"); closeSheet(); tab = "creature"; render(); ACT.settings ? ACT.settings() : null;
+    return {twa: IN_TWA, store: IN_STORE_APP, native: NATIVE, inst: isInstalled(), beacon: window.__beacon || 0, transfer: (onboarding(), !!document.querySelector('#sheet [data-act="nat-transfer"]'))}; });
+  ok(twa.twa && twa.store && !twa.native && twa.inst && twa.beacon === 0 && twa.transfer, "app Android (TWA) : reconnue, aucune statistique, pas d'invitation à installer, transfert proposé", twa);
+  ok(web.store === false, "web : statistiques conservées pour les testeurs", web);
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();

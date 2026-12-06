@@ -5,7 +5,7 @@ Ce dépôt est **public** et ne contient que l'application. Règles du coach et 
 ## L'app
 - Tout est dans `index.html` (CSS puis JS), zéro dépendance, zéro build ; `sw.js` pour le hors ligne ; photos dans `img/`.
 - Données dans `localStorage`, clé `carnet-fonte.v1`, objet `S = {profile, workouts}`.
-- `stores/` : coquilles natives pour les stores (Capacitor, iOS ; identifiant définitif `fr.carnetfonte.app`). Seule exception à « zéro dépendance » : elles copient l'app sans la modifier (`stores/prepare-www.sh`). Envoi TestFlight par `.github/workflows/ios-testflight.yml`, lancé à la main. Dans l'app iPhone, `IN_STORE_APP` est vrai et les statistiques sont coupées (hôte `localhost`).
+- `stores/` : coquilles natives pour les stores (Capacitor, iOS ; identifiant définitif `fr.carnetfonte.app`). Seule exception à « zéro dépendance » : elles copient l'app sans la modifier (`stores/prepare-www.sh`). Envoi TestFlight par `.github/workflows/ios-testflight.yml`, lancé à la main. `IN_STORE_APP` est vrai dans l'app iPhone et dans l'app Android (TWA, `IN_TWA`) : aucune statistique. `NATIVE` n'est vrai que dans l'app iPhone : fichier de l'app en plus de `localStorage` (`natSave`/`natBoot`), partage natif, notification de fin de repos, écran allumé ; appels par `nat(plugin, méthode, options)`, sans script Capacitor dans la page. Test : `tests/native.js`.
 - `legal/` : confidentialité, conditions, mentions légales ; adresses données aux stores, ne pas les renommer.
 
 ## Stores (Google Play, App Store)
@@ -23,7 +23,7 @@ Ce dépôt est **public** et ne contient que l'application. Règles du coach et 
 
 ## Livrer
 1. Changement de calcul voulu : `node tests/regression.js --update` avant, comparer après.
-2. Tests : `node tests/regression.js`, `coach.js`, `creature.js`, `guide.js`, `idees.js`, `taps.js`, `team.js`, `options.js`, `noxwell.js`, `progression.js` (Node + Playwright, Chromium).
+2. Tests : `node tests/regression.js`, `coach.js`, `creature.js`, `guide.js`, `idees.js`, `taps.js`, `team.js`, `options.js`, `noxwell.js`, `progression.js`, `native.js` (Node + Playwright, Chromium).
 3. Incrémenter `APP_VERSION` (`index.html`) et `CACHE` (`sw.js`).
 4. Commit en français, signé avec l'adresse personnelle du propriétaire.
 5. Un push sur `main` déploie chez les testeurs (GitHub Pages) : seulement après accord du propriétaire, tests verts.

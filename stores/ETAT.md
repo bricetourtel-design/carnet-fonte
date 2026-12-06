@@ -26,11 +26,12 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
-- **Données** : seule sortie du téléphone, les statistiques GoatCounter (`gcCount` : installation, ouvertures, actif à 7 et 30 jours, partage d'image), anonymes, en HTTPS, refusables dans Réglages. Déclarées comme « Interactions avec l'appli », finalité Analyse, facultatives, non partagées. Aucun compte, aucune autre donnée collectée.
+- **Données** : 6 déc. 2026, à la demande du propriétaire, **plus aucune statistique dans les apps des stores** (`IN_STORE_APP` : app iPhone et app Android TWA, détectée par le référent `android-app://fr.carnetfonte.app`). GoatCounter ne reste que sur la version web des testeurs. **À faire dans la Play Console : Sécurité des données › « Aucune donnée collectée »** (la déclaration du 6 déc. disait « Interactions avec l'appli, Analyse, facultatives »). App Store : étiquette « Données non collectées ». Aucun compte, aucune autre donnée collectée.
 - **Aucun identifiant publicitaire** (pas de permission `AD_ID`), aucune publicité, aucune bibliothèque Google Play Services ou Firebase.
 - **Santé** : activité physique et remise en forme ; nutrition et gestion du poids (objectif de perte de poids du Pr Noxwell, calories). Pas un dispositif médical.
 - **Public** : 13 ans et plus ; classification PEGI 3. Aucun échange de contenu entre utilisateurs par un serveur.
-- **Achats** : aucun pour l'instant.
+- **Achats** : aucun pour l'instant (abonnement prévu plus tard).
+- **App iPhone, 6 déc. 2026** : modules natifs Filesystem (copie des données dans un fichier de l'app, compris dans la sauvegarde iCloud), Share (sauvegarde et image par la feuille de partage), Local Notifications (fin du repos écran verrouillé, demandée au 1er repos), Keep Awake (écran allumé en séance). Rien ne sort du téléphone. Manifeste de confidentialité : horodatage de fichiers C617.1 ajouté. Transfert depuis Safari : « Tu avais déjà Gymon ? » au premier lancement, avec le fichier de sauvegarde habituel.
 - **Adresses publiées** : politique de confidentialité `legal/confidentialite.html`, site `/carnet-fonte/`, contact gymon.contact@gmail.com.
 
 Toute nouvelle requête réseau, donnée envoyée, permission, publicité, achat ou fonction de santé oblige à mettre à jour la politique de confidentialité **et** les déclarations des stores **avant** le push sur `main` : prévenir le propriétaire.
