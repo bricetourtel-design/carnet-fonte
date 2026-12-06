@@ -1,0 +1,46 @@
+# Essai de compilation de l'app iPhone (dossier stores/) sur un Mac de GitHub, pour le simulateur : aucun secret, aucun envoi.
+# Vérifie que la coquille et ses modules natifs se construisent avant chaque envoi TestFlight.
+# Se lance à chaque envoi sur une branche de travail qui touche l'app ou stores/, ou à la main (Actions › « iOS : essai de compilation »).
+name: "iOS : essai de compilation"
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [index.html, "stores/**", .github/workflows/ios-check.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: stores
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Choisir le Xcode le plus récent
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+
+      - name: Préparer l'app (copie de index.html et des photos)
+        run: |
+          npm ci --no-audit --no-fund
+          npm run ios
+
+      - name: Compiler pour le simulateur
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
