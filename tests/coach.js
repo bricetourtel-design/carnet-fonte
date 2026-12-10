@@ -344,6 +344,32 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? "OK   " : "ÉCHEC ") +
       dosCardio:dosCardio.join(), noimg:EX.filter(e => !e.img).length, machines:["elev-lat-machine","pullover-machine","kickback-machine","hip-thrust-machine","belt-squat","rowing-iso-machine"].every(id => EX.some(e => e.id === id))}; });
   ok(EQF.mach && EQF.poulie && EQF.libre && EQF.pdc && EQF.cardio && EQF.banc, "filtres par matériel : machine, poulie, charge libre, sur banc, sans matériel, cardio", EQF);
   ok(EQF.dosCardio === "ski-erg" && EQF.noimg === 10 && EQF.machines, "machines de salle ajoutées (10 sans photo) ; muscle + matériel se combinent", EQF);
+  // Exercices apparentés et charges au poids du corps (10 déc. 2026)
+  const REL = await p.evaluate(() => {
+    const D = 864e5, now = Date.now(), mk = (d, exId, sets, feel = 3) => ({id:"r"+Math.random(), name:"r", start:now - d*D, end:now - d*D + 3600e3, exercises:[{exId, feel, sets:sets.map(([w,r]) => ({w:String(w), r:String(r), done:true}))}]});
+    const keep = {...S.profile}, go = (ws, id, prof) => { S.profile = {...keep, bw:80, sex:"h", lightWeek:null, maxes:{}, ...(prof || {})}; S.workouts = ws; fatigueMemo = null; relMemo = null; return coach(id); };
+    const o = {};
+    o.up = go([mk(50,"dc-halteres",[[26,10],[26,9]]), mk(9,"dc-barre",[[87.5,6],[87.5,6]]), mk(2,"dc-barre",[[90,6],[90,6]])], "dc-halteres");
+    o.same = go([mk(9,"dc-barre",[[80,8],[80,8]]), mk(4,"dc-barre",[[82.5,8],[82.5,7]]), mk(5,"dc-halteres",[[40,8],[40,8]])], "dc-halteres");
+    o.noDown = go([mk(30,"curl-halteres",[[14,10],[14,10]]), mk(5,"curl-barre",[[30,8],[30,8]])], "curl-halteres");
+    o.fresh = go([mk(2,"dc-barre",[[90,6],[90,6]])], "di-halteres");
+    o.smith = go([mk(60,"dc-barre",[[80,8],[80,8]]), mk(58,"dc-smith",[[60,8],[60,8]]), mk(50,"dc-barre",[[82.5,8],[82.5,8]]), mk(47,"dc-smith",[[62.5,8],[62.5,8]]), mk(30,"dc-smith",[[62.5,8],[62.5,8]]), mk(3,"dc-barre",[[95,6],[95,6]])], "dc-smith");
+    o.bwNew = go([], "tractions"); o.bwNewDips = go([], "dips"); o.crunch = go([], "crunch");
+    o.bwBlank = go([mk(5,"tractions",[["",8],["",7]])], "tractions");
+    o.bwLest = go([mk(5,"tractions",[[90,6],[90,6]])], "tractions");
+    o.bwLight = go([mk(5,"tractions",[[80,8],[80,7]])], "tractions", {lightWeek:{from:now - D, until:now + 5*D}});
+    o.bwRec = go([mk(5,"tractions",[[80,8],[80,8]]), mk(0.4,"rowing-barre",Array(6).fill([70,8])), mk(0.3,"tirage-vertical",Array(5).fill([70,8]))], "tractions");
+    S.profile = keep; S.workouts = []; relMemo = null; fatigueMemo = null;
+    const pick = c => [c.w, c.r, c.tag]; return Object.fromEntries(Object.entries(o).map(([k, c]) => [k, pick(c)]));
+  });
+  ok(REL.up[0] === 28 && /Ajusté/.test(REL.up[2]), "apparentés : haltères anciens + barre récente → charge remontée, au plus +10 %", REL.up);
+  ok(!/Ajusté/.test(REL.same[2]), "apparentés : exercice fait récemment → ses propres séances seulement", REL.same);
+  ok(REL.noDown[0] === 14 && !/Ajusté/.test(REL.noDown[2]), "apparentés : jamais de baisse sans rapport mesuré au moins 2 fois", REL.noDown);
+  ok(REL.fresh[0] > 0 && REL.fresh[2] === "Estimé", "apparentés : exercice jamais fait → charge tirée d'un mouvement proche récent", REL.fresh);
+  ok(REL.smith[0] > 62.5 && REL.smith[0] <= 67.5, "apparentés : rapport barre / Smith mesuré chez l'utilisateur (sans table de référence)", REL.smith);
+  ok(REL.bwNew[0] === 80 && REL.bwNewDips[0] === 80 && REL.crunch[0] === "", "poids du corps : tractions et dips jamais faits → poids de corps ; pas le crunch", [REL.bwNew, REL.bwNewDips, REL.crunch]);
+  ok(REL.bwBlank[0] === 80 && REL.bwLest[0] === 90, "poids du corps : case restée vide → poids de corps ; total lesté gardé", [REL.bwBlank, REL.bwLest]);
+  ok(REL.bwLight[0] === 80 && REL.bwRec[0] === 80 && REL.bwRec[1] === 8, "poids du corps : semaine légère et récupération baissent les reps, jamais le poids", [REL.bwLight, REL.bwRec]);
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close(); srv.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests du coach passent"); process.exit(fails ? 1 : 0);

@@ -1039,7 +1039,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-06 a";
+const APP_VERSION = "2026-12-10 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1944,6 +1944,62 @@ function sessionsFor(exId, beforeTs){
   }
   return out;
 }
+/* ---------- Exercices apparentés (10 déc. 2026, demande du propriétaire) ----------
+   Deux exercices proches (développé couché barre / haltères / Smith…) se renseignent l'un l'autre : quand la dernière séance d'un exercice
+   date (plus de 14 jours) et qu'un exercice apparenté a été fait plus récemment, ou qu'il n'a jamais été fait, sa charge part aussi des séances
+   récentes des apparentés, converties. Parenté : même mouvement (exFamily) 1 ; même muscle principal et même type (polyarticulaire ou
+   isolation) 0,6 ; même muscle principal 0,3. Poids de chaque séance = parenté × ½ toutes les 3 semaines (l'exercice lui-même compte 1,5).
+   Conversion : rapport mesuré chez l'utilisateur (séances des deux exercices à moins de 14 jours d'écart), ramené vers la table STD tant
+   qu'il y a peu de mesures ; sans repère STD, seulement le rapport mesuré. Exercices au poids du corps, gainage et cardio exclus. */
+const REL = {own:1.5, fam:1, kind:0.6, musc:0.3, half:21, maxAge:42, pairDays:14, prior:2, minOwnGap:14, lead:7, cap:1.1, floor:0.8};
+const relSessE = s => Math.max(...s.sets.map(x => e1rm(num(x.w), num(x.r) + (FEEL[(s.feel || 3) - 1] || FEEL[2]).rir)));
+let relMemo = null;
+function relIndex(){
+  let h = S.workouts.length; S.workouts.forEach(w => { h = (h * 31 + w.start % 1e7) % 2147483647; w.exercises.forEach(ex => ex.sets.forEach(s => { h = (h * 7 + num(s.w) * 13 + num(s.r) + (s.done ? 1 : 0)) % 2147483647; })); });
+  const key = h + ":" + S.workouts.filter(offIgnored).length + ":" + fatigueK().k;
+  if(relMemo && relMemo.key === key) return relMemo.by;
+  const by = {};
+  sortW(S.workouts.slice()).forEach(w => { if(offIgnored(w)) return;
+    w.exercises.forEach((ex, i) => { const e = exById(ex.exId); if(!e || isCardio(e) || e.equip === "Poids du corps" || TIMED.has(e.id)) return;
+      const sets = workSets(ex).filter(s => num(s.r) > 0 && num(s.w) > 0); if(!sets.length) return;
+      const fs = freshSess({ts:w.start, sets, feel:ex.feel || 0, pre:preLoad(w.exercises, i)});
+      (by[ex.exId] = by[ex.exId] || []).push({ts:w.start, E:relSessE(fs), W:Math.max(...sets.map(s => num(s.w)))}); }); });
+  relMemo = {key, by}; return by;
+}
+// Rapport E(b) / E(a) propre à l'utilisateur, ramené vers la table STD
+function relRatio(a, b, by){
+  const A = by[a] || [], B = by[b] || [], r = [];
+  B.forEach(x => { let best = null; A.forEach(y => { const d = Math.abs(x.ts - y.ts); if(d <= REL.pairDays * 86400000 && (!best || d < best.d)) best = {d, y}; });
+    if(best) r.push(x.E / best.y.E); });
+  const rs = STD[a] && STD[b] ? STD[b] / STD[a] : null;
+  if(!r.length) return rs ? {k:rs, n:0} : null;
+  r.sort((u, v) => u - v); const n = Math.min(r.length, 9), rp = r[Math.floor(r.length / 2)];
+  return {k:rs ? (n * rp + REL.prior * rs) / (n + REL.prior) : rp, n};
+}
+function relKin(e, o){
+  if(primOf(o) !== primOf(e)) return 0;
+  if(exFamily(o) === exFamily(e)) return REL.fam;
+  return isPoly(o) === isPoly(e) ? REL.kind : REL.musc;
+}
+// Estimation du 1RM d'un exercice à partir des apparentés récents (sans l'exercice lui-même)
+function relEstimate(e, beforeTs){
+  if(!e || isCardio(e) || e.equip === "Poids du corps" || TIMED.has(e.id)) return null;
+  const by = relIndex(), now = beforeTs || Date.now(), src = [];
+  Object.keys(by).forEach(id => { if(id === e.id) return; const o = exById(id); if(!o) return;
+    const kin = relKin(e, o); if(!kin) return;
+    const last = by[id].find(x => x.ts < now); if(!last || now - last.ts > REL.maxAge * 86400000) return;
+    const ra = relRatio(id, e.id, by); if(!ra) return;
+    src.push({id, ts:last.ts, W:last.W, E:last.E * ra.k, kin, mes:ra.n, wt:kin * Math.pow(0.5, (now - last.ts) / 86400000 / REL.half)}); });
+  if(!src.length) return null;
+  src.sort((a, b) => b.wt - a.wt);
+  return {src, E:src.reduce((t, x) => t + x.E * x.wt, 0) / src.reduce((t, x) => t + x.wt, 0), wt:src.reduce((t, x) => t + x.wt, 0), ts:Math.max(...src.map(x => x.ts))};
+}
+const relTxt = rel => { const s = rel.src[0], d = Math.max(0, Math.round((Date.now() - s.ts) / 86400000)), o = exById(s.id);
+  return `ton ${o.name.toLowerCase()} ${d === 0 ? "d'aujourd'hui" : d === 1 ? "d'hier" : `d'il y a ${d} jours`} (${fmtN(s.W)} kg)${rel.src.length > 1 ? ` et ${rel.src.length - 1} autre${rel.src.length > 2 ? "s" : ""} exercice${rel.src.length > 2 ? "s" : ""} proche${rel.src.length > 2 ? "s" : ""}` : ""}${s.mes ? ", avec le rapport mesuré sur tes séances" : ""}`; };
+/* Charges au poids du corps (10 déc. 2026, retour du propriétaire) : sur les mouvements qui soulèvent tout le corps, la charge proposée est
+   toujours le poids de corps, même la première fois ou si la case était restée vide ; un total plus lourd (lest) est gardé. */
+const BW_LOAD = new Set(["tractions", "gx-chin-up", "tractions-neutres", "dips", "gx-dips-pour-triceps", "pompes-poirier"]);
+const bwLoad = (e, W) => { const bw = bodyweight(); if(!bw || !isBWX(e)) return W || ""; if(W > bw * 1.04) return W; return W || BW_LOAD.has(e.id) ? bw : ""; };
 
 /* ---------- Fatigue liée à la place de l'exercice dans la séance ----------
    Charge déjà encaissée avant un exercice : séries des exercices précédents, comptées au prorata de leur travail sur le muscle principal
@@ -2007,13 +2063,15 @@ const DL_SINCE = Date.UTC(2026, 10, 22);   // à partir de cette date, les séan
 const lightOn = ts => { const l = S.profile.lightWeek; return !!(l && ts >= l.from && ts < l.until); };
 function coach(exId, beforeTs, planned, pre){
   let c = coachFresh(exId, beforeTs, planned); const f = fatigueFactor(pre);
-  if(lightOn(beforeTs || Date.now()) && num(c.w) && !c.deload && !c.unit){ const e = exById(exId), st = stepFor(e, num(c.w)), big = st / num(c.w) > 0.1;   // gros palier : on garde la charge, 2 reps de moins
+  if(lightOn(beforeTs || Date.now()) && num(c.w) && !c.deload && !c.unit){ const e = exById(exId), st = stepFor(e, num(c.w)), bw = isBWX(e), big = st / num(c.w) > 0.1 || bw;   // poids du corps : on ne retire pas de poids, 2 reps de moins ; gros palier : on garde la charge, 2 reps de moins
     c = {...c, w:+(big ? num(c.w) : Math.max(st, roundTo(num(c.w) * 0.9, st))).toFixed(2), ...(big && c.r ? {r:Math.max(1, c.r - 2)} : {}), dl:1, sets:Math.max(2, (c.sets || 3) - 1), tag:"Semaine légère", deload:true, light:true,
-      why:"Semaine allégée : environ −10 % de charge et une série de moins sur tous les exercices. Le corps récupère, la force remonte, et on repart plus fort la semaine suivante.", notes:[]}; }
+      why:(bw ? "Semaine allégée : ton poids de corps reste la charge, avec 2 reps et une série de moins." : "Semaine allégée : environ −10 % de charge et une série de moins sur tous les exercices.") + " Le corps récupère, la force remonte, et on repart plus fort la semaine suivante.", notes:[]}; }
   // Audit 4 : muscle principal pas récupéré → pas de hausse de charge ; sous 70 % → −5 % (seulement pour la séance d'aujourd'hui)
-  if(!beforeTs && num(c.w) && !c.deload && !c.unit){ const e0 = exById(exId), rp = e0 ? recovery(primOf(e0)).pct : 1, last = sessionsFor(exId).slice(-1)[0];
+  if(!beforeTs && num(c.w) && !c.deload && !c.unit){ const e0 = exById(exId), rp = e0 ? recovery(primOf(e0)).pct : 1, last = sessionsFor(exId)[0];   // la plus récente (sessionsFor est trié du plus récent au plus ancien)
     const lw = last ? Math.max(...last.sets.map(x => num(x.w))) : 0, st0 = stepFor(e0, num(c.w));
-    if(rp < 0.7) c = {...c, w:+Math.max(st0, roundTo(Math.min(num(c.w), lw || num(c.w)) * 0.95, st0)).toFixed(2), tag:"Récupération", recLow:true,
+    if(isBWX(e0)){ if(rp < 0.7 && c.r > 1) c = {...c, r:c.r - 1, tag:"Récupération", recLow:true,   // poids du corps (10 déc. 2026) : on ne retire pas de poids, une rep de moins
+      why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : ton poids de corps reste la charge, avec une rep de moins pour aujourd'hui.`}; }
+    else if(rp < 0.7) c = {...c, w:+Math.max(st0, roundTo(Math.min(num(c.w), lw || num(c.w)) * 0.95, st0)).toFixed(2), tag:"Récupération", recLow:true,
       why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : charge un peu plus légère (−5 %) pour aujourd'hui, la progression reprend à la prochaine séance.`};
     else if(rp < 0.9 && lw && num(c.w) > lw) c = {...c, w:lw, tag:"Même charge", recLow:true,
       why:`${primOf(e0)} pas encore tout à fait récupéré${/s$/.test(primOf(e0)) ? "s" : ""} (${Math.round(rp * 100)} %) : même charge que la dernière fois, on monte à la prochaine.`}; }
@@ -2049,6 +2107,11 @@ function coachFresh(exId, beforeTs, planned){
     return {lo, hi, rest:0, w:"", r, sets:planned||1, unit:"min", tag: capped ? "Intensité" : r > m0 ? `+${r - m0} min` : r < m0 ? `${r - m0} min` : "Consolider",
       why: capped ? `Cardio : ${m0} min, la durée visée est atteinte. Pour progresser, garde ${r} min mais va plus vite ou augmente la résistance : le ressenti montera, les calories aussi.`
         : `Cardio : la dernière fois ${m0} min, ressenti « ${FEEL[fl - 1].label} ». On vise ${r} min. Plus long ou plus intense, tu brûles plus de calories.`}; }
+  if(!hist.length && isBWX(e) && bwLoad(e, 0)) return {lo, hi, rest, w:bwLoad(e, 0), r:"", sets:planned||3, tag:"Nouveau",
+    why:`Première fois sur cet exercice : la charge, c'est ton poids de corps (${fmtN(bodyweight())} kg, réglable dans Réglages). Fais ${lo} à ${hi} reps en t'arrêtant 1 ou 2 reps avant de ne plus pouvoir ; je calculerai la suite à partir de ce que tu auras noté.`};
+  if(!hist.length){ const rel = relEstimate(e, beforeTs), st0 = rel && stepFor(e, rel.E), w0 = rel ? Math.floor(rel.E * 0.95 / (1 + (lo + 2)/30) / st0 + 1e-9) * st0 : 0;
+    if(w0 >= st0 && w0 > 0) return {lo, hi, rest, w:+w0.toFixed(2), r:lo, sets:planned||3, tag:"Estimé", est:true, rel:true,
+      why:`Tu n'as jamais fait cet exercice : la charge part de ${relTxt(rel)}, convertie pour ce mouvement, avec 5 % de prudence. Arrête chaque série 2 reps avant de ne plus pouvoir. Trop facile ou trop dur ? Ajuste dès la 2e série : la prochaine fois, je partirai de ce que tu auras vraiment fait.`}; }
   if(!hist.length){ const est = estimateNew(e, lo);
     if(est) return {lo, hi, rest, w:est.w, r:lo, sets:planned||3, tag:"Estimé", est:true,
       why:`Tu n'as jamais fait cet exercice : la charge est une estimation, volontairement prudente. ${est.txt} Arrête chaque série 2 ou 3 reps avant de ne plus pouvoir. Trop facile ou trop dur ? Ajuste dès la 2e série : la prochaine fois, je partirai de ce que tu auras vraiment fait.`};
@@ -2086,13 +2149,28 @@ function coachFresh(exId, beforeTs, planned){
     let r = Math.max(1, minR + ({1:3,2:2,3:1,4:0,5:-1})[feel]);
     if(gapDays > 21) r = Math.max(1, minR - 1);
     // Charge notée = poids de corps : on propose le poids de corps actuel, pas l'ancien (une case laissée vide reste vide)
-    return {lo, hi, rest, w: W && isBWX(e) && bodyweight() ? bodyweight() : W || "", r, sets, tag: gapDays > 21 ? "Reprise" : r>minR ? `+${r-minR} rep${r-minR>1?"s":""}` : "Consolider",
+    return {lo, hi, rest, w: bwLoad(e, W), r, sets, tag: gapDays > 21 ? "Reprise" : r>minR ? `+${r-minR} rep${r-minR>1?"s":""}` : "Consolider",
       why: (gapDays > 21 ? `Tu n'as pas fait cet exercice depuis ${Math.round(gapDays/7)} semaines : on reprend avec une rep de moins. ` : r > minR ? `Exercice au poids du corps : on progresse en reps. On vise ${r} reps, ${r-minR} de plus que la dernière fois. ` : `Exercice au poids du corps : on garde ${r} reps pour les rendre plus faciles avant d'en ajouter. `) + (r>hi+5 ? "Tu dépasses largement l'objectif : ajoute du lest (gilet, ceinture, haltère)." : r<lo ? `À terme, l'objectif est ${lo} reps et plus.` : "")};
   }
   let st = stepFor(e, W);
   // 1RM estimé corrigé par les reps en réserve (Epley)
   let E = W * (1 + (lastR + rirL)/30);
   const repsAt = w => Math.floor(30*(E/w - 1) - 1.5 + 1e-9);
+  // Exercices apparentés (10 déc. 2026) : dernière séance de plus de 14 jours, un mouvement proche fait plus récemment → charge recalculée
+  // depuis les deux, pondérés par parenté et fraîcheur ; au plus +10 % et au moins −20 % par rapport à la dernière charge de cet exercice
+  const rel = exGap > REL.minOwnGap && gapDays <= 21 ? relEstimate(e, beforeTs) : null;
+  if(rel && rel.ts > last.ts + REL.lead * 86400000){
+    const tsNow = beforeTs || Date.now(), wOwn = REL.own * Math.pow(0.5, (tsNow - last.ts) / 86400000 / REL.half), Eo = relSessE(last);
+    const Ex = (Eo * wOwn + rel.E * rel.wt) / (wOwn + rel.wt), tg = mode === "lourd" ? lo : mode ? lo + 2 : lo + 1;
+    let w = Math.floor(Ex / (1 + (tg + 2)/30) / st + 1e-9) * st;
+    // Sans rapport mesuré au moins 2 fois chez l'utilisateur, on ne fait que monter : une baisse doit venir de ses propres séances
+    const down = rel.src.some(x => x.mes >= 2);
+    w = Math.min(w, Math.floor(W * REL.cap / st + 1e-9) * st); w = Math.max(w, down ? Math.max(st, roundTo(W * REL.floor, st)) : W);
+    const r = mode ? tg : Math.max(lo, Math.min(hi, Math.floor(30 * (Ex / w - 1) - 2 + 1e-9)));
+    if(w > W + 1e-9 || (down && (w < W - 1e-9 || r !== minR))){
+      const dir = w > W ? `on monte à ${fmtN(w)} kg` : w < W ? `on part de ${fmtN(w)} kg` : `on garde ${fmtN(w)} kg`;
+      return {lo, hi, rest, w:+w.toFixed(2), r, sets:Math.max(2, Math.min(sets, 3)), tag:w > W ? "Ajusté ↑" : w < W ? "Ajusté ↓" : "Ajusté", mode, rel:true, from:{W, minR, feel},
+        why:`${MW}Ta dernière séance sur cet exercice date de ${Math.round(exGap/7) > 1 ? Math.round(exGap/7) + " semaines" : exGap + " jours"} (${fmtN(W)} kg × ${minR}). Entre-temps, ${relTxt(rel)} montre où en est ta force : ${dir} × ${r}${w > W ? " (au plus +10 % d'un coup)" : ""}.`}; } }
   // Reprise après plus de 3 semaines sans cet exercice : -10 %
   if(exGap > 21 && gapDays <= 21){   // exercice repris, muscle entraîné récemment : même charge, mêmes reps
     const r = Math.max(lo, Math.min(hi, minR));
@@ -5851,6 +5929,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-10", t:"🔗 Des charges qui suivent ta vraie forme", x:"Le coach relie maintenant les exercices proches : si ton développé aux haltères date un peu mais que tu as fait de la barre la semaine dernière, il s'en sert pour te proposer la bonne charge (au plus +10 % d'un coup). Un exercice jamais fait part aussi d'un mouvement proche. Et sur les tractions et les dips, la charge proposée est toujours ton poids de corps, même la première fois."},
   {d:"2026-12-06", t:"🔒 Confidentialité mise à jour", x:"Gymon arrive sur l'App Store et Google Play. Ces apps n'envoient aucune statistique : rien ne quitte ton téléphone. Sur l'iPhone, ton Gymon est aussi rangé dans la sauvegarde iCloud, et une notification te prévient de la fin du repos écran verrouillé. Tu passes à l'app ? « Sauvegarder mes données » ici, puis « Tu avais déjà Gymon ? » au premier lancement."},
   {d:"2026-11-26", t:"📝 Une note par exercice", x:"Cran du siège, prise, placement, sensation : touche 📝 sur un exercice en séance pour noter ce qu'il faut retenir. La note s'affiche à chaque séance sous le nom de l'exercice, et se retrouve dans sa fiche."},
   {d:"2026-11-26", t:"↕️ Exercice sauté ? L'ordre s'adapte", x:"En séance, si tu commences un exercice avant un autre que tu n'as pas encore fait, l'app comprend que tu l'as sauté : l'exercice commencé remonte, et celui sauté t'attend pour après. Les supersets restent ensemble."},
