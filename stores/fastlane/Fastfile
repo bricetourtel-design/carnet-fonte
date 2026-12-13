@@ -28,6 +28,15 @@ platform :ios do
   desc "Remplit la fiche de la version (textes, captures, classification, contact) ; SOUMETTRE=true l'envoie à la vérification"
   lane :fiche do
     jeton
+    begin
+      envoyer
+    rescue Spaceship::UnexpectedResponse => e
+      UI.error("Détail d'Apple : " + JSON.pretty_generate(e.error_info)) if e.respond_to?(:error_info) && e.error_info
+      raise
+    end
+  end
+
+  private_lane :envoyer do
     deliver(
       app_identifier: BUNDLE,
       platform: "ios",
