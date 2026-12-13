@@ -26,7 +26,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Version | 13 déc. 2026 : 1.0 build 3, puis build 4 (main 8536c5f) sur TestFlight ; build 4 choisi pour la vérification |
 | Fiche | Remplie par le workflow « iOS : fiche App Store » : textes `stores/metadata/fr-FR/` et `apple/`, 4 captures refaites depuis l'app (1290 × 2796), Santé et forme / Style de vie, copyright « 2026 Gymon », classification 4+ (`fastlane/age.json`, santé et bien-être : oui), contenus tiers déclarés (photos libres) |
 | Déclaré à la main (13 déc.) | Prix 0 € ; France, Belgique, Suisse, Luxembourg, Canada ; confidentialité « Données non collectées » ; DSA non professionnel |
-| Vérification | 13 déc. 2026, 13 h 57 UTC : 1.0 (build 4) envoyée à la vérification ; publication **manuelle** après acceptation (le propriétaire choisit le jour). Dispositif médical réglementé : Non (déclaré à la main) |
+| Vérification | 13 déc. 2026, 13 h 57 UTC : 1.0 (build 4) envoyée à la vérification ; publication **automatique** dès l'acceptation (choix du propriétaire, 13 déc. ; par défaut pour les versions suivantes). Dispositif médical réglementé : Non (déclaré à la main) |
 | Signature | Archive non signée, signature App Store gérée par Apple à l'export (aucun appareil ni certificat à garder) |
 | Règle Apple | Ne pas citer Android ni Google Play dans l'app iPhone ni dans sa fiche (`NATIVE`/`PLATFORM`) |
 
