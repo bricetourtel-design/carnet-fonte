@@ -1039,7 +1039,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-10 a";
+const APP_VERSION = "2026-12-13 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -5274,7 +5274,7 @@ function cardSVG(kind, wid){
     <text x="100" y="1016" fill="#fff" font-size="32" font-weight="700">${X(title)}</text>
     ${stats.map(([k,v],i) => `<text x="${180 + i*240}" y="1086" text-anchor="middle" fill="#fff" font-size="46" font-weight="800">${X(v)}</text><text x="${180 + i*240}" y="1122" text-anchor="middle" fill="#fff" fill-opacity=".6" font-size="24">${X(k)}</text>`).join("")}
     ${best.map((b,i) => `<text x="100" y="${1184 + i*40}" fill="#fff" font-size="27"><tspan font-weight="700">${b.pr ? "★ " : ""}${X(b.name)}</tspan><tspan fill-opacity=".75"> · ${X(b.txt)}</tspan></text>`).join("")}
-    <text x="540" y="1330" text-anchor="middle" fill="#fff" fill-opacity=".45" font-size="22">${X(NATIVE ? "Gymon · App Store et Google Play" : location.host + location.pathname)}</text>
+    <text x="540" y="1330" text-anchor="middle" fill="#fff" fill-opacity=".45" font-size="22">${X(NATIVE ? "Gymon · " + (PLATFORM === "android" ? "Google Play" : "App Store") : location.host + location.pathname)}</text>
   </svg>`;
 }
 function cardPNG(svg){
@@ -6851,7 +6851,7 @@ function viewSettings(){
       <div class="row wrap"><button class="btn sm" data-act="whats-new">Les nouveautés</button><button class="btn sm" data-act="tuto-app">Revoir le guide de l'app</button><button class="btn sm" data-act="tuto">Revoir le tuto du Gymon</button></div>
       <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button>
         <label class="btn sm" for="gravl-file">Importer depuis Gravl (CSV)</label><input id="gravl-file" class="vh" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain"></div>
-      <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (iCloud ou Google) si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
+      <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (" + (PLATFORM === "android" ? "Google" : "iCloud") + ") si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
       ${!NATIVE && (STORE_URL.ios || STORE_URL.android) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${STORE_URL.ios ? ` · <a href="${esc(STORE_URL.ios)}" target="_blank" rel="noopener">App Store</a>` : ""}${STORE_URL.android ? ` · <a href="${esc(STORE_URL.android)}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
       <label class="row" style="gap:10px;align-items:flex-start" ${IN_STORE_APP ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
