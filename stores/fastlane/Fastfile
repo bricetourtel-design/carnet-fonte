@@ -25,6 +25,21 @@ platform :ios do
     end
   end
 
+  desc "Affiche les attributs bruts de l'app et de ses informations (diagnostic des déclarations)"
+  lane :diagnostic do
+    jeton
+    app = Spaceship::ConnectAPI::App.find(BUNDLE)
+    c = Spaceship::ConnectAPI.client.tunes_request_client
+    ["v1/apps/#{app.id}", "v1/apps/#{app.id}/appInfos"].each do |u|
+      begin
+        r = c.get(u)
+        UI.message("#{u} : " + JSON.generate(r.body["data"]))
+      rescue => e
+        UI.error("#{u} : #{e.message}")
+      end
+    end
+  end
+
   desc "Remplit la fiche de la version (textes, captures, classification, contact) ; SOUMETTRE=true l'envoie à la vérification"
   lane :fiche do
     jeton
