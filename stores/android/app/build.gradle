@@ -147,7 +147,9 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
+            // Pas de compactage (13 déc. 2026) : sans règles de conservation, R8 renommait LauncherActivity
+            // et l'app plantait au lancement (« Component class R.u does not exist »). L'app est minuscule, rien à gagner.
+            minifyEnabled false
         }
     }
     compileOptions {

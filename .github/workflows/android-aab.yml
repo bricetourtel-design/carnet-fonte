@@ -60,6 +60,12 @@ jobs:
           grep -q 'AD_ID' "$M" && echo "AD_ID : PRÉSENTE" || echo "AD_ID : absente"
           ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -iE 'ads|gms|firebase|analytics' || echo "Aucune bibliothèque publicitaire ou d'analyse Google"
 
+      - name: Vérifier que l'écran de lancement garde son nom (sinon l'app plante à l'ouverture)
+        run: |
+          unzip -o -q app/build/outputs/bundle/release/app-release.aab 'base/dex/*' -d "$RUNNER_TEMP/aab"
+          grep -l -a 'Lfr/carnetfonte/app/LauncherActivity;' "$RUNNER_TEMP"/aab/base/dex/*.dex && echo "LauncherActivity : présente" \
+            || { echo "::error::LauncherActivity introuvable dans le fichier : l'app planterait au lancement"; exit 1; }
+
       - name: Signer avec la clé d'envoi
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
