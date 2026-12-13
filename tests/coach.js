@@ -370,6 +370,14 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? "OK   " : "ÉCHEC ") +
   ok(REL.bwNew[0] === 80 && REL.bwNewDips[0] === 80 && REL.crunch[0] === "", "poids du corps : tractions et dips jamais faits → poids de corps ; pas le crunch", [REL.bwNew, REL.bwNewDips, REL.crunch]);
   ok(REL.bwBlank[0] === 80 && REL.bwLest[0] === 90, "poids du corps : case restée vide → poids de corps ; total lesté gardé", [REL.bwBlank, REL.bwLest]);
   ok(REL.bwLight[0] === 80 && REL.bwRec[0] === 80 && REL.bwRec[1] === 8, "poids du corps : semaine légère et récupération baissent les reps, jamais le poids", [REL.bwLight, REL.bwRec]);
+  // Gainage (13 déc. 2026) : charge notée = poids de corps → toujours des secondes, jamais « +2 reps » ; progression proportionnelle
+  const GN = await p.evaluate(() => { const D = 864e5, now = Date.now(), keep = {...S.profile};
+    const go = (sets, feel, id = "gainage") => { S.profile = {...keep, bw:80, lightWeek:null}; S.workouts = [{id:"g", name:"g", start:now - 3*D, end:now - 3*D + 3600e3, exercises:[{exId:id, feel, sets:sets.map(([w,r]) => ({w:String(w), r:String(r), done:true}))}]}]; fatigueMemo = null; relMemo = null; const c = coach(id, undefined, undefined, 4); return [c.w, c.r, c.unit, c.tag]; };
+    const o = {pdc:go([[80,40],[80,40]], 2), lest:go([[10,40],[10,40]], 1), court:go([["",20],["",20]], 1, "gainage-lateral"), haut:go([[80,120],[80,120]], 2)};
+    S.profile = keep; S.workouts = []; return o; });
+  ok(GN.pdc[0] === "" && GN.pdc[1] === 45 && GN.pdc[2] === "s", "gainage : poids de corps noté → progression en secondes (pas « +2 reps »)", GN.pdc);
+  ok(GN.lest[0] === 10 && GN.lest[1] === 50 && GN.court[1] === 25, "gainage : progression proportionnelle à la durée, lest gardé", [GN.lest, GN.court]);
+  ok(GN.haut[1] >= 110 && GN.haut[1] % 5 === 0 && GN.haut[3] === "Variante", "gainage : 120 s tenues → variante plus dure (la fatigue raccourcit par pas de 5 s), pas +2 s", GN.haut);
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close(); srv.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests du coach passent"); process.exit(fails ? 1 : 0);
