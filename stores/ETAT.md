@@ -38,6 +38,8 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 - **Public** : 13 ans et plus ; classification PEGI 3. Aucun échange de contenu entre utilisateurs par un serveur.
 - **Achats** : aucun pour l'instant (abonnement prévu plus tard).
 - **App iPhone, 6 déc. 2026** : modules natifs Filesystem (copie des données dans un fichier de l'app, compris dans la sauvegarde iCloud), Share (sauvegarde et image par la feuille de partage), Local Notifications (fin du repos écran verrouillé, demandée au 1er repos), Keep Awake (écran allumé en séance). Rien ne sort du téléphone. Manifeste de confidentialité : horodatage de fichiers C617.1 ajouté. Transfert depuis Safari : « Tu avais déjà Gymon ? » au premier lancement, avec le fichier de sauvegarde habituel.
+- **Boîte à idées, 13 déc. 2026** : l'ampoule ouvre la messagerie du téléphone (mailto vers gymon.contact@gmail.com) ; rien ne part sans l'utilisateur. Retour facultatif : pas une collecte au sens d'Apple et de Google. Politique de confidentialité mise à jour.
+- **Passage web → app** : bandeau sur la version web prêt mais **éteint** (`STORE_LIVE` dans `index.html`) ; à allumer store par store, sur accord du propriétaire, quand la fiche est publique **et** que l'app contient le transfert complet (iPhone : 1.0.1 ou plus ; la 1.0 en vérification ne reprend pas les réglages). Test : `tests/native.js`.
 - **Adresses publiées** : politique de confidentialité `legal/confidentialite.html`, site `/carnet-fonte/`, contact gymon.contact@gmail.com.
 
 Toute nouvelle requête réseau, donnée envoyée, permission, publicité, achat ou fonction de santé oblige à mettre à jour la politique de confidentialité **et** les déclarations des stores **avant** le push sur `main` : prévenir le propriétaire.
