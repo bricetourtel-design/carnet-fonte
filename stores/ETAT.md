@@ -15,14 +15,16 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
-## App Store — en attente du compte
+## App Store — compte actif, première version en préparation
 
 | Élément | État |
 | --- | --- |
 | Type d'app | Copie embarquée (Capacitor 8.6.2) : `index.html`, `img/`, `legal/` copiés dans l'app |
 | Mises à jour | **Pas automatiques** : une modification n'arrive sur iPhone qu'après le workflow « iOS : envoi sur TestFlight » puis la revue Apple |
-| Compte | Apple Developer payé le 5 déc. 2026, validation Apple en attente |
-| Reste à faire | Identifiant `fr.carnetfonte.app`, fiche App Store Connect, clé API, secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID` |
+| Compte | Apple Developer payé le 5 déc. 2026, actif le 13 déc. 2026 |
+| Reste à faire (13 déc.) | Identifiant `fr.carnetfonte.app`, fiche App Store Connect (SKU `gymon-ios`), clé API Admin, secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`, puis workflow TestFlight et envoi à la vérification |
+| Fiche | Textes dans `stores/metadata/fr-FR/` (description commune) et `stores/metadata/fr-FR/apple/` ; captures iPhone 6,9 pouces (1320 × 2868) hors dépôt ; catégorie Santé et forme ; gratuit ; mêmes pays que Google Play ; non professionnel (DSA) tant que rien n'est payant |
+| Règle Apple | Ne pas citer Android ni Google Play dans l'app iPhone ni dans sa fiche (`NATIVE`/`PLATFORM`) |
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
