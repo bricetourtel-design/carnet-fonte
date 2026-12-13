@@ -41,6 +41,7 @@ platform :ios do
       app_identifier: BUNDLE,
       platform: "ios",
       app_version: ENV["VERSION"] || "1.0",
+      build_number: ENV["BUILD"],
       metadata_path: ENV["FICHE"] + "/metadata",
       screenshots_path: ENV["FICHE"] + "/screenshots",
       languages: ["fr-FR"],

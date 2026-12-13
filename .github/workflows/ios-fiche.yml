@@ -49,7 +49,9 @@ jobs:
         run: |
           A="${{ inputs.action }}"; [ -n "$A" ] || A=$(head -1 fastlane/lancer-fiche.txt | tr -d '[:space:]')
           case "$A" in identifiant|fiche|soumettre) ;; *) echo "::error::Action inconnue : $A"; exit 1;; esac
-          echo "Action : $A"; echo "action=$A" >> "$GITHUB_OUTPUT"
+          B=$(grep -m1 '^build=' fastlane/lancer-fiche.txt | cut -d= -f2 | tr -d '[:space:]' || true)
+          [ -n "$B" ] && echo "BUILD=$B" >> "$GITHUB_ENV"
+          echo "Action : $A ; build : ${B:-la plus récente}"; echo "action=$A" >> "$GITHUB_OUTPUT"
 
       - name: Vérifier les secrets et installer la clé
         env:
