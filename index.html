@@ -1041,7 +1041,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-13 c";
+const APP_VERSION = "2026-12-13 d";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1653,7 +1653,11 @@ const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform =
 const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? window.Capacitor.getPlatform() : "web";
 // App Android du Play Store (Trusted Web Activity) : Chrome ouvre le site avec le référent android-app://fr.carnetfonte.app, retenu pour la session
 const IN_TWA = (() => { try{ if(/^android-app:\/\/fr\.carnetfonte\.app/.test(document.referrer)) sessionStorage.setItem("gymon.twa", "1"); return sessionStorage.getItem("gymon.twa") === "1"; }catch(e){ return false; } })();
-const STORE_URL = {ios:"", android:""};   // liens des fiches App Store et Google Play : à remplir le jour de la publication
+const STORE_URL = {ios:"https://apps.apple.com/fr/app/id6846711517", android:"https://play.google.com/store/apps/details?id=fr.carnetfonte.app"};
+// Fiche publique ouverte à tous : à passer à true le jour de la sortie (App Store : acceptation d'Apple ; Google Play : passage en production).
+// Tant que c'est faux, la version web ne parle pas de l'app de ce store.
+const STORE_LIVE = {ios:false, android:false};
+const storeLink = p => STORE_LIVE[p] ? STORE_URL[p] : "";
 const NAT = {file:"gymon/donnees.json", photos:"gymon/photos.json", stamp:"gymon.savedAt", restored:"gymon.restored", notif:7};
 // Date de la dernière écriture réussie dans le stockage web, lue avant que le démarrage n'écrive quoi que ce soit
 const NAT_LS_T0 = (() => { try{ return +localStorage.getItem(NAT.stamp) || 0; }catch(e){ return 0; } })();
@@ -5950,6 +5954,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-13", t:"💡 La boîte à idées arrive par e-mail", x:"Une idée, un manque, un bug ? L'ampoule en haut de l'écran prépare ton message dans ta messagerie, directement adressé à l'équipe Gymon. Il ne part que si tu l'envoies."},
   {d:"2026-12-13", t:"📱 Minuteur et onglets bien en bas", x:"Sur iPhone, après avoir tapé une charge ou des reps, le minuteur de repos et les onglets restaient parfois au milieu de l'écran, par-dessus ta séance. Ils se cachent pendant la saisie et reviennent à leur place dès que le clavier se ferme."},
   {d:"2026-12-13", t:"⏱️ Gainage : une progression à ta mesure", x:"Le coach propose maintenant des secondes en plus à proportion de ce que tu tiens (environ +8 à +25 % selon ton ressenti, par pas de 5 s), au lieu de quelques secondes quelle que soit ta durée. Et noter ton poids dans la case kg ne transforme plus tes secondes en reps. Au-delà du haut de l'objectif, il te propose une variante plus dure."},
   {d:"2026-12-10", t:"🔗 Des charges qui suivent ta vraie forme", x:"Le coach relie maintenant les exercices proches : si ton développé aux haltères date un peu mais que tu as fait de la barre la semaine dernière, il s'en sert pour te proposer la bonne charge (au plus +10 % d'un coup). Un exercice jamais fait part aussi d'un mouvement proche. Et sur les tractions et les dips, la charge proposée est toujours ton poids de corps, même la première fois."},
@@ -6100,6 +6105,15 @@ function gymonHealthAlert(){
 }
 
 /* ---------- Boîte à idées : brouillon gardé sur le téléphone ---------- */
+function ideaMsg(){
+  const txt = document.getElementById("idea-txt").value.trim(), k = (document.querySelector('#idea-kinds [aria-pressed="true"]')||{}).dataset;
+  if(!txt){ toast("Écrivez quelques mots avant d'envoyer"); document.getElementById("idea-txt").focus(); return null; }
+  const label = {idee:"💡 Idée", manque:"🧩 Il manque", bug:"🐞 Bug", top:"❤️ J'adore"}[k ? k.k : "idee"];
+  const dev = NATIVE ? "app iPhone" : IN_TWA ? "app Android" : /iPhone|iPad/.test(navigator.userAgent) ? "iPhone (web)" : /Android/.test(navigator.userAgent) ? "Android (web)" : "ordinateur";
+  return {subject:`${label} pour Gymon`, body:`${txt}\n\n— Version ${APP_VERSION}, ${dev}`};
+}
+function ideaDone(msg){ try{ localStorage.removeItem("gymon.idea"); }catch(e){} closeSheet(); toast(msg); }
+function openMail(url){ location.href = url; }   // la messagerie du téléphone s'ouvre (dans l'app iPhone, Capacitor la confie au système)
 function ideaSave(){
   const t = document.getElementById("idea-txt"), k = document.querySelector('#idea-kinds [aria-pressed="true"]');
   if(!t) return; try{ localStorage.setItem("gymon.idea", JSON.stringify({kind: k ? k.dataset.k : "idee", txt: t.value})); }catch(e){}
@@ -6875,7 +6889,7 @@ function viewSettings(){
       <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button>
         <label class="btn sm" for="gravl-file">Importer depuis Gravl (CSV)</label><input id="gravl-file" class="vh" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain"></div>
       <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (" + (PLATFORM === "android" ? "Google" : "iCloud") + ") si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
-      ${!NATIVE && (STORE_URL.ios || STORE_URL.android) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${STORE_URL.ios ? ` · <a href="${esc(STORE_URL.ios)}" target="_blank" rel="noopener">App Store</a>` : ""}${STORE_URL.android ? ` · <a href="${esc(STORE_URL.android)}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
+      ${!IN_STORE_APP && (storeLink("ios") || storeLink("android")) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${storeLink("ios") ? ` · <a href="${esc(storeLink("ios"))}" target="_blank" rel="noopener">App Store</a>` : ""}${storeLink("android") ? ` · <a href="${esc(storeLink("android"))}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
       <label class="row" style="gap:10px;align-items:flex-start" ${IN_STORE_APP ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
     </section>
@@ -7146,7 +7160,7 @@ const ACT = {
   "evo-skip": () => { if(celebState && celebState.main) celebState.main(); },
   "celeb-rand": () => { const i = document.getElementById("celeb-name"); if(i) i.value = GYM_NAMES[Math.floor(Math.random()*GYM_NAMES.length)]; },
   "celeb-share": () => { const id = (celebState||{}).w; celebClose(); shareSheet("session", id); },
-  // Boîte à idées : le message est préparé puis envoyé par le partage de l'iPhone (aucun serveur)
+  // Boîte à idées (13 déc. 2026) : le message est préparé dans la messagerie du téléphone, adressé à CONTACT_MAIL ; rien ne part sans l'utilisateur (aucun serveur)
 "wn-avis": () => { const t = (whatsNewSince()[0] || WHATS_NEW[0] || {}).t || "";
     closeSheet();   // vaut lecture
     try{ localStorage.setItem("gymon.idea", JSON.stringify({kind:"idee", txt:`Mon avis sur les nouveautés (${t}) : `})); }catch(e){}
@@ -7155,23 +7169,18 @@ const ACT = {
     let draft = {kind:"idee", txt:""}; try{ draft = {...draft, ...JSON.parse(localStorage.getItem("gymon.idea")||"{}")}; }catch(e){}
     const kinds = [["idee","💡 Une idée"],["manque","🧩 Il manque…"],["bug","🐞 Un bug"],["top","❤️ J'adore"]];
     openSheet(`<h3>Boîte à idées</h3>
-      <p class="muted small" style="margin:-4px 0 0">Une idée, un manque, un bug ? Votre message sera préparé pour l'envoyer à la personne qui vous a partagé Gymon.</p>
+      <p class="muted small" style="margin:-4px 0 0">Une idée, un manque, un bug ? Votre message sera préparé dans votre messagerie, adressé à ${esc(CONTACT_MAIL)} : il ne part que si vous l'envoyez.</p>
       <div class="chips wrapc" id="idea-kinds">${kinds.map(([k,l]) => `<button class="chip" data-act="idea-kind" data-k="${k}" aria-pressed="${draft.kind===k}">${l}</button>`).join("")}</div>
       <textarea id="idea-txt" class="idea-txt" placeholder="Ex. J'aimerais pouvoir donner un nom à mon Gymon…">${esc(draft.txt)}</textarea>
-      <button class="btn primary" data-act="idea-send">Envoyer</button>
-      <button class="btn" data-act="close">Plus tard</button>`); },
+      <button class="btn primary" data-act="idea-send">Envoyer par e-mail</button>
+      <div class="row"><button class="btn ghost" style="flex:1" data-act="close">Plus tard</button><button class="btn" style="flex:1" data-act="idea-copy">Copier</button></div>`); },
   "idea-kind": b => { document.querySelectorAll("#idea-kinds .chip").forEach(c => c.setAttribute("aria-pressed", c===b)); ideaSave(); },
-  "idea-send": () => {
-    const txt = document.getElementById("idea-txt").value.trim(), k = (document.querySelector('#idea-kinds [aria-pressed="true"]')||{}).dataset;
-    if(!txt){ toast("Écrivez quelques mots avant d'envoyer"); document.getElementById("idea-txt").focus(); return; }
-    const label = {idee:"💡 Idée", manque:"🧩 Il manque", bug:"🐞 Bug", top:"❤️ J'adore"}[k ? k.k : "idee"];
-    const msg = `${label} pour Gymon\n\n${txt}\n\n— Version ${APP_VERSION}, ${/iPhone|iPad/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "ordinateur"}`;
-    const done = () => { try{ localStorage.removeItem("gymon.idea"); }catch(e){} closeSheet(); toast("Merci pour votre retour !"); };
-    const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject())
-      .then(() => { done(); toast("Message copié : collez-le dans un SMS ou WhatsApp"); }, () => { toast("Copie impossible : sélectionnez le texte et copiez-le"); });
-    if(navigator.share) navigator.share({title:"Gymon", text:msg}).then(done, err => { if(err && err.name==="AbortError") return; copy(); });
-    else copy();
-  },
+  "idea-send": () => { const m = ideaMsg(); if(!m) return;
+    openMail(`mailto:${CONTACT_MAIL}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`);
+    ideaDone("Votre messagerie s'ouvre : il ne reste qu'à envoyer"); },
+  "idea-copy": () => { const m = ideaMsg(); if(!m) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(`${m.subject}\n\n${m.body}`) : Promise.reject())
+      .then(() => ideaDone(`Message copié : envoyez-le à ${CONTACT_MAIL}`), () => toast("Copie impossible : sélectionnez le texte et copiez-le")); },
   "cr-see": () => { closeSheet(); tab = "creature"; render(); window.scrollTo(0,0); },
   "start-today": () => { const ch = chooseToday(); if(!ch){ tab = "seance"; render(); return; } const its = adaptToday(ch.eff).items;
     if(ch.switched && ch.r0 && ch.pick.kind==="plan"){ const wk = weekStart(Date.now());
@@ -7929,10 +7938,28 @@ Object.assign(ACT, {
 });
 let expFile = null;
 const exportText = () => JSON.stringify({app:"carnet-fonte", exported:new Date().toISOString(), profile:{...S.profile, active:null}, workouts:S.workouts, ...(Object.keys(photos()).length ? {photos:photos()} : {})});
+/* Passage web → app (13 déc. 2026, demande du propriétaire : « aucune perte ») : sur un téléphone sans séance, les réglages de la sauvegarde
+   sont repris aussi (programme, matériel, barres, repos, maximums, fourchettes, supersets, jours exclus, perte de poids, semaine allégée, code d'ami).
+   Copie bornée : seulement ces clés, des nombres, booléens et textes courts, sans balise. */
+function safeClone(v, depth){
+  if(depth > 6) return undefined;
+  if(typeof v === "number") return isFinite(v) ? v : undefined;
+  if(typeof v === "boolean" || v === null) return v;
+  if(typeof v === "string") return v.slice(0, 200).replace(/[<>]/g, "");
+  if(Array.isArray(v)) return v.slice(0, 500).map(x => safeClone(x, depth + 1)).filter(x => x !== undefined);
+  if(typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w-]{1,40}$/.test(k)).slice(0, 500).map(([k, x]) => [k, safeClone(x, depth + 1)]).filter(([, x]) => x !== undefined));
+  return undefined;
+}
+const IMPORT_SETTINGS = ["plan", "equip", "bench", "bar", "barEz", "maxes", "ranges", "rest", "ssPref", "expHyp", "excl", "loss", "novelty", "lightWeek", "uid", "wnKeys", "version", "natNotif"];
+function importSettings(p){
+  IMPORT_SETTINGS.forEach(k => { if(p[k] === undefined) return; const v = safeClone(p[k], 0); if(v !== undefined) S.profile[k] = v; });
+  if(typeof S.profile.uid !== "string" || !/^[a-z0-9]{4,16}$/i.test(S.profile.uid)) delete S.profile.uid;
+}
 async function importText(txt){
     let d; try{ d = JSON.parse(txt); }catch(e){ toast("Fichier ou texte illisible : il faut la sauvegarde complète"); return; }
     if(!d || !Array.isArray(d.workouts)){ toast("Ce n'est pas une sauvegarde de Gymon"); return; }
-    const c = cleanImport(d), known = new Set(S.workouts.map(w=>w.id)), fresh = c.workouts.filter(w => !known.has(w.id));
+    const c = cleanImport(d), known = new Set(S.workouts.map(w=>w.id)), fresh = c.workouts.filter(w => !known.has(w.id)), newPhone = !S.workouts.length;
+    if(newPhone) importSettings(d.profile || {});   // téléphone neuf (passage à l'app des stores) : les réglages suivent aussi
     c.custom.forEach(e => { if(!S.profile.custom.some(x=>x.id===e.id)) S.profile.custom.push(e); });
     c.routines.forEach(r => { if(!S.profile.routines.some(x=>x.id===r.id)) S.profile.routines.push(r); });
     S.workouts.push(...fresh);
@@ -8019,6 +8046,12 @@ function cleanCreature(x){
   if(Array.isArray(x.anniv)) c.anniv = x.anniv.filter(d => MEM.anniv.some(a => a[0] === d));
   if(x.hungry) c.hungry = 1;
   if(isTime(x.jSeen)) c.jSeen = Math.min(now + 86400000, x.jSeen);
+  // Masse et taille déjà converties (13 déc. 2026) : sans ces repères, l'import recalculait poids, taille et courbes du Gymon
+  if(x.wv === 2 || x.wv === 3) c.wv = x.wv;
+  if(typeof x.tall === "number" && isFinite(x.tall)) c.tall = Math.max(0, x.tall);
+  // Suivis du jour et de la semaine (festin du dimanche, pois chiches, aura du jour…) : repris tels quels, sans texte ni balise
+  ["wk", "ateTs", "auraDay", "auraNight", "auraSeenT", "auraVisitDay", "festDue", "peasDay", "peasNew", "peasUsed", "spoiled", "stretchDay"].forEach(k => {
+    if(x[k] === undefined || x[k] === null) return; const v = safeClone(x[k], 3); if(v !== undefined) c[k] = v; });
   if(Array.isArray(x.hist)){ c.hist = x.hist.filter(p => Array.isArray(p) && p.length >= 4 && [p[0], p[1], p[2]].every(v => typeof v === "number" && isFinite(v)))
     .slice(-730).map(p => [Math.round(p[0]), Math.max(0, p[1]), Math.max(0, p[2]), typeof p[3] === "number" && isFinite(p[3]) ? Math.min(100, Math.max(0, p[3])) : null, p[4] ? 1 : 0]); c.histB = 1; }
   return c;
@@ -8147,7 +8180,23 @@ function cleanImport(d){
 // App des stores : l'app iPhone embarquée (capacitor://) et l'app Android du Play Store (TWA, qui affiche ce site) comptent comme installées
 const IN_STORE_APP = NATIVE || IN_TWA || location.protocol === "capacitor:";
 const isInstalled = () => IN_STORE_APP || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+/* Version web → app des stores (13 déc. 2026, demande du propriétaire) : dès que la fiche du store du téléphone est publique,
+   la version web invite à passer à l'app (elle ne reçoit plus de nouveautés) et rappelle le transfert : sauvegarde, puis « Tu avais déjà un Gymon ? ».
+   Masquable 3 jours ; revient ensuite. Jamais dans les apps elles-mêmes. */
+function storeHint(){
+  if(IN_STORE_APP) return "";
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent), p = ios ? "ios" : android ? "android" : "";
+  const url = p && storeLink(p); if(!url || Date.now() - (S.profile.storeHintTs || 0) < 3*864e5) return "";
+  const store = p === "ios" ? "l'App Store" : "Google Play";
+  return `<div class="alert row store-hint" style="align-items:flex-start;gap:8px;margin-bottom:12px"><span style="flex:1">📲 <b>Gymon est sur ${store} !</b> Cette version web ne reçoit plus de nouveautés : passe à l'app, ton Gymon vient avec toi.
+    <ol class="small nat-steps" style="margin-top:8px"><li><button class="btn sm" data-act="export">Sauvegarder mes données</button> (garde le fichier)</li>
+    <li><a href="${esc(url)}" target="_blank" rel="noopener"><b>Installer Gymon depuis ${store}</b></a></li>
+    <li>Au premier lancement de l'app : « Tu avais déjà un Gymon ? », puis choisis le fichier.</li></ol></span>
+    <button class="tbtn" data-act="store-off" aria-label="Masquer">✕</button></div>`;
+}
+ACT["store-off"] = () => { S.profile.storeHintTs = Date.now(); touchProfile(); render(); };
 function installHint(){
+  const sh = storeHint(); if(sh) return sh;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
   if(isInstalled() || S.profile.installHintOff || !(ios || android)) return "";
   return `<div class="alert warn row" style="align-items:flex-start;gap:8px;margin-bottom:12px"><span style="flex:1">ⓘ Pour ne pas perdre vos séances, ajoutez l'app à l'écran d'accueil : ${ios

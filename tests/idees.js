@@ -9,8 +9,8 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   const ctx = await b.newContext({...devices["iPhone 13"]}), p = await ctx.newPage();
   await p.addInitScript(() => addEventListener("DOMContentLoaded", () => { noxMaybeIntro = () => {}; noxCalm = () => false; }));   // le Pr Noxwell ne surgit pas pendant ces tests
   p.on("pageerror", e => errs.push(e.message));
-  // Partage simulé : on garde le texte envoyé
-  await p.addInitScript(() => { window.__shared = null; navigator.share = d => { window.__shared = d.text; return Promise.resolve(); }; });
+  // Messagerie simulée : on garde l'adresse mailto ouverte
+  await p.addInitScript(() => { window.__shared = null; addEventListener("DOMContentLoaded", () => { openMail = u => { window.__shared = u; }; }); });
   await p.goto(URL); await p.waitForTimeout(300);
   await p.click('.sheet [data-act="close"]').catch(()=>{});   // écran de bienvenue
   await p.waitForSelector('#tuto .tu-skip', {timeout:2000}).then(() => p.click('#tuto .tu-skip')).catch(()=>{});   // tuto
@@ -30,13 +30,14 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(await p.evaluate(() => window.__shared) === null, "message vide non envoyé");
   // Envoi
   await p.fill("#idea-txt", "Pouvoir donner un nom à mon Gymon"); await p.click('[data-act="idea-send"]'); await p.waitForTimeout(200);
-  const sent = await p.evaluate(() => window.__shared);
-  ok(/^🧩 Il manque pour Gymon/.test(sent) && sent.includes("Pouvoir donner un nom") && /Version /.test(sent), "message préparé et envoyé par le partage", sent);
+  const sent = await p.evaluate(() => window.__shared), mail = sent && new (require("url").URL)(sent);
+  ok(mail && mail.protocol === "mailto:" && mail.pathname === "gymon.contact@gmail.com" && mail.searchParams.get("subject") === "🧩 Il manque pour Gymon"
+    && mail.searchParams.get("body").includes("Pouvoir donner un nom") && /Version /.test(mail.searchParams.get("body")), "message préparé dans la messagerie, adressé à gymon.contact@gmail.com", sent && sent.slice(0, 120));
   ok(await p.locator("#sheet").isHidden(), "la fenêtre se ferme après l'envoi");
   ok(await p.evaluate(() => localStorage.getItem("gymon.idea")) === null, "brouillon effacé après l'envoi");
   await ctx.close();
 
-  // Sans partage disponible : copie dans le presse-papiers
+  // « Copier le message » : copie dans le presse-papiers
   const ctx2 = await b.newContext({permissions:["clipboard-read","clipboard-write"]}), p2 = await ctx2.newPage();
   await p2.addInitScript(() => addEventListener("DOMContentLoaded", () => { noxMaybeIntro = () => {}; noxCalm = () => false; }));   // le Pr Noxwell ne surgit pas pendant ces tests
   p2.on("pageerror", e => errs.push(e.message));
@@ -44,9 +45,9 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   await p2.goto(URL); await p2.waitForTimeout(300); await p2.click('.sheet [data-act="close"]').catch(()=>{});
   await p2.waitForSelector('#tuto .tu-skip', {timeout:2000}).then(() => p2.click('#tuto .tu-skip')).catch(()=>{});
   await p2.evaluate(() => { S.profile.tutoAppDone = true; });
-  await p2.click('.top [data-act="idea"]'); await p2.fill("#idea-txt", "Un mode sombre plus contrasté"); await p2.click('[data-act="idea-send"]'); await p2.waitForTimeout(300);
+  await p2.click('.top [data-act="idea"]'); await p2.fill("#idea-txt", "Un mode sombre plus contrasté"); await p2.click('[data-act="idea-copy"]'); await p2.waitForTimeout(300);
   const clip = await p2.evaluate(() => navigator.clipboard.readText());
-  ok(/^💡 Idée pour Gymon/.test(clip) && clip.includes("mode sombre"), "sans partage : message copié", clip.split("\n")[0]);
+  ok(/^💡 Idée pour Gymon/.test(clip) && clip.includes("mode sombre"), "copier : message copié avec son objet", clip.split("\n")[0]);
   await ctx2.close();
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);

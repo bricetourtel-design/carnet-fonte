@@ -107,6 +107,48 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
   ok(twa.twa && twa.store && !twa.native && twa.inst && twa.beacon === 0 && twa.transfer, "app Android (TWA) : reconnue, aucune statistique, pas d'invitation à installer, transfert proposé", twa);
   ok(web.store === false, "web : statistiques conservées pour les testeurs", web);
 
+  // 6. Transfert complet web → app (13 déc. 2026, « aucune perte ») : Gymon (stade, fidélité, nom, couleur, aura, muscles, journal, courbes),
+  //    séances, réglages et programme arrivent à l'identique sur un téléphone neuf
+  const fresh = async () => { const c = await b.newContext(); const q = await c.newPage(); q.on("pageerror", e => errs.push(e.message));
+    await q.addInitScript(() => addEventListener("DOMContentLoaded", () => { gyHourFix = 12; noxMaybeIntro = () => {}; noxCalm = () => false; })); await q.goto(URL); await q.waitForTimeout(300); return q; };
+  const wsrc = await fresh();
+  const src = await wsrc.evaluate(() => {
+    const D = 864e5, n = Date.now(), set = (w, r) => ({w:String(w), r:String(r), done:true});
+    Object.assign(S.profile, {tutoDone:true, tutoAppDone:true, onboarded:true, bw:78, height:178, sex:"h", firstName:"Alex", equip:"maison", bench:false, bar:15, barEz:8,
+      maxes:{"dc-barre":100}, rest:120, ssPref:"oui", ranges:{"dc-barre":[6, 8]}, excl:{1:["Jambes"]}, uid:"abc12345",
+      plan:{tpl:"ppl", created:n, days:[{dow:1, muscles:["Pectoraux"], off:{}, min:60}]}, loss:{ideal:70, target:72, pal:1.5, weeks:12, kcalW:3000, start:n, bw0:80}});
+    S.profile.creature = null; S.workouts = [];
+    const c = creatureState(); c.born = n - 50*D;
+    for(let k = 0; k < 30; k++){ const st = n - (48 - k*1.5)*D; const w = {id:"w"+k, name:"S"+k, start:st, end:st+3600e3, exercises:[{exId:"dc-barre", feel:3, sets:[set(60+k, 8), set(60+k, 8)]}, {exId:"squat", feel:3, sets:[set(80+k, 6)]}]}; S.workouts.push(w); creatureFeed(w); }
+    c.name = "Rocky"; c.look = {col:2, shorts:1}; setExOpt("dc-barre", "note", "Banc cran 3");
+    creatureFixLevels(); tab = "creature"; render(); saveLocal();
+    return {txt:exportText(), S:JSON.parse(JSON.stringify(S))};
+  });
+  const app = await fresh();
+  const dst = await app.evaluate(async t => { closeSheet(); await importText(t); return JSON.parse(JSON.stringify(S)); }, src.txt);
+  const g0 = src.S.profile.creature, g1 = dst.profile.creature, canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v, same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+  const gyKeys = ["stage", "fidelity", "name", "look", "levels", "peak", "weight", "tall", "fed", "journal", "hist", "ref", "at", "born", "food", "aura", "auraSecrets"].filter(k => !same(g0[k], g1[k]));
+  ok(!gyKeys.length, "transfert web → app : Gymon identique (stade, fidélité, nom, couleur, muscles, poids, taille, journal, courbes, aura)", gyKeys.map(k => [k, JSON.stringify(g0[k]).slice(0, 150), JSON.stringify(g1[k]).slice(0, 150)]));
+  const sets = S => S.workouts.slice().sort((a, b) => a.start - b.start).map(w => [w.id, w.start, w.exercises.map(e => [e.exId, e.feel, e.sets.map(s => [s.w, s.r, s.done])])]);
+  ok(same(sets(src.S), sets(dst)), "transfert web → app : séances, charges et répétitions identiques", dst.workouts.length);
+  const stKeys = ["equip", "bench", "bar", "barEz", "maxes", "rest", "ssPref", "ranges", "excl", "uid", "plan", "loss", "bw", "height", "sex", "firstName", "exOpts"].filter(k => !same(src.S.profile[k], dst.profile[k]));
+  ok(!stKeys.length, "transfert web → app : réglages, programme et notes repris", stKeys);
+  const safe = await app.evaluate(() => safeClone({a:"<img src=x onerror=alert(1)>", b:[1, NaN, true], "c d":1}, 0));
+  ok(safe.a.indexOf("<") < 0 && same(safe.b, [1, true]) && !("c d" in safe), "transfert : réglages copiés sans balise ni valeur invalide", safe);
+
+  // 7. Version web → app des stores : bandeau seulement quand la fiche du store du téléphone est publique, jamais dans les apps
+  const wi = await fresh();
+  const mig = await wi.evaluate(() => { closeSheet(); Object.assign(S.profile, {tutoDone:true, tutoAppDone:true, onboarded:true}); const r = {};
+    tab = "creature"; render(); r.off = !!document.querySelector(".store-hint");
+    STORE_LIVE.android = true; render(); r.android = !!document.querySelector(".store-hint");   // ordinateur : rien
+    Object.defineProperty(navigator, "userAgent", {get:() => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"}); render(); r.iosOff = !!document.querySelector(".store-hint");
+    STORE_LIVE.ios = true; render(); const h = document.querySelector(".store-hint");
+    r.ios = !!h && h.textContent.includes("App Store") && !!h.querySelector('[data-act="export"]') && !!h.querySelector('a[href*="apps.apple.com"]');
+    ACT["store-off"](); r.hidden = !document.querySelector(".store-hint"); return r; });
+  ok(!mig.off && !mig.android && !mig.iosOff && mig.ios && mig.hidden, "web : bandeau « passe à l'app » seulement quand la fiche est publique, avec sauvegarde et lien ; masquable", mig);
+  const inApp = await p.evaluate(() => { STORE_LIVE.ios = true; tab = "creature"; render(); return !!document.querySelector(".store-hint"); });
+  ok(!inApp, "app iPhone : jamais de bandeau de migration", inApp);
+
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de l'app des stores passent");
