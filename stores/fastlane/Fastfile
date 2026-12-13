@@ -1,0 +1,54 @@
+# App Store Connect sans clic : identifiant de l'app, fiche (textes, captures, âge, contact) et envoi à la vérification.
+# Lancé par .github/workflows/ios-fiche.yml avec la clé API (secrets ASC_*). Rien d'ici ne touche à l'app elle-même.
+default_platform(:ios)
+BUNDLE = "fr.carnetfonte.app"
+
+def jeton
+  Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], filepath: ENV["ASC_KEY_PATH"])
+end
+
+platform :ios do
+  desc "Enregistre l'identifiant fr.carnetfonte.app et dit si la fiche App Store Connect existe"
+  lane :identifiant do
+    jeton
+    if Spaceship::ConnectAPI::BundleId.find(BUNDLE)
+      UI.message("Identifiant #{BUNDLE} : déjà enregistré")
+    else
+      Spaceship::ConnectAPI::BundleId.create(name: "Gymon", platform: "IOS", identifier: BUNDLE)
+      UI.success("Identifiant #{BUNDLE} : enregistré")
+    end
+    app = Spaceship::ConnectAPI::App.find(BUNDLE)
+    if app
+      UI.success("Fiche App Store Connect : trouvée (#{app.name}, id #{app.id})")
+    else
+      UI.important("Fiche App Store Connect : ABSENTE. App Store Connect › Apps › + › Nouvelle app (identifiant #{BUNDLE}, SKU gymon-ios).")
+    end
+  end
+
+  desc "Remplit la fiche de la version (textes, captures, classification, contact) ; SOUMETTRE=true l'envoie à la vérification"
+  lane :fiche do
+    jeton
+    deliver(
+      app_identifier: BUNDLE,
+      platform: "ios",
+      app_version: ENV["VERSION"] || "1.0",
+      metadata_path: ENV["FICHE"] + "/metadata",
+      screenshots_path: ENV["FICHE"] + "/screenshots",
+      languages: ["fr-FR"],
+      skip_binary_upload: true,
+      overwrite_screenshots: true,
+      force: true,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false,
+      app_rating_config_path: File.expand_path("age.json", __dir__),
+      submit_for_review: ENV["SOUMETTRE"] == "true",
+      automatic_release: false,
+      submission_information: {
+        export_compliance_uses_encryption: false,
+        add_id_info_uses_idfa: false,
+        content_rights_has_rights: true,
+        content_rights_contains_third_party_content: true
+      }
+    )
+  end
+end

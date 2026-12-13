@@ -1,0 +1,115 @@
+# App Store Connect sans clic (fastlane, clé API) : identifiant de l'app, fiche de la version, envoi à la vérification.
+# Lancement : Actions › « iOS : fiche App Store » › Run workflow (choisir l'action), ou en modifiant stores/fastlane/lancer-fiche.txt
+# sur la branche de travail (une ligne : identifiant, fiche ou soumettre).
+# Secrets : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 ; facultatifs, pour le contact de la vérification Apple (jamais dans le dépôt) :
+# REVIEW_FIRST_NAME, REVIEW_LAST_NAME, REVIEW_PHONE (au format +33 6…).
+name: "iOS : fiche App Store"
+
+on:
+  push:
+    branches: [claude/peaceful-clarke-rclcv8]
+    paths: [stores/fastlane/lancer-fiche.txt]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "identifiant, fiche ou soumettre"
+        required: true
+        default: fiche
+        type: choice
+        options: [identifiant, fiche, soumettre]
+      version:
+        description: "Version de l'App Store (ex. 1.0)"
+        required: true
+        default: "1.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-fiche
+  cancel-in-progress: false
+
+jobs:
+  fiche:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: stores
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      VERSION: ${{ inputs.version || '1.0' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Action demandée
+        id: a
+        run: |
+          A="${{ inputs.action }}"; [ -n "$A" ] || A=$(head -1 fastlane/lancer-fiche.txt | tr -d '[:space:]')
+          case "$A" in identifiant|fiche|soumettre) ;; *) echo "::error::Action inconnue : $A"; exit 1;; esac
+          echo "Action : $A"; echo "action=$A" >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier les secrets et installer la clé
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for s in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do eval v=\$$s; [ -n "$v" ] || { echo "::error::Secret manquant : $s"; exit 1; }; done
+          mkdir -p "$RUNNER_TEMP/keys"; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Installer fastlane
+        run: gem install fastlane -N && fastlane --version | tail -1
+
+      - uses: actions/setup-node@v4
+        if: steps.a.outputs.action != 'identifiant'
+        with:
+          node-version: 22
+
+      - name: Préparer la fiche (textes du dépôt, captures refaites depuis l'app)
+        if: steps.a.outputs.action != 'identifiant'
+        env:
+          REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+          REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+          REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+        run: |
+          F="$RUNNER_TEMP/fiche"; M="$F/metadata"; L="$M/fr-FR"; R="$M/review_information"
+          mkdir -p "$L" "$R" "$F/screenshots/fr-FR"
+          cp metadata/fr-FR/full_description.txt "$L/description.txt"
+          for f in subtitle keywords promotional_text support_url privacy_url; do cp "metadata/fr-FR/apple/$f.txt" "$L/"; done
+          echo "https://bricetourtel-design.github.io/carnet-fonte/" > "$L/marketing_url.txt"
+          echo "2026 Gymon" > "$M/copyright.txt"
+          echo "HEALTH_AND_FITNESS" > "$M/primary_category.txt"
+          echo "LIFESTYLE" > "$M/secondary_category.txt"
+          echo "gymon.contact@gmail.com" > "$R/email_address.txt"
+          cp metadata/fr-FR/apple/review_notes.txt "$R/notes.txt"
+          [ -n "$REVIEW_FIRST_NAME" ] && printf '%s' "$REVIEW_FIRST_NAME" > "$R/first_name.txt"
+          [ -n "$REVIEW_LAST_NAME" ] && printf '%s' "$REVIEW_LAST_NAME" > "$R/last_name.txt"
+          [ -n "$REVIEW_PHONE" ] && printf '%s' "$REVIEW_PHONE" > "$R/phone_number.txt"
+          (cd tools && npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 && npx playwright install chromium)
+          node tools/captures.js ../index.html "$F/screenshots/fr-FR"
+          echo "FICHE=$F" >> "$GITHUB_ENV"
+          find "$F" -type f | sed "s#$F/##" | sort
+
+      - name: Identifiant de l'app
+        if: steps.a.outputs.action == 'identifiant'
+        run: fastlane ios identifiant
+
+      - name: Remplir la fiche
+        if: steps.a.outputs.action == 'fiche'
+        run: fastlane ios fiche
+
+      - name: Remplir la fiche et l'envoyer à la vérification
+        if: steps.a.outputs.action == 'soumettre'
+        env:
+          SOUMETTRE: "true"
+        run: fastlane ios fiche
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

@@ -17,3 +17,10 @@ L'app reste `../index.html`. Ce dossier l'emballe pour l'App Store, sans la modi
   avec l'empreinte SHA-256 de la clé de signature de Google Play (Play Console › Intégrité de l'app).
 - Fichier .aab signé : workflow « Android : fichier pour le Play Store ». Secrets : `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`
   (clé d'envoi ; la clé de l'app est gardée par Google).
+
+## App Store Connect sans clic
+- Workflow « iOS : fiche App Store » (`stores/fastlane/`, clé API) : `identifiant` enregistre `fr.carnetfonte.app` et vérifie la fiche ;
+  `fiche` envoie textes (`metadata/`), captures refaites depuis l'app (`tools/captures.js`, profil fictif), classification (`fastlane/age.json`)
+  et contact de vérification (secrets `REVIEW_*`, facultatifs) ; `soumettre` fait la même chose puis envoie à la vérification.
+- Sur la branche de travail, modifier `fastlane/lancer-fiche.txt` (action) ou `fastlane/lancer-testflight.txt` (version) lance le workflow correspondant.
+- Restent à la main dans App Store Connect : création de la fiche, prix et disponibilité, confidentialité de l'app (« Données non collectées »).

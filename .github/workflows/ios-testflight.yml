@@ -5,6 +5,10 @@
 name: "iOS : envoi sur TestFlight"
 
 on:
+  # Aussi en modifiant stores/fastlane/lancer-testflight.txt (une ligne : la version) sur la branche de travail
+  push:
+    branches: [claude/peaceful-clarke-rclcv8]
+    paths: [stores/fastlane/lancer-testflight.txt]
   workflow_dispatch:
     inputs:
       version:
@@ -33,6 +37,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Version
+        run: |
+          V="${{ inputs.version }}"; [ -n "$V" ] || V=$(head -1 fastlane/lancer-testflight.txt | tr -d '[:space:]')
+          echo "Version : $V"; echo "VERSION=$V" >> "$GITHUB_ENV"
 
       - name: Vérifier les secrets
         env:
@@ -76,7 +85,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            MARKETING_VERSION="${{ inputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive | tail -40
 
       - name: Envoyer sur App Store Connect (TestFlight)
