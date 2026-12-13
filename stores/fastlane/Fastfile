@@ -40,6 +40,18 @@ platform :ios do
     end
   end
 
+  desc "Publication automatique dès l'acceptation d'Apple, même pour une version déjà envoyée à la vérification"
+  lane :publication_auto do
+    jeton
+    app = Spaceship::ConnectAPI::App.find(BUNDLE)
+    v = app.get_app_store_versions(filter: {versionString: ENV["VERSION"] || "1.0", platform: "IOS"}).first
+    UI.user_error!("Version introuvable") unless v
+    UI.message("Version #{v.version_string} : état #{v.app_store_state}, publication #{v.release_type}")
+    v.update(attributes: {releaseType: "AFTER_APPROVAL"})
+    v = app.get_app_store_versions(filter: {versionString: ENV["VERSION"] || "1.0", platform: "IOS"}).first
+    UI.success("Publication : #{v.release_type}")
+  end
+
   desc "Remplit la fiche de la version (textes, captures, classification, contact) ; SOUMETTRE=true l'envoie à la vérification"
   lane :fiche do
     jeton
@@ -67,7 +79,7 @@ platform :ios do
       precheck_include_in_app_purchases: false,
       app_rating_config_path: File.expand_path("age.json", __dir__),
       submit_for_review: ENV["SOUMETTRE"] == "true",
-      automatic_release: false,
+      automatic_release: true,   # publiée dès l'acceptation d'Apple (choix du propriétaire, 13 déc. 2026)
       submission_information: {
         export_compliance_uses_encryption: false,
         add_id_info_uses_idfa: false,

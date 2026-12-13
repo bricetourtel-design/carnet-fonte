@@ -48,7 +48,7 @@ jobs:
         id: a
         run: |
           A="${{ inputs.action }}"; [ -n "$A" ] || A=$(head -1 fastlane/lancer-fiche.txt | tr -d '[:space:]')
-          case "$A" in identifiant|fiche|soumettre|diagnostic) ;; *) echo "::error::Action inconnue : $A"; exit 1;; esac
+          case "$A" in identifiant|fiche|soumettre|diagnostic|publication_auto) ;; *) echo "::error::Action inconnue : $A"; exit 1;; esac
           B=$(grep -m1 '^build=' fastlane/lancer-fiche.txt | cut -d= -f2 | tr -d '[:space:]' || true)
           [ -n "$B" ] && echo "BUILD=$B" >> "$GITHUB_ENV"
           echo "Action : $A ; build : ${B:-la plus récente}"; echo "action=$A" >> "$GITHUB_OUTPUT"
@@ -105,6 +105,10 @@ jobs:
       - name: Diagnostic
         if: steps.a.outputs.action == 'diagnostic'
         run: fastlane ios diagnostic
+
+      - name: Publication automatique après acceptation
+        if: steps.a.outputs.action == 'publication_auto'
+        run: fastlane ios publication_auto
 
       - name: Remplir la fiche
         if: steps.a.outputs.action == 'fiche'
