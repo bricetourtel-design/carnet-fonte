@@ -1039,7 +1039,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-10 a";
+const APP_VERSION = "2026-12-13 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -2076,6 +2076,7 @@ function coach(exId, beforeTs, planned, pre){
     else if(rp < 0.9 && lw && num(c.w) > lw) c = {...c, w:lw, tag:"Même charge", recLow:true,
       why:`${primOf(e0)} pas encore tout à fait récupéré${/s$/.test(primOf(e0)) ? "s" : ""} (${Math.round(rp * 100)} %) : même charge que la dernière fois, on monte à la prochaine.`}; }
   if(f >= 0.999 || !c.r || c.deload || c.unit === "min") return c;
+  if(c.unit === "s") return {...c, r:Math.max(5, Math.round(c.r * f / 5) * 5), fatigue:Math.round((1 - f) * 100)};   // gainage : la fatigue raccourcit la tenue, jamais de calcul de charge
   const e = exById(exId), W = num(c.w), pct = Math.round((1 - f) * 100), {k} = fatigueK();
   let w = W, r;
   // Poids du corps : la fatigue baisse les reps, jamais le poids
@@ -2137,12 +2138,16 @@ function coachFresh(exId, beforeTs, planned){
       if(w.exercises.some(x => workSets(x).length && workPct(exById(x.exId), m) >= 0.5)) lastM = w.start; });
     return lastM ? Math.min(exGap, Math.round((t - lastM) / 86400000)) : exGap; })();
   // Poids du corps (charge = poids de corps éventuel) : progression en répétitions
-  if(!W && TIMED.has(e.id)){
-    let r = Math.min(Math.max(hi, minR), Math.max(5, minR + ({1:15,2:10,3:5,4:0,5:-5})[feel])); if(gapDays > 21) r = Math.max(5, minR - 5);
-    if(minR >= hi && feel <= 3 && gapDays <= 21) return {lo, hi, rest, w:"", r:minR, sets, unit:"s", tag:"Variante",
+  // Gainage tenu en secondes (13 déc. 2026, retour d'un testeur) : progression en secondes même si une charge est notée (lest gardé, jamais
+  // traitée comme des reps), proportionnelle à la durée tenue : +25 % / +15 % / +8 % / 0 / −10 % selon le ressenti, arrondi à 5 s (5 s au moins)
+  if(TIMED.has(e.id)){
+    const pct = ({1:0.25,2:0.15,3:0.08,4:0,5:-0.1})[feel], d = pct ? Math.sign(pct) * Math.max(5, Math.round(minR * Math.abs(pct) / 5) * 5) : 0;
+    let r = Math.min(Math.max(hi, minR), Math.max(5, minR + d)); if(gapDays > 21) r = Math.max(5, minR - Math.max(5, Math.round(minR * 0.1 / 5) * 5));
+    const lw = W && !(bodyweight() && W >= bodyweight() * 0.5) ? W : "";   // charge notée : gardée seulement si c'est un lest (un disque sur le dos), pas le poids de corps
+    if(minR >= hi && feel <= 3 && gapDays <= 21) return {lo, hi, rest, w:lw, r:minR, sets, unit:"s", tag:"Variante",
       why:`Tu tiens ${minR} s, le haut de l'objectif (${hi} s) : plutôt que d'allonger encore, passe à une variante plus dure (pieds surélevés, bras tendus, appui sur un pied).`};
-    return {lo, hi, rest, w:"", r, sets, unit:"s", tag: gapDays > 21 ? "Reprise" : r > minR ? `+${r-minR} s` : r < minR ? `${r-minR} s` : "Consolider",
-      why: gapDays > 21 ? `Tu n'as pas fait cet exercice depuis ${Math.round(gapDays/7)} semaines : on reprend avec 5 secondes de moins.`
+    return {lo, hi, rest, w:lw, r, sets, unit:"s", tag: gapDays > 21 ? "Reprise" : r > minR ? `+${r-minR} s` : r < minR ? `${r-minR} s` : "Consolider",
+      why: gapDays > 21 ? `Tu n'as pas fait cet exercice depuis ${Math.round(gapDays/7)} semaines : on reprend avec ${minR - r} secondes de moins.`
         : r > minR ? `Exercice tenu en secondes : on vise ${r} s, ${r-minR} de plus que la dernière fois (${minR} s).` : r < minR ? `La dernière fois, c'était trop dur : on tient ${r} s.` : `C'était dur : on garde ${r} s pour les rendre plus faciles avant d'en ajouter.`};
   }
   if(!W || e.equip==="Poids du corps"){
@@ -3484,7 +3489,7 @@ function noxNext(i){
   try{ c = coach(ex.exId, a.start + 3600000); } catch(err){ c = null; } finally { const k = S.workouts.indexOf(tmp); if(k >= 0) S.workouts.splice(k, 1); }
   if(!c) return "";
   if(isCardio(e)) return c.r ? `La prochaine fois : <b>${c.r} min</b>.` : "";
-  if(c.w) return `La prochaine fois : <b>${fmtN(c.w)} kg</b> × ${c.r || c.lo}.`;
+  if(c.w) return `La prochaine fois : <b>${fmtN(c.w)} kg</b> × ${c.r || c.lo}${c.unit === "s" ? " s" : ""}.`;
   if(c.r) return `La prochaine fois : <b>${c.r} ${unitOf(e)}</b>.`;
   return "";
 }
@@ -5929,6 +5934,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-13", t:"⏱️ Gainage : une progression à ta mesure", x:"Le coach propose maintenant des secondes en plus à proportion de ce que tu tiens (environ +8 à +25 % selon ton ressenti, par pas de 5 s), au lieu de quelques secondes quelle que soit ta durée. Et noter ton poids dans la case kg ne transforme plus tes secondes en reps. Au-delà du haut de l'objectif, il te propose une variante plus dure."},
   {d:"2026-12-10", t:"🔗 Des charges qui suivent ta vraie forme", x:"Le coach relie maintenant les exercices proches : si ton développé aux haltères date un peu mais que tu as fait de la barre la semaine dernière, il s'en sert pour te proposer la bonne charge (au plus +10 % d'un coup). Un exercice jamais fait part aussi d'un mouvement proche. Et sur les tractions et les dips, la charge proposée est toujours ton poids de corps, même la première fois."},
   {d:"2026-12-06", t:"🔒 Confidentialité mise à jour", x:"Gymon arrive sur l'App Store et Google Play. Ces apps n'envoient aucune statistique : rien ne quitte ton téléphone. Sur l'iPhone, ton Gymon est aussi rangé dans la sauvegarde iCloud, et une notification te prévient de la fin du repos écran verrouillé. Tu passes à l'app ? « Sauvegarder mes données » ici, puis « Tu avais déjà Gymon ? » au premier lancement."},
   {d:"2026-11-26", t:"📝 Une note par exercice", x:"Cran du siège, prise, placement, sensation : touche 📝 sur un exercice en séance pour noter ce qu'il faut retenir. La note s'affiche à chaque séance sous le nom de l'exercice, et se retrouve dans sa fiche."},
