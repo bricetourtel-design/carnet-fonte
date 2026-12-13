@@ -13,5 +13,12 @@
   "violenceRealisticProlongedGraphicOrSadistic": "NONE",
   "gambling": false,
   "unrestrictedWebAccess": false,
-  "lootBox": false
+  "lootBox": false,
+  "gunsOrOtherWeapons": "NONE",
+  "advertising": false,
+  "ageAssurance": false,
+  "healthOrWellnessTopics": true,
+  "messagingAndChat": false,
+  "parentalControls": false,
+  "userGeneratedContent": false
 }
