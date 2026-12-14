@@ -1041,7 +1041,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-13 d";
+const APP_VERSION = "2026-12-14 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -7961,7 +7961,9 @@ async function importText(txt){
     const c = cleanImport(d), known = new Set(S.workouts.map(w=>w.id)), fresh = c.workouts.filter(w => !known.has(w.id)), newPhone = !S.workouts.length;
     if(newPhone) importSettings(d.profile || {});   // téléphone neuf (passage à l'app des stores) : les réglages suivent aussi
     c.custom.forEach(e => { if(!S.profile.custom.some(x=>x.id===e.id)) S.profile.custom.push(e); });
-    c.routines.forEach(r => { if(!S.profile.routines.some(x=>x.id===r.id)) S.profile.routines.push(r); });
+    // Téléphone neuf : les routines de la sauvegarde remplacent celles du même nom (programme du professeur compris) ; sinon on complète
+    if(newPhone && c.routines.some(r => r.plan)) S.profile.routines = S.profile.routines.filter(x => !x.plan);   // téléphone neuf : le programme de la sauvegarde remplace celui d'ici
+    c.routines.forEach(r => { const i = S.profile.routines.findIndex(x => x.id === r.id); if(i < 0) S.profile.routines.push(r); else if(newPhone) S.profile.routines[i] = r; });
     S.workouts.push(...fresh);
     // Séance en équipe : amis et traces fusionnés (18 nov. 2026)
     if(Array.isArray((d.profile || {}).friends)) d.profile.friends.filter(f => f && typeof f.uid === "string" && typeof f.card === "string").slice(0, 200).forEach(f => {
@@ -7980,13 +7982,14 @@ async function importText(txt){
       if(!savePhotos()) toast("Toutes les photos n'ont pas pu être gardées (place)"); }
     // Pr Noxwell (19 nov. 2026) : présentation, examen et protocole repris d'une sauvegarde si ce téléphone ne l'a pas encore vu
     const nx = (d.profile || {}).nox;
-    if(!noxMet() && nx && typeof nx === "object" && isTime(nx.intro)){
+    if((!noxMet() || newPhone) && nx && typeof nx === "object" && isTime(nx.intro)){   // téléphone neuf : le professeur de la sauvegarde l'emporte, même s'il s'est déjà présenté ici
       const ex = nx.exam && typeof nx.exam === "object" && NOX_OBJ[nx.exam.obj] ? nx.exam : null, pr = nx.proto && typeof nx.proto === "object" && isTime(nx.proto.start) ? nx.proto : null;
       const prec = v => Array.isArray(v) ? v.filter(k => NOX_LIFTS[k]).slice(0, 3) : typeof v === "string" ? v.slice(0, 10) : undefined;
-      S.profile.nox = {v:1, intro:nx.intro, ...(isTime(nx.later) ? {later:nx.later} : {}),
-        ...(ex ? {exam:{v:1, done:isTime(ex.done) ? ex.done : Date.now(), obj:ex.obj, prec:prec(ex.prec), exp:["deb","mid","pro"].includes(ex.exp) ? ex.exp : "mid",
+      const cl = safeClone(nx, 0) || {}, cx = ex ? safeClone(ex, 1) || {} : {}, cp = pr ? safeClone(pr, 1) || {} : {}; delete cp.sign; delete cl.exam; delete cl.proto;   // tout le reste (supersets, muscles évités, suivi) recopié tel quel, nettoyé
+      S.profile.nox = {...cl, v:1, intro:nx.intro, ...(isTime(nx.later) ? {later:nx.later} : {}),
+        ...(ex ? {exam:{...cx, v:1, done:isTime(ex.done) ? ex.done : Date.now(), obj:ex.obj, prec:prec(ex.prec), exp:["deb","mid","pro"].includes(ex.exp) ? ex.exp : "mid",
           n:Math.min(6, Math.max(2, Math.round(num(ex.n)) || 3)), days:Array.isArray(ex.days) ? ex.days.map(Number).filter(x => x >= 0 && x <= 6).slice(0, 6) : [], dur:Math.min(4, Math.max(0, Math.round(num(ex.dur)))), lieu:LIEU_EQ[ex.lieu] ? ex.lieu : "salle", banc:ex.banc === "non" ? "non" : "oui", org:ex.org === "un" ? "un" : "deux"}} : {}),
-        ...(pr && NOX_OBJ[pr.obj] ? {proto:{k:Math.max(1, Math.round(num(pr.k)) || 1), start:pr.start, obj:pr.obj, prec:prec(pr.prec), ...(signOk(pr.sign) ? {sign:pr.sign} : {}),
+        ...(pr && NOX_OBJ[pr.obj] ? {proto:{...cp, k:Math.max(1, Math.round(num(pr.k)) || 1), start:pr.start, obj:pr.obj, prec:prec(pr.prec), ...(signOk(pr.sign) ? {sign:pr.sign} : {}),
           ...(Array.isArray(pr.won) ? {won:pr.won.filter(i => Number.isInteger(i) && i >= 0 && i < 12)} : {}), ...(pr.full ? {full:1} : {}), ...(pr.satOn ? {satOn:1} : {}), ...(noxCtrClean(pr.contract) ? {contract:noxCtrClean(pr.contract)} : {}),
           ...(typeof pr.satMin === "number" && isFinite(pr.satMin) ? {satMin:Math.max(0, Math.min(100, pr.satMin))} : {})}} : {})};
       const g = (d.profile || {}).goal; if(g && NOX_OBJ[g.obj]) S.profile.goal = {obj:g.obj, prec:prec(g.prec)};
@@ -8165,7 +8168,8 @@ function cleanImport(d){
     () => ({id:e.id, name:e.name.trim(), muscle:e.muscle, ...(MUSC.includes(e.prim) && GROUP_OF[e.prim] === e.muscle ? {prim:e.prim} : {}), equip:typeof e.equip==="string" ? e.equip : "Autre",
       ...(e.sec && typeof e.sec === "object" ? {sec:Object.fromEntries(Object.entries(e.sec).filter(([m, v]) => MUSC.includes(m) && num(v) > 0).map(([m, v]) => [m, Math.min(.9, Math.max(.1, num(v)))]))} : {})}))).filter(Boolean);
   const routines = (Array.isArray(p.routines) ? p.routines : []).map(r => keep(r && safeId(r.id) && typeof r.name==="string" && Array.isArray(r.items),
-    () => ({id:r.id, name:r.name, items:r.items.filter(it => it && safeId(it.exId)).map(it => ({exId:it.exId, sets:Math.min(10, Math.max(1, Math.round(num(it.sets)) || 3))}))}))).filter(Boolean);
+    () => ({id:r.id, name:r.name, ...(r.plan ? {plan:true} : {}), ...(Number.isInteger(r.dow) && r.dow >= 0 && r.dow <= 6 ? {dow:r.dow} : {}),   // séances du programme : marque et jour gardés (14 déc. 2026)
+      items:r.items.filter(it => it && safeId(it.exId)).map(it => ({exId:it.exId, sets:Math.min(10, Math.max(1, Math.round(num(it.sets)) || 3)), ...(typeof it.ss === "string" && /^[A-Z]$/.test(it.ss) ? {ss:it.ss} : {})}))}))).filter(Boolean);
   const workouts = d.workouts.map(w => keep(w && safeId(w.id) && isTime(w.start) && Array.isArray(w.exercises), () => ({...w,
     name:typeof w.name==="string" ? w.name : "Séance", end:isTime(w.end) ? w.end : w.start,
     routineId:safeId(w.routineId) ? w.routineId : null, prs:Array.isArray(w.prs) ? w.prs.filter(safeId) : [], team:sanitizeTeam(w.team),

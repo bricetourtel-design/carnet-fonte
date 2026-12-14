@@ -121,16 +121,25 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
     const c = creatureState(); c.born = n - 50*D;
     for(let k = 0; k < 30; k++){ const st = n - (48 - k*1.5)*D; const w = {id:"w"+k, name:"S"+k, start:st, end:st+3600e3, exercises:[{exId:"dc-barre", feel:3, sets:[set(60+k, 8), set(60+k, 8)]}, {exId:"squat", feel:3, sets:[set(80+k, 6)]}]}; S.workouts.push(w); creatureFeed(w); }
     c.name = "Rocky"; c.look = {col:2, shorts:1}; setExOpt("dc-barre", "note", "Banc cran 3");
+    // Programme du Pr Noxwell (examen, protocole signé, routines du programme)
+    S.profile.nox = {v:1, intro:n - 20*D}; noxExamOpen(); Object.assign(noxA, {obj:"muscle", exp:"mid", n:4, days:[0,1,3,4], dur:1, lieu:"salle", org:"deux", ss:"oui", sign:"M1 1 L20 20"}); noxApply("accept"); closeSheet();
     creatureFixLevels(); tab = "creature"; render(); saveLocal();
     return {txt:exportText(), S:JSON.parse(JSON.stringify(S))};
   });
   const app = await fresh();
-  const dst = await app.evaluate(async t => { closeSheet(); await importText(t); return JSON.parse(JSON.stringify(S)); }, src.txt);
+  // Nouveau téléphone où le professeur s'est déjà présenté et où un autre programme existe : la sauvegarde l'emporte
+  const dst = await app.evaluate(async t => { closeSheet(); S.profile.nox = {v:1, intro:Date.now()};
+    planDraft = {n:1, tpl:"", days:[{dow:2, muscles:["Biceps"], off:{}, min:45}], novOff:0}; planSave();
+    await importText(t); return JSON.parse(JSON.stringify(S)); }, src.txt);
   const g0 = src.S.profile.creature, g1 = dst.profile.creature, canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v, same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
   const gyKeys = ["stage", "fidelity", "name", "look", "levels", "peak", "weight", "tall", "fed", "journal", "hist", "ref", "at", "born", "food", "aura", "auraSecrets"].filter(k => !same(g0[k], g1[k]));
   ok(!gyKeys.length, "transfert web → app : Gymon identique (stade, fidélité, nom, couleur, muscles, poids, taille, journal, courbes, aura)", gyKeys.map(k => [k, JSON.stringify(g0[k]).slice(0, 150), JSON.stringify(g1[k]).slice(0, 150)]));
   const sets = S => S.workouts.slice().sort((a, b) => a.start - b.start).map(w => [w.id, w.start, w.exercises.map(e => [e.exId, e.feel, e.sets.map(s => [s.w, s.r, s.done])])]);
   ok(same(sets(src.S), sets(dst)), "transfert web → app : séances, charges et répétitions identiques", dst.workouts.length);
+  const prog = ["nox", "goal"].filter(k => !same(src.S.profile[k], dst.profile[k]));
+  const rt = S => (S.profile.routines || []).filter(r => r.plan).map(r => [r.id, r.dow, r.name, r.items]).sort();
+  ok(!prog.length && !!src.S.profile.nox.proto && same(rt(src.S), rt(dst)) && rt(dst).length >= 2, "transfert web → app : programme du Pr Noxwell (examen, protocole, séances du programme) repris à l'identique",
+    {prog, src:rt(src.S).map(r => r[2]), dst:rt(dst).map(r => r[2])});
   const stKeys = ["equip", "bench", "bar", "barEz", "maxes", "rest", "ssPref", "ranges", "excl", "uid", "plan", "loss", "bw", "height", "sex", "firstName", "exOpts"].filter(k => !same(src.S.profile[k], dst.profile[k]));
   ok(!stKeys.length, "transfert web → app : réglages, programme et notes repris", stKeys);
   const safe = await app.evaluate(() => safeClone({a:"<img src=x onerror=alert(1)>", b:[1, NaN, true], "c d":1}, 0));
