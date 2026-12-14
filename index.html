@@ -1041,7 +1041,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-14 a";
+const APP_VERSION = "2026-12-14 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -6018,7 +6018,7 @@ const WHATS_NEW = [
   {d:"2026-11-15", t:"🎮 S'occuper de votre Gymon", x:"Sur sa page, une barre d'actions remplace le bouton de séance : Nourrir (le frigo), Laver, Câlin et Journal. Une pastille vous signale ce qu'il attend : faim, douche, nouveau souvenir. Pour lancer une séance, passez par l'onglet Séance."},
   {d:"2026-11-15", t:"🚿 Douche et journal du Gymon", x:"Après une séance, votre Gymon transpire : offrez-lui une douche en fin de séance ou avec le bouton 🚿 de sa page. Sans douche pendant plus d'une semaine, il sent mauvais (et les mouches arrivent). Le bouton 📖 ouvre son journal : naissance, premier repas, records, évolutions, paliers de séances, festins… Il fête aussi vos anniversaires ensemble, et vous dit quand vous lui avez manqué."},
   {d:"2026-11-14", t:"🏠 Avec ou sans matériel", x:"Vous vous entraînez à la maison sans matériel ? Réglages › Mes entraînements › Sans matériel : le programme, le bouton ↻ et les listes ne proposent que des exercices au poids du corps (9 nouveaux, dont pompes en équilibre, squat sauté, fentes sautées, superman). Le coach progresse aussi mieux : pompes en 10–25 reps, gainage par 5 secondes, et plus de yo-yo avec les petits haltères (des reps en plus avant de monter de poids)."},
-  {d:"2026-11-14", t:"📚 219 exercices", x:"La bibliothèque passe de 41 à 219 exercices avec photos : machines, poids libres, poulies, kettlebell et poids du corps, pour chaque muscle (mollets, fessiers, ischios, deltoïdes, avant-bras, obliques…). Le bouton ↻ a enfin de quoi proposer. Les exercices importés de Gravl qui existent maintenant dans la bibliothèque y sont rattachés, avec leur historique."},
+  {d:"2026-11-14", t:"📚 219 exercices", x:"La bibliothèque passe de 41 à 219 exercices avec photos : machines, poids libres, poulies, kettlebell et poids du corps, pour chaque muscle (mollets, fessiers, ischios, deltoïdes, avant-bras, obliques…). Le bouton ↻ a enfin de quoi proposer. Les exercices importés d'une autre app qui existent maintenant dans la bibliothèque y sont rattachés, avec leur historique."},
   {d:"2026-11-13", t:"🍗 Nourrissez votre Gymon", x:"La vitalité devient la satiété : votre Gymon a faim, et ce que vous soulevez devient son poulet. En fin de séance, faites glisser le repas vers lui : il mange jusqu'à 100 %, le reste va au frigo (touchez la case Satiété), où il périme en 5 jours. Un record rapporte un steak, la 3e séance de la semaine une omelette. Une semaine sans jamais passer sous 50 % : festin du dimanche ! Après un mois, une boîte de pois chiches peut le sauver pendant vos vacances. Et essayez de le caresser (appui long) ou de le chatouiller (double toucher)."},
   {d:"2026-11-13", t:"💪 17 muscles au lieu de 7", x:"Gymon distingue maintenant quadriceps, ischios, fessiers, mollets, dorsaux, trapèzes, chaque deltoïde… Chaque exercice compte pour plusieurs muscles selon sa part de travail (un développé couché travaille aussi les triceps). Le coach, la récupération, le bouton ↻ (un quadriceps reste un quadriceps) et votre Gymon suivent ce détail. Les muscles du Gymon ont été recalculés d'après vos séances passées."},
   {d:"2026-11-13", t:"🔴 « Trop dur » : on vérifie", x:"Quand vous choisissez « Trop dur », Gymon vous rappelle vos séries pour vérifier que la saisie correspond à ce que vous avez vraiment fait : le coach s'en sert pour la séance suivante."},
@@ -6193,7 +6193,7 @@ function flash(mode, sec){
   if(mode==="go") flashT = setTimeout(() => { f.hidden = true; }, 5000);   // reste 5 s (ou jusqu'au toucher) pour ne pas louper la reprise
 }
 
-/* ---------- Import Gravl (CSV) ---------- */
+/* ---------- Import Gravl (CSV) : retiré de l'interface le 14 déc. 2026 ; table gardée (identifiants des séances déjà importées), convertisseur gardé pour les tests ---------- */
 // Nom d'exercice Gravl -> exercice de la bibliothèque, ou [groupe musculaire, matériel] pour créer un exercice perso
 const GRAVL = {
   "Face-Pull à la Poulie":"face-pull", "Développé épaules avec haltères":"dm-halteres", "Développé Couché à la Barre":"dc-barre",
@@ -6886,8 +6886,7 @@ function viewSettings(){
         <label class="field" style="flex:1;min-width:130px" ${noxExam() ? "hidden" : ""}>Taille (cm)<input id="height" inputmode="numeric" value="${esc(S.profile.height||"")}" placeholder="Ex. 178"></label>
         <label class="field" style="flex:1;min-width:130px" ${noxExam() ? "hidden" : ""}>Vous êtes<select id="sex"><option value="h" ${S.profile.sex!=="f"?"selected":""}>Un homme</option><option value="f" ${S.profile.sex==="f"?"selected":""}>Une femme</option></select></label></div>
       <div class="row wrap"><button class="btn sm" data-act="whats-new">Les nouveautés</button><button class="btn sm" data-act="tuto-app">Revoir le guide de l'app</button><button class="btn sm" data-act="tuto">Revoir le tuto du Gymon</button></div>
-      <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button>
-        <label class="btn sm" for="gravl-file">Importer depuis Gravl (CSV)</label><input id="gravl-file" class="vh" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain"></div>
+      <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button></div>
       <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (" + (PLATFORM === "android" ? "Google" : "iCloud") + ") si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
       ${!IN_STORE_APP && (storeLink("ios") || storeLink("android")) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${storeLink("ios") ? ` · <a href="${esc(storeLink("ios"))}" target="_blank" rel="noopener">App Store</a>` : ""}${storeLink("android") ? ` · <a href="${esc(storeLink("android"))}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
       <label class="row" style="gap:10px;align-items:flex-start" ${IN_STORE_APP ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
@@ -8116,31 +8115,6 @@ document.addEventListener("change", e => {
   if(e.target.id==="ex-note-in"){ if(A()) softRender(); return; }
   if(e.target.id==="ex-step"){ const v = Math.min(50, Math.max(0, num(e.target.value))); setExOpt(e.target.dataset.id, "step", v || 0); if(A()) softRender(); toast(v ? `Palier : ${fmtN(v)} kg` : "Palier par défaut"); return; }
   if(e.target.id==="ex-empty"){ const v = Math.min(500, Math.max(0, num(e.target.value))); setExOpt(e.target.dataset.id, "empty", v || 0); if(A()) softRender(); toast(v ? `Poids à vide : ${fmtN(v)} kg` : "Poids à vide par défaut"); return; }
-  if(e.target.id==="gravl-file"){ const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      let res; try{ res = gravlToWorkouts(String(rd.result)); }catch(err){ toast("Ce fichier n'est pas un export CSV de Gravl"); return; }
-      const known = new Set(S.workouts.map(w=>w.id)), fresh = res.workouts.filter(w => !known.has(w.id));
-      const newEx = res.custom.filter(e => !S.profile.custom.some(x => x.id===e.id));
-      if(!fresh.length){ toast("Ces séances Gravl sont déjà importées"); return; }
-      const first = fresh[0].start, last = fresh[fresh.length-1].start;
-      openSheet(`<h3>Importer depuis Gravl</h3>
-        <div class="tiles">
-          <div class="tile"><span>Séances</span><strong>${fresh.length}</strong><small>${esc(fmtDate(first,{day:"numeric",month:"short",year:"numeric"}))} → ${esc(fmtDate(last,{day:"numeric",month:"short",year:"numeric"}))}</small></div>
-          <div class="tile"><span>Séries</span><strong>${fresh.reduce((n,w)=>n+w.exercises.reduce((m,x)=>m+x.sets.length,0),0)}</strong><small>dont échauffements</small></div>
-        </div>
-        <p class="small muted" style="margin:0">${newEx.length} exercice${newEx.length>1?"s":""} Gravl sans équivalent seront ajoutés à votre bibliothèque. ${res.skipped?`${res.skipped} ligne${res.skipped>1?"s":""} de cardio ou sans répétitions ser${res.skipped>1?"ont":"a"} ignorée${res.skipped>1?"s":""}.`:""} ${known.size&&res.workouts.length>fresh.length?"Les séances déjà importées sont ignorées.":""}</p>
-        <div class="row"><button class="btn ghost" style="flex:1" data-act="close">Annuler</button><button class="btn primary" style="flex:1" data-act="gravl-go">Importer</button></div>`);
-      ACT["gravl-go"] = () => {
-        newEx.forEach(e => S.profile.custom.push(e));
-        S.workouts.push(...fresh); touchProfile(); closeSheet(); render();
-        toast(`${fresh.length} séance${fresh.length>1?"s":""} Gravl importée${fresh.length>1?"s":""}`);
-      };
-    };
-    rd.onerror = () => toast("Lecture du fichier impossible");
-    rd.readAsText(f);
-    return;
-  }
   if(e.target.id==="bw"){ S.profile.bw = num(e.target.value) || ""; touchProfile(); pendingRender = true; setTimeout(flushPending, 50); }
   if(e.target.id==="first-name"){ S.profile.firstName = teamClean(e.target.value); touchProfile(); }
   else if(e.target.id==="stats-on"){ S.profile.noStats = !e.target.checked; touchProfile(); toast(e.target.checked ? "Statistiques anonymes activées" : "Statistiques désactivées"); }
