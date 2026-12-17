@@ -65,6 +65,11 @@ jobs:
           unzip -o -q app/build/outputs/bundle/release/app-release.aab 'base/dex/*' -d "$RUNNER_TEMP/aab"
           grep -l -a 'Lfr/carnetfonte/app/LauncherActivity;' "$RUNNER_TEMP"/aab/base/dex/*.dex && echo "LauncherActivity : présente" \
             || { echo "::error::LauncherActivity introuvable dans le fichier : l'app planterait au lancement"; exit 1; }
+          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          for c in com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity $(grep -o '<activity[^>]*android:name="[^"]*"' "$M" | sed 's/.*android:name="//; s/"$//'); do
+            grep -q -a "L$(echo "$c" | tr . /);" "$RUNNER_TEMP"/aab/base/dex/*.dex && grep -q "android:name=\"$c\"" "$M" && echo "Écran présent : $c" \
+              || { echo "::error::Écran manquant (déclaré ou compilé) : $c ; l'app planterait"; exit 1; }
+          done
 
       - name: Signer avec la clé d'envoi
         env:
