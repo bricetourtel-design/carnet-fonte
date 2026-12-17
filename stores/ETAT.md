@@ -9,7 +9,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | --- | --- |
 | Type d'app | Trusted Web Activity : l'app affiche le site `https://bricetourtel-design.github.io/carnet-fonte/`. Données = celles de Chrome. |
 | Mises à jour | **Automatiques : chaque push sur `main` arrive aussi dans l'app du Play Store.** Un nouveau fichier .aab n'est nécessaire que si `stores/android/` change. |
-| Version envoyée | 1.0 (4), 13 déc. 2026, test fermé Alpha, envoyée pour examen. La 1.0 (2) plantait à l'ouverture (R8 renommait LauncherActivity) : compactage coupé, contrôle dans le workflow |
+| Version envoyée | 1.0 (4), 13 déc. 2026, test fermé Alpha, envoyée pour examen. La 1.0 (2) plantait à l'ouverture (R8 renommait LauncherActivity) : compactage coupé, contrôle dans le workflow. La 1.0 (4) plantait encore (écran `ManageDataLauncherActivity` absent du manifeste) : **1.0 (5)** construite le 17 déc. 2026, à envoyer dans le test fermé |
 | Pays | France, Belgique, Suisse, Luxembourg, Canada |
 | Testeurs | Liste « Testeurs Gymon » : 1 sur 12 au 6 déc. ; 14 jours de test fermé exigés avant la production |
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (GitHub Pages activé le 13 déc. 2026, fichier en ligne : plein écran) (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
