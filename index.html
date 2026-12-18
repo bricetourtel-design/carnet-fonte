@@ -1043,7 +1043,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-18 a";
+const APP_VERSION = "2026-12-18 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -5976,7 +5976,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
-  {d:"2026-12-18", t:"⇄ Exercices unilatéraux mieux suivis", x:"Les exercices qui se font un côté à la fois (à un bras, à une jambe, squat bulgare, curl concentré…) le sont maintenant d'office, avec un repère orange « Un côté à la fois » en séance : note la charge et les reps d'un seul côté, le volume compte les deux. Tu passes une presse ou une machine en unilatéral ? Le coach convertit ta charge (environ 55 % du total par côté), et ton niveau de force en tient compte."},
+  {d:"2026-12-18", t:"⇄ Exercices unilatéraux mieux suivis", x:"Les exercices qui se font un côté à la fois (à un bras, à une jambe, squat bulgare, curl concentré…) le sont maintenant d'office, avec un repère orange « Un côté à la fois » en séance : note la charge et les reps d'un seul côté (rappelé sous chaque charge, « kg / côté »), le volume compte les deux. Tu passes une presse ou une machine en unilatéral ? Le coach convertit ta charge (environ 55 % du total par côté), et ton niveau de force en tient compte."},
   {d:"2026-12-13", t:"💡 La boîte à idées arrive par e-mail", x:"Une idée, un manque, un bug ? L'ampoule en haut de l'écran prépare ton message dans ta messagerie, directement adressé à l'équipe Gymon. Il ne part que si tu l'envoies."},
   {d:"2026-12-13", t:"📱 Minuteur et onglets bien en bas", x:"Sur iPhone, après avoir tapé une charge ou des reps, le minuteur de repos et les onglets restaient parfois au milieu de l'écran, par-dessus ta séance. Ils se cachent pendant la saisie et reviennent à leur place dès que le clavier se ferme."},
   {d:"2026-12-13", t:"⏱️ Gainage : une progression à ta mesure", x:"Le coach propose maintenant des secondes en plus à proportion de ce que tu tiens (environ +8 à +25 % selon ton ressenti, par pas de 5 s), au lieu de quelques secondes quelle que soit ta durée. Et noter ton poids dans la case kg ne transforme plus tes secondes en reps. Au-delà du haut de l'objectif, il te propose une variante plus dure."},
@@ -6501,7 +6501,7 @@ function viewActive(){
       return `<tr class="set ${s.done?"done":""} ${s.warm?"warm":""} ${s.crit && !s.warm ? (s.done && s.critOK === 0 ? "crit-miss" : "crit") : ""}" data-i="${i}" data-j="${j}">
         <td><button class="setno ${s.warm?"warm":""}" data-act="toggle-warm" aria-label="Série ${label}${s.crit && !s.warm ? ", coup critique" : ""}, toucher pour marquer en échauffement">${label}</button></td>
         <td class="prev">${p ? esc(setTxt(p, e)) : "—"}</td>
-        ${isCardio(e) ? `<td class="kg-off">—<input id="w-${i}-${j}" data-f="w" type="hidden" value=""></td>` : `<td><input id="w-${i}-${j}" data-f="w" inputmode="decimal" value="${esc(s.w)}" placeholder="${s.warm ? (wu[nw-1] ? fmtN(wu[nw-1].w) : p&&num(p.w)?fmtN(num(p.w)):"kg") : ex.adj ? fmtN(ex.adj.w) : c.w ? fmtN(c.w) : "kg"}" aria-label="Charge en kg">${EMPTY_OK(e) && emptyW(e) ? `<small class="plates" id="pl-${i}-${j}">${plateText(e, num(s.w) || num(s.warm ? (wu[nw-1]||{}).w : c.w))}</small>` : ""}</td>`}
+        ${isCardio(e) ? `<td class="kg-off">—<input id="w-${i}-${j}" data-f="w" type="hidden" value=""></td>` : `<td><input id="w-${i}-${j}" data-f="w" inputmode="decimal" value="${esc(s.w)}" placeholder="${s.warm ? (wu[nw-1] ? fmtN(wu[nw-1].w) : p&&num(p.w)?fmtN(num(p.w)):"kg") : ex.adj ? fmtN(ex.adj.w) : c.w ? fmtN(c.w) : "kg"}" aria-label="Charge en kg">${isUni(e.id) || (EMPTY_OK(e) && emptyW(e)) ? `<small class="plates" id="pl-${i}-${j}">${weightSub(e, num(s.w) || num(s.warm ? (wu[nw-1]||{}).w : c.w))}</small>` : ""}</td>`}
         <td><input id="r-${i}-${j}" data-f="r" inputmode="numeric" value="${esc(s.r)}" placeholder="${s.warm ? (wu[nw-1] ? wu[nw-1].r : p?num(p.r)||"":"reps") : ex.adj ? ex.adj.r : c.r || (c.lo+"–"+c.hi)}" aria-label="${isCardio(e) ? "Durée en minutes" : "Répétitions"}"></td>
         <td><button class="check" data-act="check" aria-label="Valider la série"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button></td>
       </tr>`;
@@ -8116,6 +8116,8 @@ function plateText(e, total){
   if(!(load > 0)) return e.equip === "Barre" ? "(barre seule)" : "(à vide)";
   return two ? `(${fmtN(load / 2, 2)} kg / côté)` : `(${fmtN(load, 2)} kg ajoutés)`;
 }
+// Sous la charge (18 déc. 2026, demande du propriétaire) : en unilatéral, la charge notée est celle d'un côté, et c'est écrit dessous
+const weightSub = (e, w) => isUni(e.id) ? (w ? `(${fmtN(w, 2)} kg / côté)` : "") : plateText(e, w);
 // Toucher une case de charge ou de reps sélectionne tout son contenu : ce qu'on tape remplace la valeur (10 → 20, pas 1020)
 document.addEventListener("focusin", e => {
   const t = e.target; if(!(t instanceof HTMLInputElement) || !(t.dataset.f || /decimal|numeric/.test(t.inputMode))) return;
@@ -8126,7 +8128,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if(t.dataset.f && A()){ const tr = t.closest("tr"); A().exercises[+tr.dataset.i].sets[+tr.dataset.j][t.dataset.f] = t.value.replace(/[^\d.,]/g,"");
     const pl = t.dataset.f==="w" && document.getElementById(`pl-${tr.dataset.i}-${tr.dataset.j}`);
-    if(pl) pl.textContent = plateText(exById(A().exercises[+tr.dataset.i].exId), num(t.value) || num(String(t.placeholder).replace(/\s/g,"")));
+    if(pl) pl.textContent = weightSub(exById(A().exercises[+tr.dataset.i].exId), num(t.value) || num(String(t.placeholder).replace(/\s/g,"")));
     touchProfile(); const m = document.getElementById("live-meta"); if(m) m.textContent = liveMeta(); const mb = document.getElementById("meal"); if(mb) mb.outerHTML = mealBar(); }
   else if(t.id==="ex-note-in" && t.dataset.id){ setExOpt(t.dataset.id, "note", noteClean(t.value).trim() ? noteClean(t.value) : ""); }
   else if(t.id==="w-name" && A()){ A().name = t.value; touchProfile(); }

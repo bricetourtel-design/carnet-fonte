@@ -94,6 +94,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   const UI = await p.evaluate(() => { S.workouts = []; startWorkout("U", [{exId:"curl-concentre", sets:[blankSet()]}, {exId:"curl-barre", sets:[blankSet()]}]); flushPending && flushPending(); render();
     const cards = [...document.querySelectorAll("article.card.ex")]; const r = {chip:cards.map(c => !!c.querySelector(".uni-chip")), obj:(cards[0].querySelector(".ct") || {}).textContent || ""};
     return r; });
+  { const ws = await p.evaluate(() => [weightSub(exById("curl-concentre"), 16), weightSub(exById("dc-barre"), 100), plateText(exById("dc-barre"), 100)]); ok(ws[0] === "(16 kg / côté)" && ws[1] === ws[2] && /côté/.test(ws[1]), "sous la charge : « kg / côté » en unilatéral, disques par côté à la barre inchangés", ws); }
   ok(UI.chip.join() === "true,false", "séance : repère « un côté à la fois » sur l'exercice unilatéral seulement", UI);
   await p.evaluate(() => { document.getElementById("celebrate")?.remove(); document.querySelector(".uni-chip").click(); }); await p.waitForTimeout(200);
   const UH = await p.evaluate(() => (document.querySelector(".sheet") || {}).textContent || "");
