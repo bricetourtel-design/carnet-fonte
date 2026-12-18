@@ -155,7 +155,11 @@ button.thumb{padding:0}
 .ex-head{display:flex;align-items:center;gap:12px;padding:0 0 10px}
 .ex-head h3{margin:0;font-size:17px;font-weight:600;line-height:1.25}
 .ex-head .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.ex-head .tag{font-size:13px;color:var(--muted)}
+.ex-head h3{overflow-wrap:anywhere;hyphens:auto}
+.ss-wrap .ex-head{position:relative}.ss-wrap .ex-head .ss-n{position:absolute;left:-6px;top:-6px;z-index:1;margin:0;box-shadow:0 0 0 2px var(--surface)}
+@media (max-width:360px){.ex-head h3{font-size:15.5px}.ex-head .tag{font-size:12px}.ss-wrap .ex-head .thumb{display:none}.ss-wrap .ex-head .ss-n{position:static}}
+@media (max-width:400px){.ex-head{gap:8px}.ex-head .thumb{width:40px;height:40px}.ex-head .icon-btn{width:34px;height:34px}}
+.ex-head .tag{font-size:13px;color:var(--muted)}.nw{display:inline-block;max-width:100%}
 .icon-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:var(--fill);font-weight:700}
 table.sets{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums}
 .sets th{font-size:12px;color:var(--muted);font-weight:500;text-align:center;padding:0 2px}
@@ -169,12 +173,22 @@ html{touch-action:pan-x pan-y}
 .setno.warm{color:var(--warm)}
 .set.warm td{background:color-mix(in srgb,var(--warm) 9%,transparent)}.set.warm td:first-child{border-radius:10px 0 0 10px}.set.warm td:last-child{border-radius:0 10px 10px 0}
 .prev{font-size:14px;color:var(--muted);white-space:nowrap}
+/* Audit d'affichage (18 déc. 2026) : colonnes identiques d'un exercice à l'autre ; cases alignées en haut, même quand une ligne
+   « kg / côté » s'ajoute sous la charge ; texte « Précédent » sur deux lignes plutôt que coupé sur les petits écrans */
+table.sets{table-layout:fixed}
+.sets th:nth-child(1){width:40px}.sets th:nth-child(3){width:24%}.sets th:nth-child(4){width:21%}.sets th:nth-child(5){width:44px}
+.sets td{vertical-align:top}
+.sets td .setno{margin-top:3px}.sets td .check{margin:2px auto 0}
+.sets td.prev{white-space:normal;line-height:1.15}.sets td.prev>span{display:flex;align-items:center;justify-content:center;min-height:38px}
+.sets td.kg-off{line-height:38px}
+.sets th small.kg-per{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){.sets td.prev{font-size:12.5px}.plates{font-size:9.5px!important}.sets input{font-size:16px}}
 .sets input{width:100%;max-width:78px;height:38px;border-radius:9px;border:0;background:var(--fill);text-align:center;font-size:17px;font-weight:600}
 .sets input:focus{outline:2px solid var(--accent);outline-offset:0}
 .sets input::placeholder{color:var(--muted);font-weight:400}
 .check{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;color:transparent}
 .done .check{background:var(--ok);box-shadow:none;color:#fff}
-.ex-actions{display:flex;gap:8px;padding:6px 0 0}
+.ex-actions{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 0}.ex-actions .btn{white-space:nowrap}
 
 /* Repos */
 .rest{position:fixed;left:0;right:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));z-index:6;
@@ -1043,7 +1057,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-18 b";
+const APP_VERSION = "2026-12-18 c";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -5976,6 +5990,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-18", t:"📐 Page séance mieux rangée", x:"Les cases kg et reps sont alignées sur la même ligne, les colonnes ont la même largeur d'un exercice à l'autre, et sur les petits écrans plus rien n'est coupé : charges, séries précédentes, titres d'exercices et boutons."},
   {d:"2026-12-18", t:"⇄ Exercices unilatéraux mieux suivis", x:"Les exercices qui se font un côté à la fois (à un bras, à une jambe, squat bulgare, curl concentré…) le sont maintenant d'office, avec un repère orange « Un côté à la fois » en séance : note la charge et les reps d'un seul côté (rappelé sous chaque charge, « kg / côté »), le volume compte les deux. Tu passes une presse ou une machine en unilatéral ? Le coach convertit ta charge (environ 55 % du total par côté), et ton niveau de force en tient compte."},
   {d:"2026-12-13", t:"💡 La boîte à idées arrive par e-mail", x:"Une idée, un manque, un bug ? L'ampoule en haut de l'écran prépare ton message dans ta messagerie, directement adressé à l'équipe Gymon. Il ne part que si tu l'envoies."},
   {d:"2026-12-13", t:"📱 Minuteur et onglets bien en bas", x:"Sur iPhone, après avoir tapé une charge ou des reps, le minuteur de repos et les onglets restaient parfois au milieu de l'écran, par-dessus ta séance. Ils se cachent pendant la saisie et reviennent à leur place dès que le clavier se ferme."},
@@ -6334,8 +6349,11 @@ function render(){
   v.innerHTML = installHint() + (tab==="creature" ? viewCreature() : tab==="seance" ? (S.profile.active ? viewActive() : gymonHealthAlert() + viewHome())
     : tab==="routine" ? viewPlan() : tab==="progres" ? (progSub==="hist" ? progSeg() + viewHistory() : progSeg() + viewProgress()) : tab==="reglages" ? viewSettings() : viewExercises());
   delete document.body.dataset.fit; if(tab === "creature"){ fitGymon(); noxSchedule(); const ac = creatureState(); if(ac.stage >= 2 || ac.dead){ document.body.classList.add("aura-on"); auraBg(ac); auraAfterRender(ac); } else document.body.classList.remove("aura-on"); }
-  tickClock(); wakeLock();
+  tickClock(); wakeLock(); fitName();
 }
+// Nom de séance long (audit d'affichage, 18 déc. 2026) : la police rétrécit jusqu'à 15 px pour qu'il tienne sur la ligne
+function fitName(){ const el = document.getElementById("w-name"); if(!el) return; el.style.fontSize = ""; let f = 22;
+  while(el.scrollWidth > el.clientWidth + 1 && f > 15){ f--; el.style.fontSize = f + "px"; } }
 
 /* Récupération estimée par muscle : temps de base (30–66 h) modulé par la fatigue de la séance (voir v2 plus bas),
    le ressenti et le travail indirect au prorata (ex. triceps à 50 % dans le développé couché).
@@ -6500,7 +6518,7 @@ function viewActive(){
       const label = s.warm ? "É" : String(++n), p = (s.warm ? prevWarm[nw++] : prevWork[n-1]) || null;
       return `<tr class="set ${s.done?"done":""} ${s.warm?"warm":""} ${s.crit && !s.warm ? (s.done && s.critOK === 0 ? "crit-miss" : "crit") : ""}" data-i="${i}" data-j="${j}">
         <td><button class="setno ${s.warm?"warm":""}" data-act="toggle-warm" aria-label="Série ${label}${s.crit && !s.warm ? ", coup critique" : ""}, toucher pour marquer en échauffement">${label}</button></td>
-        <td class="prev">${p ? esc(setTxt(p, e)) : "—"}</td>
+        <td class="prev"><span>${p ? esc(setTxt(p, e)) : "—"}</span></td>
         ${isCardio(e) ? `<td class="kg-off">—<input id="w-${i}-${j}" data-f="w" type="hidden" value=""></td>` : `<td><input id="w-${i}-${j}" data-f="w" inputmode="decimal" value="${esc(s.w)}" placeholder="${s.warm ? (wu[nw-1] ? fmtN(wu[nw-1].w) : p&&num(p.w)?fmtN(num(p.w)):"kg") : ex.adj ? fmtN(ex.adj.w) : c.w ? fmtN(c.w) : "kg"}" aria-label="Charge en kg">${isUni(e.id) || (EMPTY_OK(e) && emptyW(e)) ? `<small class="plates" id="pl-${i}-${j}">${weightSub(e, num(s.w) || num(s.warm ? (wu[nw-1]||{}).w : c.w))}</small>` : ""}</td>`}
         <td><input id="r-${i}-${j}" data-f="r" inputmode="numeric" value="${esc(s.r)}" placeholder="${s.warm ? (wu[nw-1] ? wu[nw-1].r : p?num(p.r)||"":"reps") : ex.adj ? ex.adj.r : c.r || (c.lo+"–"+c.hi)}" aria-label="${isCardio(e) ? "Durée en minutes" : "Répétitions"}"></td>
         <td><button class="check" data-act="check" aria-label="Valider la série"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button></td>
@@ -6508,7 +6526,7 @@ function viewActive(){
     }).join("");
     const ssK = ex.ss ? a.exercises.filter((x, z) => x.ss === ex.ss && z <= i).length : 0;
     return `<article class="card ex" data-i="${i}">
-      <div class="ex-head">${ex.ss ? `<span class="ss-n">${esc(ex.ss)}${ssK}</span>` : ""}${thumb(e,"ex-info")}<div class="tt"><h3>${esc(e.name)}</h3><span class="tag"><span class="mdot" style="${mc(e.muscle)}"></span>${esc(primOf(e))} · ${esc(e.equip)}</span>${isUni(e.id) && !isCardio(e) ? `<button class="uni-chip" data-act="uni-help" data-id="${e.id}" aria-label="Unilatéral : un côté à la fois, charge et reps notées pour un côté. Toucher pour en savoir plus"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Un côté à la fois</button>` : ""}</div>
+      <div class="ex-head">${ex.ss ? `<span class="ss-n">${esc(ex.ss)}${ssK}</span>` : ""}${thumb(e,"ex-info")}<div class="tt"><h3>${esc(e.name)}</h3><span class="tag"><span class="nw"><span class="mdot" style="${mc(e.muscle)}"></span>${esc(primOf(e))}</span> <span class="nw">· ${esc(e.equip)}</span></span>${isUni(e.id) && !isCardio(e) ? `<button class="uni-chip" data-act="uni-help" data-id="${e.id}" aria-label="Unilatéral : un côté à la fois, charge et reps notées pour un côté. Toucher pour en savoir plus"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Un côté à la fois</button>` : ""}</div>
         ${ex.sets.some(s => s.done && !s.warm) || isCardio(e) ? "" : `<button class="icon-btn" data-act="ex-swap" data-i="${i}" aria-label="Remplacer par un autre exercice du même muscle">↻</button>`}
         <button class="icon-btn note-btn${exNote(e.id) ? " on" : ""}" data-act="ex-note" data-id="${e.id}" aria-label="${exNote(e.id) ? "Voir ma note" : "Ajouter une note"}">📝</button>
         <button class="icon-btn" data-act="ex-menu" data-i="${i}" aria-label="Options de l'exercice">⋯</button></div>
@@ -8131,7 +8149,7 @@ document.addEventListener("input", e => {
     if(pl) pl.textContent = weightSub(exById(A().exercises[+tr.dataset.i].exId), num(t.value) || num(String(t.placeholder).replace(/\s/g,"")));
     touchProfile(); const m = document.getElementById("live-meta"); if(m) m.textContent = liveMeta(); const mb = document.getElementById("meal"); if(mb) mb.outerHTML = mealBar(); }
   else if(t.id==="ex-note-in" && t.dataset.id){ setExOpt(t.dataset.id, "note", noteClean(t.value).trim() ? noteClean(t.value) : ""); }
-  else if(t.id==="w-name" && A()){ A().name = t.value; touchProfile(); }
+  else if(t.id==="w-name" && A()){ A().name = t.value; touchProfile(); fitName(); }
   else if(t.id==="r-name" && draft){ draft.name = t.value; }
   else if(t.id==="ex-q"){ exFilter.q = t.value; document.getElementById("ex-list").innerHTML = exListHTML(null,"browse"); }
   else if(t.id==="pick-q" && picker){ exFilter.q = t.value; refreshPicker(); }
