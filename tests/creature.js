@@ -787,7 +787,8 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(cmp.sheet && cmp.svgs === 2 && cmp.rows === 3 + 7 && cmp.poids && cmp.seen && cmp.back, "Sociabiliser : toucher un ami compare les deux Gymon côte à côte (poids, taille, séances, 7 groupes de muscles), retour à la liste", cmp);
   // Faire connaître Gymon (19 déc. 2026) : 5 fenêtres au plus, dès la 2e séance, 15 jours entre deux, après une bonne séance ; aura une fois par semaine
   const inv = await p.evaluate(() => {
-    const saved = JSON.stringify(S.profile.creature), ws = S.workouts, iv = S.profile.invite, c = creatureState(), good = {rating:{label:"Très bonne séance"}}, D = 86400000, r = {};
+    const r0 = {web:inviteDue({rating:{label:"Très bonne séance"}})}; inviteLink = () => "https://apps.apple.com/fr/app/id6846711517";
+    const saved = JSON.stringify(S.profile.creature), ws = S.workouts, iv = S.profile.invite, c = creatureState(), good = {rating:{label:"Très bonne séance"}}, D = 86400000, r = r0;
     c.dead = null; c.stage = Math.max(2, c.stage); c.aura = 50; c.auraT = Date.now(); c.auraDay = null;
     const W = id => ({id, name:"S", start:Date.now() - D, end:Date.now() - D + 3600000, exercises:[], prs:[]});
     S.profile.invite = {}; S.workouts = [W("i1")]; r.one = inviteDue(good);
@@ -799,6 +800,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     S.profile.invite = {n:1, t:Date.now() - 14 * D}; r.d14 = inviteDue(good);
     S.profile.invite = {n:5, t:Date.now() - 90 * D}; r.sixth = inviteDue(good);
     S.workouts = ws; S.profile.invite = iv; S.profile.creature = JSON.parse(saved); saveLocal(); render(); return r; });
+  ok(!inv.web, "partager Gymon : jamais sur la version web (fin du test), seulement dans les apps", inv);
   ok(!inv.one && inv.two && !inv.bad && inv.sheet && !inv.again, "partager Gymon : fenêtre dès la 2e séance, après une bonne séance, pas deux fois de suite", inv);
   ok(inv.gain > 0 && inv.closed && inv.week === 0, "partager Gymon : de l'aura sans vérification, une fois par semaine au plus", inv);
   ok(inv.fifth && !inv.d14 && !inv.sixth, "partager Gymon : 15 jours entre deux fenêtres, 5 au plus", inv);

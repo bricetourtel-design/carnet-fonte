@@ -147,16 +147,68 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
 
   // 7. Version web → app des stores : bandeau seulement quand la fiche du store du téléphone est publique, jamais dans les apps
   const wi = await fresh();
-  const mig = await wi.evaluate(() => { closeSheet(); Object.assign(S.profile, {tutoDone:true, tutoAppDone:true, onboarded:true}); const r = {};
+  const mig = await wi.evaluate(() => { closeSheet(); STORE_LIVE.ios = false; Object.assign(S.profile, {tutoDone:true, tutoAppDone:true, onboarded:true}); const r = {};
     tab = "creature"; render(); r.off = !!document.querySelector(".store-hint");
     STORE_LIVE.android = true; render(); r.android = !!document.querySelector(".store-hint");   // ordinateur : rien
     Object.defineProperty(navigator, "userAgent", {get:() => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"}); render(); r.iosOff = !!document.querySelector(".store-hint");
     STORE_LIVE.ios = true; render(); const h = document.querySelector(".store-hint");
-    r.ios = !!h && h.textContent.includes("App Store") && !!h.querySelector('[data-act="export"]') && !!h.querySelector('a[href*="apps.apple.com"]');
+    r.ios = !!h && h.textContent.includes("App Store") && !!h.querySelector('[data-act="to-app"]');
     ACT["store-off"](); r.hidden = !document.querySelector(".store-hint"); return r; });
-  ok(!mig.off && !mig.android && !mig.iosOff && mig.ios && mig.hidden, "web : bandeau « passe à l'app » seulement quand la fiche est publique, avec sauvegarde et lien ; masquable", mig);
+  ok(!mig.off && !mig.android && !mig.iosOff && mig.ios && mig.hidden, "web : bandeau « passe à l'app » seulement quand la fiche est publique, avec le parcours guidé ; masquable", mig);
   const inApp = await p.evaluate(() => { STORE_LIVE.ios = true; tab = "creature"; render(); return !!document.querySelector(".store-hint"); });
   ok(!inApp, "app iPhone : jamais de bandeau de migration", inApp);
+
+  // 8. Passer à l'app (19 déc. 2026) : copier sur le web, coller dans l'app ; Android Chrome : rien à faire ; rappel sur le web ensuite
+  const CLIP = () => { window.__clip = ""; Object.defineProperty(navigator, "clipboard", {configurable:true, value:{
+    writeText: t => { window.__clip = t; return Promise.resolve(); }, readText: () => window.__deny ? Promise.reject(new Error("NotAllowed")) : Promise.resolve(window.__clip) }}); };
+  const wctx = await b.newContext({...devices["iPhone 13"]}), wp = await wctx.newPage(); wp.on("pageerror", e => errs.push(e.message));
+  await wp.addInitScript(CLIP); await wp.addInitScript(() => addEventListener("DOMContentLoaded", () => { gyHourFix = 12; noxMaybeIntro = () => {}; noxCalm = () => false; }));
+  await wp.goto(URL); await wp.waitForTimeout(300);
+  const cp = await wp.evaluate(async t => { closeSheet(); await importText(t); Object.assign(S.profile, {tutoDone:true, tutoAppDone:true, onboarded:true}); tab = "creature"; render();
+    const r = {before: !!document.querySelector(".moved-hint")}; tab = "reglages"; render(); r.btn = !!document.querySelector('#view [data-act="to-app"]');
+    ACT["to-app"](); r.sheet = document.querySelector("#sheet").textContent; r.copyBtn = !!document.querySelector('#sheet [data-act="to-app-copy"]');
+    ACT["to-app-copy"](); await new Promise(z => setTimeout(z, 50)); r.clip = window.__clip; closeSheet(); tab = "creature"; render();
+    r.after = !!document.querySelector(".moved-hint"); ACT["moved-off"](); r.off = !document.querySelector(".moved-hint"); return r; }, src.txt);
+  ok(!cp.before && cp.btn && cp.copyBtn && /Coller mon Gymon/.test(cp.sheet) && !/Google|Android/.test(cp.sheet) && cp.after && cp.off && JSON.parse(cp.clip).app === "carnet-fonte",
+    "web iPhone : Réglages › Passer à l'app › Copier mon Gymon met la sauvegarde dans le presse-papiers ; rappel « parti dans l'app » ensuite, masquable", {...cp, clip:cp.clip.length, sheet:cp.sheet.slice(0, 120)});
+  const actx = await b.newContext({...devices["iPhone 13"]}), ap = await actx.newPage(); ap.on("pageerror", e => errs.push(e.message));
+  await ap.addInitScript(BRIDGE); await ap.addInitScript(CLIP); await ap.goto(URL); await ap.waitForTimeout(400);
+  await ap.evaluate(t => { window.__clip = t; }, cp.clip);
+  await ap.click('#sheet [data-act="nat-transfer"]'); await ap.waitForTimeout(700);   // Gymon copié : collé d'un seul toucher
+  const got = await ap.evaluate(() => ({n:S.workouts.length, stage:S.profile.creature && S.profile.creature.stage, fid:S.profile.creature && S.profile.creature.fidelity, name:S.profile.creature && S.profile.creature.name, moved:!!S.profile.movedAt, hint:!!document.querySelector(".moved-hint")}));
+  ok(got.n === src.S.workouts.length && got.stage === src.S.profile.creature.stage && got.fid === src.S.profile.creature.fidelity && got.name === "Rocky" && !got.hint,
+    "app iPhone : « Tu avais déjà un Gymon ? » colle d'un seul toucher séances, stade, fidélité et nom ; pas de rappel dans l'app", got);
+  // Presse-papiers refusé ou vide : la case à coller à la main apparaît et fonctionne
+  const actx2 = await b.newContext({...devices["iPhone 13"]}), ap2 = await actx2.newPage(); ap2.on("pageerror", e => errs.push(e.message));
+  await ap2.addInitScript(BRIDGE); await ap2.addInitScript(CLIP); await ap2.goto(URL); await ap2.waitForTimeout(400);
+  await ap2.evaluate(() => { window.__deny = true; }); await ap2.click('#sheet [data-act="nat-transfer"]'); await ap2.waitForTimeout(200);
+  const steps = await ap2.evaluate(() => /Récupérer mon Gymon/.test(document.getElementById("sheet-in").textContent) && document.getElementById("nat-paste-box").hidden);
+  await ap2.click('#sheet [data-act="nat-paste"]'); await ap2.waitForTimeout(200);
+  const vis = await ap2.isVisible("#imp-txt"); await ap2.fill("#imp-txt", cp.clip); await ap2.click('#sheet [data-act="do-import"]'); await ap2.waitForTimeout(700);
+  const got2 = await ap2.evaluate(() => S.workouts.length);
+  ok(steps && vis && got2 === src.S.workouts.length, "app iPhone : presse-papiers refusé → étapes, puis case à coller à la main, qui récupère le Gymon", {steps, vis, got2});
+  // Android avec Chrome : l'app partage les données de Chrome, rien à copier ; autre navigateur Android : parcours copier-coller
+  const and = await wp.evaluate(() => { const set = ua => Object.defineProperty(navigator, "userAgent", {configurable:true, get:() => ua}), r = {};
+    set("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
+    ACT["to-app"](); r.chrome = document.querySelector("#sheet").textContent; closeSheet();
+    set("Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36");
+    ACT["to-app"](); r.samsung = document.querySelector("#sheet").textContent; closeSheet(); return r; });
+  ok(/déjà là/.test(and.chrome) && /Chrome/.test(and.chrome) && /Coller mon Gymon/.test(and.samsung) && !/déjà là/.test(and.samsung),
+    "web Android : avec Chrome, le Gymon est déjà dans l'app ; autre navigateur, copier-coller", {chrome:and.chrome.slice(0, 140), samsung:and.samsung.slice(0, 140)});
+
+  // 9. Fin du test web (19 déc. 2026) : grand écran de merci à chaque ouverture, liens iPhone et Android (par e-mail), copier-coller en avant
+  const mg = await wp.evaluate(async () => { closeSheet(); Object.defineProperty(navigator, "userAgent", {configurable:true, get:() => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"});
+    let after = 0; migrScreen(() => after++); const sh = document.querySelector("#sheet-in"), r = {};
+    r.migr = sh.classList.contains("migr") && sheetLocked; r.title = /Merci pour ton aide sur le test de cette première version/.test(sh.textContent);
+    r.ios = !!sh.querySelector('a[href*="apps.apple.com"]'); r.mail = (sh.querySelector('a[href^="mailto:"]') || {}).href || "";
+    r.first = sh.querySelector(".migr-b h3").textContent; window.__clip = ""; const btn = sh.querySelector('[data-act="to-app-copy"]'); btn.click(); await new Promise(z => setTimeout(z, 50));
+    r.copied = JSON.parse(window.__clip).app === "carnet-fonte" && /copié/.test(btn.textContent);
+    document.getElementById("sheet").click(); r.stillOpen = !document.getElementById("sheet").hidden;
+    sh.querySelector('[data-act="close"]').click(); r.after = after; r.closed = document.getElementById("sheet").hidden; return r; });
+  ok(mg.migr && mg.title && mg.ios && /gymon\.contact@gmail\.com\?subject=/.test(mg.mail) && /iPhone/.test(mg.first) && mg.copied && mg.stillOpen && mg.closed && mg.after === 1,
+    "web : écran de merci en grand, App Store, accès Android par e-mail, « Copier mon Gymon » en premier ; ne se ferme que par un bouton, puis la suite du démarrage", mg);
+  const mgApp = await ap.evaluate(() => { closeSheet(); migrScreen(); return {on: MIGR_ON, open: !document.getElementById("sheet").hidden, btn: (tab = "reglages", render(), !!document.querySelector('#view [data-act="nat-transfer"]'))}; });
+  ok(!mgApp.on && !mgApp.open && mgApp.btn, "app iPhone : jamais l'écran de migration ; Réglages › « Récupérer mon Gymon (coller) » en évidence", mgApp);
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
