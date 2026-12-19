@@ -1057,7 +1057,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-18 c";
+const APP_VERSION = "2026-12-19 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -5990,6 +5990,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-19", t:"📲 Passer à l'app en deux gestes", x:"Réglages › « Passer à l'app » › « Copier mon Gymon », puis dans l'app : « Tu avais déjà un Gymon ? › Coller mon Gymon ». Séances, stade, fidélité, programmes et photos arrivent d'un coup, sans fichier ni serveur. Le fichier de sauvegarde reste possible."},
   {d:"2026-12-18", t:"📐 Page séance mieux rangée", x:"Les cases kg et reps sont alignées sur la même ligne, les colonnes ont la même largeur d'un exercice à l'autre, et sur les petits écrans plus rien n'est coupé : charges, séries précédentes, titres d'exercices et boutons."},
   {d:"2026-12-18", t:"⇄ Exercices unilatéraux mieux suivis", x:"Les exercices qui se font un côté à la fois (à un bras, à une jambe, squat bulgare, curl concentré…) le sont maintenant d'office, avec un repère orange « Un côté à la fois » en séance : note la charge et les reps d'un seul côté (rappelé sous chaque charge, « kg / côté »), le volume compte les deux. Tu passes une presse ou une machine en unilatéral ? Le coach convertit ta charge (environ 55 % du total par côté), et ton niveau de force en tient compte."},
   {d:"2026-12-13", t:"💡 La boîte à idées arrive par e-mail", x:"Une idée, un manque, un bug ? L'ampoule en haut de l'écran prépare ton message dans ta messagerie, directement adressé à l'équipe Gymon. Il ne part que si tu l'envoies."},
@@ -6930,7 +6931,7 @@ function viewSettings(){
       <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button>
         <label class="btn sm" for="gravl-file">Importer depuis Gravl (CSV)</label><input id="gravl-file" class="vh" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain"></div>
       <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (" + (PLATFORM === "android" ? "Google" : "iCloud") + ") si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
-      ${!IN_STORE_APP && (storeLink("ios") || storeLink("android")) ? `<div class="alert row" style="align-items:flex-start;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b>${storeLink("ios") ? ` · <a href="${esc(storeLink("ios"))}" target="_blank" rel="noopener">App Store</a>` : ""}${storeLink("android") ? ` · <a href="${esc(storeLink("android"))}" target="_blank" rel="noopener">Google Play</a>` : ""}. Pour y emmener ton Gymon : « Sauvegarder mes données » ici, puis « Récupérer mon Gymon » au premier lancement de l'app.</span></div>` : ""}
+      ${!IN_STORE_APP && (uaIOS() || uaAndroid()) ? `<div class="alert row" style="align-items:center;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b> ${uaChromeAndroid() ? "et y retrouve ton Gymon tout seul" : "et ton Gymon peut t'y suivre"}.</span><button class="btn sm primary" data-act="to-app">Passer à l'app</button></div>` : ""}
       <label class="row" style="gap:10px;align-items:flex-start" ${IN_STORE_APP ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
     </section>
@@ -8241,13 +8242,12 @@ function storeHint(){
   const url = p && storeLink(p); if(!url || Date.now() - (S.profile.storeHintTs || 0) < 3*864e5) return "";
   const store = p === "ios" ? "l'App Store" : "Google Play";
   return `<div class="alert row store-hint" style="align-items:flex-start;gap:8px;margin-bottom:12px"><span style="flex:1">📲 <b>Gymon est sur ${store} !</b> Cette version web ne reçoit plus de nouveautés : passe à l'app, ton Gymon vient avec toi.
-    <ol class="small nat-steps" style="margin-top:8px"><li><button class="btn sm" data-act="export">Sauvegarder mes données</button> (garde le fichier)</li>
-    <li><a href="${esc(url)}" target="_blank" rel="noopener"><b>Installer Gymon depuis ${store}</b></a></li>
-    <li>Au premier lancement de l'app : « Tu avais déjà un Gymon ? », puis choisis le fichier.</li></ol></span>
+    <span class="row wrap" style="gap:8px;margin-top:8px"><button class="btn sm primary" data-act="to-app">Passer à l'app</button></span></span>
     <button class="tbtn" data-act="store-off" aria-label="Masquer">✕</button></div>`;
 }
 ACT["store-off"] = () => { S.profile.storeHintTs = Date.now(); touchProfile(); render(); };
 function installHint(){
+  const mv = movedHint(); if(mv) return mv;
   const sh = storeHint(); if(sh) return sh;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
   if(isInstalled() || S.profile.installHintOff || !(ios || android)) return "";
@@ -8256,6 +8256,43 @@ function installHint(){
     <button class="tbtn" data-act="install-off" aria-label="Masquer">✕</button></div>`;
 }
 ACT["install-off"] = () => { S.profile.installHintOff = true; touchProfile(); render(); };
+
+/* Passage de la version web à l'app des stores (19 déc. 2026). Rien ne passe par un serveur.
+   Android (Chrome) : l'app du Play Store affiche ce site dans Chrome et retrouve donc les mêmes données, sans rien faire.
+   iPhone (et autre navigateur Android) : l'app a son propre stockage ; on copie la sauvegarde dans le presse-papiers,
+   l'app la colle au premier lancement (« Tu avais déjà un Gymon ? »). Le fichier de sauvegarde reste le secours. */
+const uaIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent), uaAndroid = () => /Android/.test(navigator.userAgent);
+const uaChromeAndroid = () => uaAndroid() && /Chrome\//.test(navigator.userAgent) && !/SamsungBrowser|Firefox|OPR|EdgA|YaBrowser|DuckDuckGo|Brave|wv\)/.test(navigator.userAgent);
+function movedHint(){
+  if(IN_STORE_APP || !S.profile.movedAt || S.profile.movedOff) return "";
+  return `<div class="alert row moved-hint" style="align-items:flex-start;gap:8px;margin-bottom:12px"><span style="flex:1">📲 <b>Ton Gymon est parti dans l'app</b> le ${esc(fmtDate(S.profile.movedAt, {day:"numeric", month:"long"}))}. S'il y est bien arrivé, continue là-bas : ce que tu notes ici n'y passera pas.
+    <span class="row wrap" style="gap:8px;margin-top:8px"><button class="btn sm" data-act="to-app">Revoir le transfert</button></span></span>
+    <button class="tbtn" data-act="moved-off" aria-label="Masquer">✕</button></div>`;
+}
+ACT["moved-off"] = () => { S.profile.movedOff = true; touchProfile(); render(); };
+ACT["to-app"] = () => {
+  const auto = uaChromeAndroid(), p = uaIOS() ? "ios" : uaAndroid() ? "android" : "", url = p && storeLink(p), store = p === "ios" ? "l'App Store" : p === "android" ? "Google Play" : "";
+  const get = url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><b>Installe Gymon depuis ${store}</b></a>` : `Installe l'app Gymon${p === "ios" ? " (TestFlight si tu es testeur)" : p === "android" ? " (test Google Play si tu es testeur)" : " sur ton téléphone"}`;
+  const busy = A() ? `<p class="alert warn small" style="margin:0">Termine d'abord ta séance en cours : elle ne part pas avec.</p>` : "";
+  openSheet(auto ? `<h3>📲 Passer à l'app</h3>
+    <p class="small muted" style="margin:0">Sur ce téléphone, rien à transférer : l'app Gymon s'ouvre avec Chrome et y retrouve ton Gymon, avec ses séances, son stade et sa fidélité.</p>${busy}
+    <ol class="small nat-steps"><li>${get}.</li><li>Ouvre-la : ton Gymon est déjà là.</li>
+      <li>Si elle t'accueille avec un nouvel œuf, choisis « Tu avais déjà un Gymon ? », puis colle ce que copie le bouton ci-dessous.</li></ol>
+    <div class="row"><button class="btn" style="flex:1" data-act="to-app-copy">Copier mon Gymon</button><button class="btn" style="flex:1" data-act="export">Sauvegarder d'abord</button></div>
+    <button class="btn ghost" data-act="close">Fermer</button>`
+  : `<h3>📲 Passer à l'app</h3>
+    <p class="small muted" style="margin:0">Ton Gymon part avec tout : séances, stade, fidélité, programmes, amis, notes et photos. Il passe par le presse-papiers de ce téléphone, jamais par un serveur.</p>${busy}
+    <ol class="small nat-steps"><li><button class="btn sm primary" data-act="to-app-copy">Copier mon Gymon</button></li><li>${get}, puis ouvre-la.</li>
+      <li>Au premier écran : « Tu avais déjà un Gymon ? › <b>Coller mon Gymon</b> ».</li></ol>
+    <p class="small muted" style="margin:0">Le presse-papiers ne garde qu'une chose : ne copie rien d'autre entre-temps. Pas de bouton « Coller » dans ton app ? Réglages › Restaurer une sauvegarde, colle dans la case. Autre téléphone : enregistre le fichier de sauvegarde et choisis-le dans l'app.</p>
+    <button class="btn" data-act="export">Enregistrer le fichier</button>
+    <button class="btn ghost" data-act="close">Fermer</button>`);
+};
+ACT["to-app-copy"] = () => {
+  const t = exportText(), done = () => { S.profile.movedAt = Date.now(); S.profile.movedOff = false; S.profile.lastExport = Date.now(); touchProfile(); toast("Gymon copié : colle-le dans l'app"); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => toast("Copie impossible : enregistre le fichier de sauvegarde"));
+  else toast("Copie impossible : enregistre le fichier de sauvegarde");
+};
 
 /* ---------- Premier lancement : poids, taille, référence de force ---------- */
 let obTransfer = false;
@@ -8276,12 +8313,23 @@ function onboarding(){
 ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = false;
   openSheet(`<h3>📲 Récupérer mon Gymon</h3>
     <p class="small muted" style="margin:0">Il arrive avec tout : séances, stade, fidélité, aura, programmes, amis, notes et photos.</p>
-    <ol class="small nat-steps"><li>Ouvre ton ancien Gymon, là où il vit : Safari, Chrome ou ton ancien téléphone.</li>
-      <li>Réglages ⚙️ › <b>Sauvegarder mes données</b> › <b>Enregistrer le fichier</b> (Fichiers, iCloud Drive, Google Drive ou e-mail).</li>
-      <li>Reviens ici et choisis ce fichier.</li></ol>
-    <label class="btn primary" for="imp-file">Choisir le fichier</label><input id="imp-file" class="vh" type="file" accept=".json,application/json,text/plain">
+    <ol class="small nat-steps"><li>Ouvre ton ancien Gymon, là où il vit (Safari, Chrome…) : Réglages ⚙️ › <b>Passer à l'app</b> › <b>Copier mon Gymon</b>.</li>
+      <li>Reviens ici et touche « Coller mon Gymon ».</li></ol>
+    <button class="btn primary" data-act="nat-paste">Coller mon Gymon</button>
+    <div id="nat-paste-box" hidden>
+      <p class="small muted" style="margin:0">Appuie longuement dans la case, puis « Coller ».</p>
+      <textarea id="imp-txt" placeholder='{"app":"carnet-fonte", …}'></textarea>
+      <button class="btn" data-act="do-import">Récupérer</button></div>
+    <p class="small muted" style="margin:0">Ancien téléphone, ou fichier de sauvegarde déjà enregistré :</p>
+    <label class="btn" for="imp-file">Choisir le fichier</label><input id="imp-file" class="vh" type="file" accept=".json,application/json,text/plain">
     <p class="small muted" style="margin:0">Plus tard, c'est aussi possible : Réglages › Restaurer une sauvegarde.</p>
     <button class="btn ghost" data-act="close">Commencer avec un nouvel œuf</button>`, () => { if(!S.profile.tutoDone) setTimeout(() => showTuto(0), 250); });
+};
+// Lecture du presse-papiers sur un toucher : iOS demande l'accord (« Coller »). Refus, vide ou autre chose : la case à coller à la main.
+ACT["nat-paste"] = () => {
+  const box = () => { const b = document.getElementById("nat-paste-box"); if(b){ b.hidden = false; b.style.cssText = "display:flex;flex-direction:column;gap:8px"; const t = document.getElementById("imp-txt"); if(t) t.focus(); } };
+  const rd = navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error("no clipboard"));
+  rd.then(t => { if(t && /"app"\s*:\s*"carnet-fonte"/.test(t)) importText(t); else { toast("Rien de Gymon dans le presse-papiers"); box(); } }, box);
 };
 ACT["ob-save"] = () => {
   const bw = num(document.getElementById("ob-bw").value), ht = num(document.getElementById("ob-height").value);
