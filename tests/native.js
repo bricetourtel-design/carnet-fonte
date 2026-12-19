@@ -174,20 +174,19 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
   const actx = await b.newContext({...devices["iPhone 13"]}), ap = await actx.newPage(); ap.on("pageerror", e => errs.push(e.message));
   await ap.addInitScript(BRIDGE); await ap.addInitScript(CLIP); await ap.goto(URL); await ap.waitForTimeout(400);
   await ap.evaluate(t => { window.__clip = t; }, cp.clip);
-  await ap.click('#sheet [data-act="nat-transfer"]'); await ap.waitForTimeout(200);
-  const boxHidden = await ap.evaluate(() => document.getElementById("nat-paste-box").hidden && getComputedStyle(document.getElementById("nat-paste-box")).display === "none");
-  await ap.click('#sheet [data-act="nat-paste"]'); await ap.waitForTimeout(700);
+  await ap.click('#sheet [data-act="nat-transfer"]'); await ap.waitForTimeout(700);   // Gymon copié : collé d'un seul toucher
   const got = await ap.evaluate(() => ({n:S.workouts.length, stage:S.profile.creature && S.profile.creature.stage, fid:S.profile.creature && S.profile.creature.fidelity, name:S.profile.creature && S.profile.creature.name, moved:!!S.profile.movedAt, hint:!!document.querySelector(".moved-hint")}));
-  ok(boxHidden && got.n === src.S.workouts.length && got.stage === src.S.profile.creature.stage && got.fid === src.S.profile.creature.fidelity && got.name === "Rocky" && !got.hint,
-    "app iPhone : « Coller mon Gymon » récupère séances, stade, fidélité et nom ; pas de rappel dans l'app", got);
+  ok(got.n === src.S.workouts.length && got.stage === src.S.profile.creature.stage && got.fid === src.S.profile.creature.fidelity && got.name === "Rocky" && !got.hint,
+    "app iPhone : « Tu avais déjà un Gymon ? » colle d'un seul toucher séances, stade, fidélité et nom ; pas de rappel dans l'app", got);
   // Presse-papiers refusé ou vide : la case à coller à la main apparaît et fonctionne
   const actx2 = await b.newContext({...devices["iPhone 13"]}), ap2 = await actx2.newPage(); ap2.on("pageerror", e => errs.push(e.message));
   await ap2.addInitScript(BRIDGE); await ap2.addInitScript(CLIP); await ap2.goto(URL); await ap2.waitForTimeout(400);
   await ap2.evaluate(() => { window.__deny = true; }); await ap2.click('#sheet [data-act="nat-transfer"]'); await ap2.waitForTimeout(200);
+  const steps = await ap2.evaluate(() => /Récupérer mon Gymon/.test(document.getElementById("sheet-in").textContent) && document.getElementById("nat-paste-box").hidden);
   await ap2.click('#sheet [data-act="nat-paste"]'); await ap2.waitForTimeout(200);
   const vis = await ap2.isVisible("#imp-txt"); await ap2.fill("#imp-txt", cp.clip); await ap2.click('#sheet [data-act="do-import"]'); await ap2.waitForTimeout(700);
   const got2 = await ap2.evaluate(() => S.workouts.length);
-  ok(vis && got2 === src.S.workouts.length, "app iPhone : presse-papiers refusé → case à coller à la main, qui récupère le Gymon", {vis, got2});
+  ok(steps && vis && got2 === src.S.workouts.length, "app iPhone : presse-papiers refusé → étapes, puis case à coller à la main, qui récupère le Gymon", {steps, vis, got2});
   // Android avec Chrome : l'app partage les données de Chrome, rien à copier ; autre navigateur Android : parcours copier-coller
   const and = await wp.evaluate(() => { const set = ua => Object.defineProperty(navigator, "userAgent", {configurable:true, get:() => ua}), r = {};
     set("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");

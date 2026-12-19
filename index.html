@@ -1062,7 +1062,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-19 b";
+const APP_VERSION = "2026-12-19 c";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -8351,7 +8351,13 @@ function onboarding(){
     () => { S.profile.onboarded = true; touchProfile(); if(!S.profile.tutoDone && !obTransfer) setTimeout(() => showTuto(0), 250); });
 }
 // Transfert depuis la version web (6 déc. 2026) : la sauvegarde habituelle, choisie au premier lancement de l'app. Rien ne passe par un serveur.
+// Un seul toucher : si un Gymon a été copié (« Copier mon Gymon »), il est collé tout de suite ; sinon, les étapes et les autres moyens
+const isGymonText = t => typeof t === "string" && /"app"\s*:\s*"carnet-fonte"/.test(t);
+const clipRead = () => navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error("no clipboard"));
 ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = false;
+  clipRead().then(t => { if(isGymonText(t)) importText(t); else natTransferSheet(); }, () => natTransferSheet());
+};
+function natTransferSheet(){
   openSheet(`<h3>📲 Récupérer mon Gymon</h3>
     <p class="small muted" style="margin:0">Il arrive avec tout : séances, stade, fidélité, aura, programmes, amis, notes et photos.</p>
     <ol class="small nat-steps"><li>Ouvre ton ancien Gymon, là où il vit (Safari, Chrome…) : Réglages ⚙️ › <b>Passer à l'app</b> › <b>Copier mon Gymon</b>.</li>
@@ -8365,12 +8371,11 @@ ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = fals
     <label class="btn" for="imp-file">Choisir le fichier</label><input id="imp-file" class="vh" type="file" accept=".json,application/json,text/plain">
     <p class="small muted" style="margin:0">Plus tard, c'est aussi possible : Réglages › Restaurer une sauvegarde.</p>
     <button class="btn ghost" data-act="close">Commencer avec un nouvel œuf</button>`, () => { if(!S.profile.tutoDone) setTimeout(() => showTuto(0), 250); });
-};
+}
 // Lecture du presse-papiers sur un toucher : iOS demande l'accord (« Coller »). Refus, vide ou autre chose : la case à coller à la main.
 ACT["nat-paste"] = () => {
   const box = () => { const b = document.getElementById("nat-paste-box"); if(b){ b.hidden = false; b.style.cssText = "display:flex;flex-direction:column;gap:8px"; } const t = document.getElementById("imp-txt"); if(t) t.focus(); };
-  const rd = navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error("no clipboard"));
-  rd.then(t => { if(t && /"app"\s*:\s*"carnet-fonte"/.test(t)) importText(t); else { toast("Rien de Gymon dans le presse-papiers"); box(); } }, box);
+  clipRead().then(t => { if(isGymonText(t)) importText(t); else { toast("Rien de Gymon dans le presse-papiers"); box(); } }, box);
 };
 ACT["ob-save"] = () => {
   const bw = num(document.getElementById("ob-bw").value), ht = num(document.getElementById("ob-height").value);
