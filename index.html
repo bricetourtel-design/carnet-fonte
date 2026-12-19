@@ -276,6 +276,7 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 .duo-x{font-size:22px;align-self:center}
 @keyframes duo{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .qr-box{background:#fff;border-radius:16px;padding:10px;display:flex;justify-content:center}.qr-box .qr{width:100%;max-width:300px;height:auto}
+.invite-gy{display:flex;justify-content:center}.invite-gy svg{width:120px;height:auto}
 .qr-txt{width:100%;min-height:70px;font-size:12px;font-family:ui-monospace,monospace;margin:6px 0}
 .scan-box{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}.scan-box video{width:100%;height:100%;object-fit:cover;display:block}
 .scan-frame{position:absolute;inset:14%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
@@ -1057,7 +1058,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-18 c";
+const APP_VERSION = "2026-12-19 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -5094,6 +5095,7 @@ const AURA_SRC = {
   variety:{e:"🌈", l:"Plein d'attentions", d:3, cap:1, hint:"Câlin, repas, douche… tu me gâtes aujourd'hui !", sec:"Plusieurs gestes différents dans la même journée."},
   duo:{e:"🤝", l:"Séance en duo", d:10, cap:2, hint:"Ton pote est trop cool !", sec:"S'entraîner en duo avec un ami."},
   duoNew:{e:"🆕", l:"Nouveau pote", d:5, cap:1, hint:"Un nouveau copain Gymon ! Le monde s'agrandit.", sec:"Un duo avec un nouveau pote : encore mieux."},
+  share:{e:"📣", l:"Gymon partagé", d:5, cap:1, hint:"Tu parles de moi à tes potes ? Je rayonne ✨", sec:"Faire connaître Gymon à ses amis (une fois par semaine)."},
   maitre:{e:"👑", l:"Maître du duo", d:3, cap:1, hint:"C'est toi qui menais la séance ? Trop fort !", sec:"Être le maître d'un duo."},
   contract:{e:"🏆", l:"Contrat rempli", d:20, cap:1, hint:"Promesse tenue ! Regarde le ciel !", sec:"Remplir le contrat du Pr Noxwell : énorme bonus."},
   prof:{e:"🧪", l:"Programme du professeur", d:2, cap:1, hint:"Le programme du professeur ! Je me sens… scientifique.", sec:"Suivre une séance du programme du Pr Noxwell."},
@@ -5362,6 +5364,35 @@ function shareSend(){
   if(NATIVE){ blobB64(shareFile).then(b => natShareFile("gymon.png", b, null, "Mon Gymon", text)).catch(e => { if(!natCanceled(e)) toast("Partage impossible"); }); return; }
   if(navigator.canShare && navigator.canShare({files:[shareFile]})) navigator.share({files:[shareFile], text}).catch(() => {});
   else { const a = document.createElement("a"); a.href = URL.createObjectURL(shareFile); a.download = "gymon.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée"); }
+}
+
+/* ---------- Faire connaître Gymon (19 déc. 2026, décision du propriétaire) ----------
+   Après une bonne séance, une fenêtre propose de partager l'app aux amis de la salle. Partager donne de l'aura sans rien vérifier
+   (l'aura est cosmétique), une fois par semaine au plus. Pas de pub tous les jours : 5 fenêtres au plus par joueur, la première
+   dès la 2e séance, puis 15 jours au moins entre deux. Lien : fiche App Store dans l'app iPhone, sinon le site. Rien ne part sans le joueur. */
+const INVITE = {max:5, from:2, gapDays:15, auraDays:7};
+function inviteDue(w){
+  const c = creatureState(), p = S.profile.invite || {};
+  if(!w || !c || c.dead || c.stage < 2 || S.profile.active || /correcte|dessous/.test((w.rating || {}).label || "")) return false;
+  if((p.n || 0) >= INVITE.max || S.workouts.length < INVITE.from) return false;
+  return !p.t || Date.now() - p.t >= INVITE.gapDays * 86400000;
+}
+function inviteSheet(){
+  const p = S.profile.invite = S.profile.invite || {}; p.n = (p.n || 0) + 1; p.t = Date.now(); touchProfile();
+  const c = creatureState(), nm = c.name || "Ton Gymon";
+  openSheet(`<div class="invite-gy">${creatureSVG(c, true)}</div>
+    <h3>Tes potes de la salle connaissent Gymon ?</h3>
+    <p style="margin:0">Partage Gymon à tous tes amis qui vont à la salle : ${esc(nm)} gagne de l'aura ✨</p>
+    <button class="btn primary" data-act="invite-share">📣 Partager Gymon</button><button class="btn" data-act="close">Plus tard</button>`);
+}
+function inviteShare(){
+  const p = S.profile.invite = S.profile.invite || {}, c = creatureState();
+  if(!p.r || Date.now() - p.r >= INVITE.auraDays * 86400000){ p.r = Date.now(); auraAdd(c, "share"); touchProfile(); }
+  closeSheet(); render();
+  const title = "Gymon", url = shareLink(), text = "Je m'entraîne avec Gymon, le carnet de muscu dont le Gymon grandit à chaque séance 💪 Rejoins-moi !";
+  if(NATIVE){ nat("Share", "share", {title, dialogTitle:title, text, ...(url ? {url} : {})}).catch(() => {}); return; }
+  if(navigator.share){ navigator.share({title, text, url}).catch(() => {}); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(`${text} ${url}`) : Promise.reject()).then(() => toast("Lien copié : envoie-le à tes amis"), () => toast(url));
 }
 
 /* ---------- Célébration de fin de séance et évolution en plein écran ---------- */
@@ -7071,7 +7102,7 @@ function finishWorkout(){
     : cr ? `<button class="cr-meal" data-act="cr-see">${creatureSVG(creatureState(), true)}<span><b>${cr.evolved ? "Ton Gymon a évolué !" : "Ton Gymon a mangé"}</b>
       ${fmtVol(cr.vol)} soulevés · satiété ${Math.round(cr.satBefore)} → ${Math.round(cr.satAfter)} %${(cr.fridge||[]).length ? ` · au frigo : ${cr.fridge.map(x => x.k === "poulet" || x.k === "or" ? FOODS[x.k].e + " " + fmtVol(x.kg) : FOODS[x.k].e).join(", ")}` : ""}${cr.ups.length ? ` · plus musclé : ${cr.ups.join(", ").toLowerCase()}` : ""}</span></button>` : ""}
     ${w.prs.length ? `<p style="margin:0">Nouveau record sur ${w.prs.map(id=>"<b>"+esc(exById(id).name)+"</b>").join(", ")}.</p>` : ""}
-    <button class="btn primary" data-act="close">Fermer</button>`);
+    <button class="btn primary" data-act="close">Fermer</button>`, () => { if(inviteDue(w)) setTimeout(() => { if(document.getElementById("sheet").hidden && inviteDue(w)) inviteSheet(); }, 350); });
   celebrate(w, cr);
 }
 
@@ -7189,6 +7220,7 @@ const ACT = {
     if(!v){ toast("Écris un nom"); return; } const cn = creatureState(); if(cn.name !== v) memAdd(cn, null, `Il s'appelle désormais ${v}.`, Date.now(), "✏️"); cn.name = v; touchProfile(); closeSheet(); render(); toast(`Bienvenue ${v} !`); },
   share: b => shareSheet(b.dataset.k || "week"),
   "share-go": () => shareSend(),
+  "invite-share": () => inviteShare(),
   "celeb-close": () => celebClose(),
   "kcal-info": b => { const w = S.workouts.find(x => x.id === b.dataset.id), k = w && wCalories(w); if(!k) return;
     const old = document.getElementById("kcal-why"); if(old){ old.remove(); return; }

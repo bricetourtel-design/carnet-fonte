@@ -785,6 +785,23 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     S.profile.friends = fr0; S.profile.firstName = nm; S.profile.creature = JSON.parse(saved); saveLocal(); render(); return r; });
   ok(cmp.shrimp.every(Boolean), "crevettes dorées 🍤 : périmées au bout de 2 jours (le poulet du même jour non)", cmp.shrimp);
   ok(cmp.sheet && cmp.svgs === 2 && cmp.rows === 3 + 7 && cmp.poids && cmp.seen && cmp.back, "Sociabiliser : toucher un ami compare les deux Gymon côte à côte (poids, taille, séances, 7 groupes de muscles), retour à la liste", cmp);
+  // Faire connaître Gymon (19 déc. 2026) : 5 fenêtres au plus, dès la 2e séance, 15 jours entre deux, après une bonne séance ; aura une fois par semaine
+  const inv = await p.evaluate(() => {
+    const saved = JSON.stringify(S.profile.creature), ws = S.workouts, iv = S.profile.invite, c = creatureState(), good = {rating:{label:"Très bonne séance"}}, D = 86400000, r = {};
+    c.dead = null; c.stage = Math.max(2, c.stage); c.aura = 50; c.auraT = Date.now(); c.auraDay = null;
+    const W = id => ({id, name:"S", start:Date.now() - D, end:Date.now() - D + 3600000, exercises:[], prs:[]});
+    S.profile.invite = {}; S.workouts = [W("i1")]; r.one = inviteDue(good);
+    S.workouts = [W("i1"), W("i2")]; r.two = inviteDue(good); r.bad = inviteDue({rating:{label:"Séance correcte"}});
+    inviteSheet(); r.sheet = /Partager Gymon/.test(document.getElementById("sheet-in").textContent); r.again = inviteDue(good);
+    let a = c.aura; inviteShare(); r.gain = c.aura - a; r.closed = document.getElementById("sheet").hidden;
+    a = c.aura; c.auraDay = null; inviteShare(); r.week = c.aura - a;
+    S.profile.invite = {n:4, t:Date.now() - 16 * D}; r.fifth = inviteDue(good);
+    S.profile.invite = {n:1, t:Date.now() - 14 * D}; r.d14 = inviteDue(good);
+    S.profile.invite = {n:5, t:Date.now() - 90 * D}; r.sixth = inviteDue(good);
+    S.workouts = ws; S.profile.invite = iv; S.profile.creature = JSON.parse(saved); saveLocal(); render(); return r; });
+  ok(!inv.one && inv.two && !inv.bad && inv.sheet && !inv.again, "partager Gymon : fenêtre dès la 2e séance, après une bonne séance, pas deux fois de suite", inv);
+  ok(inv.gain > 0 && inv.closed && inv.week === 0, "partager Gymon : de l'aura sans vérification, une fois par semaine au plus", inv);
+  ok(inv.fifth && !inv.d14 && !inv.sixth, "partager Gymon : 15 jours entre deux fenêtres, 5 au plus", inv);
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de la créature passent");
