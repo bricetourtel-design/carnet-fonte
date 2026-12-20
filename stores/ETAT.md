@@ -34,7 +34,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 ## Suivi des mails (gymon.contact@gmail.com)
 
 Tâche programmée toutes les 4 h (20 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
-Dernière vérification des mails : 2026-12-20T12:55Z (1.0.3 build 10 soumise, en attente ; seul avertissement : SDK iOS 27 en avril 2027).
+Dernière vérification des mails : 2026-12-20T16:57Z (rien de nouveau ; 1.0.3 build 10 en attente de vérification Apple).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
