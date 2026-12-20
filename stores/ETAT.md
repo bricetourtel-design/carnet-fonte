@@ -31,6 +31,11 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Signature | Archive non signée, signature App Store gérée par Apple à l'export (aucun appareil ni certificat à garder) |
 | Règle Apple | Ne pas citer Android ni Google Play dans l'app iPhone ni dans sa fiche (`NATIVE`/`PLATFORM`) |
 
+## Suivi des mails (gymon.contact@gmail.com)
+
+Tâche programmée toutes les 4 h (20 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
+Dernière vérification des mails : 2026-12-20T12:55Z (1.0.3 build 10 soumise, en attente ; seul avertissement : SDK iOS 27 en avril 2027).
+
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
 - **Données** : 6 déc. 2026, à la demande du propriétaire, **plus aucune statistique dans les apps des stores** (`IN_STORE_APP` : app iPhone et app Android TWA, détectée par le référent `android-app://fr.carnetfonte.app`). GoatCounter ne reste que sur la version web des testeurs. **À faire dans la Play Console : Sécurité des données › « Aucune donnée collectée »** (la déclaration du 6 déc. disait « Interactions avec l'appli, Analyse, facultatives »). App Store : étiquette « Données non collectées ». Aucun compte, aucune autre donnée collectée.
