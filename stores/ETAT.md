@@ -15,7 +15,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (GitHub Pages activé le 13 déc. 2026, fichier en ligne : plein écran) (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
-## App Store — Gymon 1.0 en ligne (14 déc. 2026)
+## App Store — Gymon 1.0.3 acceptée (20 déc. 2026)
 
 | Élément | État |
 | --- | --- |
@@ -26,7 +26,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Version | 13 déc. 2026 : 1.0 build 3, puis build 4 (main 8536c5f) sur TestFlight ; build 4 choisi pour la vérification |
 | Fiche | Remplie par le workflow « iOS : fiche App Store » : textes `stores/metadata/fr-FR/` et `apple/`, 4 captures refaites depuis l'app (1290 × 2796), Santé et forme / Style de vie, copyright « 2026 Gymon », classification 4+ (`fastlane/age.json`, santé et bien-être : oui), contenus tiers déclarés (photos libres) |
 | Déclaré à la main (13 déc.) | Prix 0 € ; France, Belgique, Suisse, Luxembourg, Canada ; confidentialité « Données non collectées » ; DSA non professionnel |
-| Vérification | 1.0 (build 4) acceptée par Apple le 13 déc. 2026 (23 h UTC), en vente (READY_FOR_SALE) ; publication automatique. 1.0.1 (build 5, transfert complet) sur TestFlight. Une 1.0.2 a ensuite été approuvée par Apple (train 1.0.1 fermé). 19 déc. 2026 : **1.0.3** envoyée sur TestFlight depuis main 606c165 (fin du test web, « Coller mon Gymon » d'un seul toucher), puis **build 10** depuis main 1f5ac6f (+ fenêtre « Partager Gymon » contre de l'aura) ; c'est le build 10 à envoyer en vérification, sur accord du propriétaire. **20 déc. 2026 : 1.0.3 (build 10) envoyée à la vérification d'Apple** (workflow « iOS : fiche App Store », action soumettre, depuis la branche claude/lucid-fermat-la5xv4 ; Nouveautés dans `metadata/fr-FR/apple/release_notes.txt`) ; publication automatique à l'acceptation. Risque signalé : aura donnée pour un partage (règle 3.2.2) |
+| Vérification | 1.0 (build 4) acceptée par Apple le 13 déc. 2026 (23 h UTC), en vente (READY_FOR_SALE) ; publication automatique. 1.0.1 (build 5, transfert complet) sur TestFlight. Une 1.0.2 a ensuite été approuvée par Apple (train 1.0.1 fermé). 19 déc. 2026 : **1.0.3** envoyée sur TestFlight depuis main 606c165 (fin du test web, « Coller mon Gymon » d'un seul toucher), puis **build 10** depuis main 1f5ac6f (+ fenêtre « Partager Gymon » contre de l'aura) ; c'est le build 10 à envoyer en vérification, sur accord du propriétaire. **20 déc. 2026 : 1.0.3 (build 10) envoyée à la vérification d'Apple** (workflow « iOS : fiche App Store », action soumettre, depuis la branche claude/lucid-fermat-la5xv4 ; Nouveautés dans `metadata/fr-FR/apple/release_notes.txt`) ; publication automatique à l'acceptation. Risque signalé : aura donnée pour un partage (règle 3.2.2). **20 déc. 2026, 21 h 07 UTC : 1.0.3 (build 10) acceptée par Apple**, publication automatique |
 | Avertissement Apple | ITMS-90725 (builds 7, 9, 10) : compilé avec le SDK iOS 26.2 ; **à partir d'avril 2027, envois seulement avec le SDK iOS 27 (Xcode 27)** : mettre à jour l'image macOS du workflow TestFlight avant |
 | Signature | Archive non signée, signature App Store gérée par Apple à l'export (aucun appareil ni certificat à garder) |
 | Règle Apple | Ne pas citer Android ni Google Play dans l'app iPhone ni dans sa fiche (`NATIVE`/`PLATFORM`) |
@@ -34,7 +34,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 ## Suivi des mails (gymon.contact@gmail.com)
 
 Tâche programmée toutes les 4 h (20 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
-Dernière vérification des mails : 2026-12-20T20:57Z (rien de nouveau ; 1.0.3 build 10 en attente de vérification Apple).
+Dernière vérification des mails : 2026-12-21T00:57Z (1.0.3 build 10 acceptée par Apple le 20 déc. à 21 h 07 UTC).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
