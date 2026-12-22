@@ -2124,9 +2124,9 @@ function coach(exId, beforeTs, planned, pre){
     const keepR = lw && num(c.w) > lw && !isBWX(e0) ? {r:Math.max(c.r, Math.min(c.hi, ...same0.sets.filter(x => num(x.w) === lw).map(x => num(x.r))))} : {};
     if(isBWX(e0)){ if(rp < 0.7 && c.r > 1) c = {...c, r:c.r - 1, tag:"Récupération", recLow:true,   // poids du corps (10 déc. 2026) : on ne retire pas de poids, une rep de moins
       why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : ton poids de corps reste la charge, avec une rep de moins pour aujourd'hui.`}; }
-    else if(rp < 0.7){ const w5 = Math.max(st0, roundTo(Math.min(num(c.w), lw || num(c.w)) * 0.95, st0)), lr = lw ? Math.min(...same0.sets.filter(x => num(x.w) === lw).map(x => num(x.r))) : 0, same5 = lw && w5 >= lw;   // l'arrondi au palier annule l'allègement : même charge, une rep de moins
-      c = {...c, w:+w5.toFixed(2), ...keepR, ...(same5 ? {r:Math.max(1, Math.min(c.r, lr - 1))} : {}), tag:"Récupération", recLow:true,
-      why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : ${same5 ? "même charge avec une rep de moins" : "charge un peu plus légère (−5 %)"} pour aujourd'hui, la progression reprend à la prochaine séance.`}; }
+    else if(rp < 0.7){ const w5 = Math.max(st0, roundTo(Math.min(num(c.w), lw || num(c.w)) * 0.95, st0)), same5 = lw && w5 >= lw;   // l'arrondi au palier annule l'allègement : même charge, une rep de moins que l'objectif normal
+      c = {...c, w:+w5.toFixed(2), ...keepR, ...(same5 ? {r:Math.max(1, (keepR.r || c.r) - 1)} : {}), tag:"Récupération", recLow:true,
+      why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : ${same5 ? "même charge, avec une rep de moins que l'objectif normal" : "charge un peu plus légère (−5 %)"} pour aujourd'hui, la progression reprend à la prochaine séance.`}; }
     else if(rp < 0.9 && lw && num(c.w) > lw) c = {...c, w:lw, ...keepR, tag:"Même charge", recLow:true,
       why:`${primOf(e0)} pas encore tout à fait récupéré${/s$/.test(primOf(e0)) ? "s" : ""} (${Math.round(rp * 100)} %) : même charge que la dernière fois, on monte à la prochaine.`}; }
   if(f >= 0.999 || !c.r || c.deload || c.unit === "min") return c;

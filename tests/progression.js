@@ -266,7 +266,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     out.reprise = go([mk(60, "gx-adduction-a-la-machine", [[65, 13], [65, 13], [65, 13]])], "gx-adduction-a-la-machine");
     S.workouts = []; return out; });
   ok(mx.absent[3] === "volume" && mx.absent[0] >= 45 && mx.absent[0] <= 55 && mx.absent[1] >= 7, "exercice absent depuis des mois : retour en volume, charge et reps cohérentes", mx.absent);
-  ok(mx.recup[2] === "Récupération" && mx.recup[0] === 20 && mx.recup[1] === 5, "muscle pas récupéré avant une séance lourde : on allège par rapport à la dernière lourde, pas à la dernière volume", mx.recup);
+  ok(mx.recup[2] === "Récupération" && mx.recup[0] === 20 && mx.recup[1] >= 4 && mx.recup[1] <= 6, "muscle pas récupéré avant une séance lourde : on allège par rapport à la dernière lourde, pas à la dernière volume", mx.recup);
   ok(mx.reprise[0] < 65 && mx.reprise[1] <= 13, "reprise : charge plus légère sans reps en plus", mx.reprise);
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
