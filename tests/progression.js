@@ -257,6 +257,18 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(/allégée/.test(f22.leger) && !/correcte|dessous/.test(f22.leger), "semaine légère suivie : la note ne la reproche pas", f22.leger);
   ok(f22.progres && f22.plateau === 0, "exercice sans charge notée : Progrès s'affiche, pas de faux plateau", {progres:f22.progres, plateau:f22.plateau});
 
+  // Rejeu de séances (22 déc. 2026) : la charge d'une séance volume ne se retrouve jamais avec les reps d'une séance lourde
+  const mx = await p.evaluate(() => { const D = 864e5, n = Date.now(), st = (w, r) => ({w:String(w), r:String(r), done:true}), out = {};
+    const mk = (d, id, sets, feel) => ({id:"m" + d + id, name:"S", start:n - d * D, end:n - d * D + 36e5, prs:[], exercises:[{exId:id, feel:feel || 3, sets:sets.map(x => st(...x))}]});
+    const go = (l, id, pre) => { S.workouts = l; S.profile.ranges = {}; S.profile.exOpts = {}; delete S.profile.lightWeek; fatigueMemo = null; const c = coach(id, undefined, 3, pre || 0); return [num(c.w), c.r, c.tag, c.mode]; };
+    out.absent = go([mk(3, "tractions", [[75, 6], [75, 6], [75, 6]]), mk(150, "rowing-barre", [[50, 12], [50, 12], [50, 12]])], "rowing-barre", 4);   // pas fait depuis des mois, dos entraîné
+    out.recup = go([mk(1, "di-halteres", [[16, 11], [16, 11], [16, 11], [16, 11], [16, 11]]), mk(8, "di-halteres", [[20, 6], [20, 6], [20, 6]])], "di-halteres");   // muscle pas récupéré, séance lourde prévue
+    out.reprise = go([mk(60, "gx-adduction-a-la-machine", [[65, 13], [65, 13], [65, 13]])], "gx-adduction-a-la-machine");
+    S.workouts = []; return out; });
+  ok(mx.absent[3] === "volume" && mx.absent[0] >= 45 && mx.absent[0] <= 55 && mx.absent[1] >= 7, "exercice absent depuis des mois : retour en volume, charge et reps cohérentes", mx.absent);
+  ok(mx.recup[2] === "Récupération" && mx.recup[0] === 20 && mx.recup[1] === 5, "muscle pas récupéré avant une séance lourde : on allège par rapport à la dernière lourde, pas à la dernière volume", mx.recup);
+  ok(mx.reprise[0] < 65 && mx.reprise[1] <= 13, "reprise : charge plus légère sans reps en plus", mx.reprise);
+
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de progression passent");

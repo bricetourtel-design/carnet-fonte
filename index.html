@@ -1063,7 +1063,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-22 b";
+const APP_VERSION = "2026-12-22 c";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -2117,12 +2117,17 @@ function coach(exId, beforeTs, planned, pre){
       why:(bw ? "Semaine allégée : ton poids de corps reste la charge, avec 2 reps et une série de moins." : "Semaine allégée : environ −10 % de charge et une série de moins sur tous les exercices.") + " Le corps récupère, la force remonte, et on repart plus fort la semaine suivante.", notes:[]}; }
   // Audit 4 : muscle principal pas récupéré → pas de hausse de charge ; sous 70 % → −5 % (seulement pour la séance d'aujourd'hui)
   if(!beforeTs && num(c.w) && !c.deload && !c.unit){ const e0 = exById(exId), rp = e0 ? recovery(primOf(e0)).pct : 1, last = sessionsFor(exId)[0];   // la plus récente (sessionsFor est trié du plus récent au plus ancien)
-    const lw = last ? Math.max(...last.sets.map(x => num(x.w))) : 0, st0 = stepFor(e0, num(c.w));
+    // Lourd / volume : la référence est la dernière séance du même type, sinon la charge du volume se retrouvait avec les reps du lourd (une séance à 50 × 12 devenait 47,5 × 3)
+    const dup0 = c.mode && dupRanges(e0), same0 = dup0 ? sessionsFor(exId).find(x => isHeavySess(x, dup0) === (c.mode === "lourd") && Date.now() - x.ts < 35 * 86400000) : last;
+    const lw = same0 ? Math.max(...same0.sets.map(x => num(x.w))) : 0, st0 = stepFor(e0, num(c.w));
+    // Palier repoussé : la charge ne monte pas, les reps ne retombent donc pas non plus au bas de la fourchette
+    const keepR = lw && num(c.w) > lw && !isBWX(e0) ? {r:Math.max(c.r, Math.min(c.hi, ...same0.sets.filter(x => num(x.w) === lw).map(x => num(x.r))))} : {};
     if(isBWX(e0)){ if(rp < 0.7 && c.r > 1) c = {...c, r:c.r - 1, tag:"Récupération", recLow:true,   // poids du corps (10 déc. 2026) : on ne retire pas de poids, une rep de moins
       why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : ton poids de corps reste la charge, avec une rep de moins pour aujourd'hui.`}; }
-    else if(rp < 0.7) c = {...c, w:+Math.max(st0, roundTo(Math.min(num(c.w), lw || num(c.w)) * 0.95, st0)).toFixed(2), tag:"Récupération", recLow:true,
-      why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : charge un peu plus légère (−5 %) pour aujourd'hui, la progression reprend à la prochaine séance.`};
-    else if(rp < 0.9 && lw && num(c.w) > lw) c = {...c, w:lw, tag:"Même charge", recLow:true,
+    else if(rp < 0.7){ const w5 = Math.max(st0, roundTo(Math.min(num(c.w), lw || num(c.w)) * 0.95, st0)), lr = lw ? Math.min(...same0.sets.filter(x => num(x.w) === lw).map(x => num(x.r))) : 0, same5 = lw && w5 >= lw;   // l'arrondi au palier annule l'allègement : même charge, une rep de moins
+      c = {...c, w:+w5.toFixed(2), ...keepR, ...(same5 ? {r:Math.max(1, Math.min(c.r, lr - 1))} : {}), tag:"Récupération", recLow:true,
+      why:`${primOf(e0)} récupéré${/s$/.test(primOf(e0)) ? "s" : ""} à ${Math.round(rp * 100)} % : ${same5 ? "même charge avec une rep de moins" : "charge un peu plus légère (−5 %)"} pour aujourd'hui, la progression reprend à la prochaine séance.`}; }
+    else if(rp < 0.9 && lw && num(c.w) > lw) c = {...c, w:lw, ...keepR, tag:"Même charge", recLow:true,
       why:`${primOf(e0)} pas encore tout à fait récupéré${/s$/.test(primOf(e0)) ? "s" : ""} (${Math.round(rp * 100)} %) : même charge que la dernière fois, on monte à la prochaine.`}; }
   if(f >= 0.999 || !c.r || c.deload || c.unit === "min") return c;
   if(c.unit === "s") return {...c, r:Math.max(5, Math.round(c.r * f / 5) * 5), fatigue:Math.round((1 - f) * 100)};   // gainage : la fatigue raccourcit la tenue, jamais de calcul de charge
@@ -2158,7 +2163,9 @@ function coachFresh(exId, beforeTs, planned){
   if(dup && hist.length){   // on alterne : après une séance lourde, une séance volume, et inversement
     const heavy = s => isHeavySess(s, dup), now = beforeTs || Date.now();
     mode = heavy(hist[0]) ? "volume" : "lourd"; [lo,hi] = dup[mode];
-    const same = hist.find(s => heavy(s) === (mode==="lourd") && now - s.ts < 35*86400000);
+    let same = hist.find(s => heavy(s) === (mode==="lourd") && now - s.ts < 35*86400000);
+    // Exercice pas fait depuis plus de 3 semaines : on revient par une séance volume, calée sur la dernière séance connue si elle en était une
+    if(!same && mode === "lourd" && now - hist[0].ts > 21*86400000){ mode = "volume"; [lo,hi] = dup.volume; same = hist[0]; }
     if(same) ref = same; else fromEst = true;
   }
   const rest = REST_BY_RANGE[lo] || 120, ML = mode==="lourd" ? "Lourd · " : mode ? "Volume · " : "";
@@ -2226,30 +2233,35 @@ function coachFresh(exId, beforeTs, planned){
   const repsAt = w => Math.floor(30*(E/w - 1) - 1.5 + 1e-9);
   // Exercices apparentés (10 déc. 2026) : dernière séance de plus de 14 jours, un mouvement proche fait plus récemment → charge recalculée
   // depuis les deux, pondérés par parenté et fraîcheur ; au plus +10 % et au moins −20 % par rapport à la dernière charge de cet exercice
+  // En lourd / volume, le point de départ est la dernière séance du même type, sinon la charge équivalente pour ces reps :
+  // après 50 × 12, une séance lourde partait de 50 kg + 10 % et demandait 55 × 3 (22 déc. 2026)
+  const sameRef = mode && !fromEst, tg0 = mode === "lourd" ? lo : lo + 2;
+  const Wm = !mode ? W : sameRef ? Math.max(...ref.sets.map(x => num(x.w))) : Math.max(st, roundTo(E / (1 + (tg0 + 1.5)/30), st));
+  const Rm = !mode ? minR : sameRef ? Math.min(...ref.sets.filter(x => num(x.w) === Wm).map(x => num(x.r))) : tg0;
   const rel = exGap > REL.minOwnGap && gapDays <= 21 ? relEstimate(e, beforeTs) : null;
   if(rel && rel.ts > last.ts + REL.lead * 86400000){
     const tsNow = beforeTs || Date.now(), wOwn = REL.own * Math.pow(0.5, (tsNow - last.ts) / 86400000 / REL.half), Eo = relSessE(last);
-    const Ex = (Eo * wOwn + rel.E * rel.wt) / (wOwn + rel.wt), tg = mode === "lourd" ? lo : mode ? lo + 2 : lo + 1;
+    const Ex = (Eo * wOwn + rel.E * rel.wt) / (wOwn + rel.wt), tg = sameRef ? Math.max(lo, Math.min(hi, Rm)) : mode === "lourd" ? lo : mode ? lo + 2 : lo + 1;   // même type de séance : mêmes reps, seule la charge s'ajuste
     let w = Math.floor(Ex / (1 + (tg + 2)/30) / st + 1e-9) * st;
     // Sans rapport mesuré au moins 2 fois chez l'utilisateur, on ne fait que monter : une baisse doit venir de ses propres séances
     const down = rel.src.some(x => x.mes >= 2);
-    w = Math.min(w, Math.floor(W * REL.cap / st + 1e-9) * st); w = Math.max(w, down ? Math.max(st, roundTo(W * REL.floor, st)) : W);
+    w = Math.min(w, Math.floor(Wm * REL.cap / st + 1e-9) * st); w = Math.max(w, down ? Math.max(st, roundTo(Wm * REL.floor, st)) : Wm);
     const r = mode ? tg : Math.max(lo, Math.min(hi, Math.floor(30 * (Ex / w - 1) - 2 + 1e-9)));
-    if(w > W + 1e-9 || (down && (w < W - 1e-9 || r !== minR))){
+    if(w > Wm + 1e-9 || (down && (w < Wm - 1e-9 || r !== Rm))){
       const dir = w > W ? `on monte à ${fmtN(w)} kg` : w < W ? `on part de ${fmtN(w)} kg` : `on garde ${fmtN(w)} kg`;
-      return {lo, hi, rest, w:+w.toFixed(2), r, sets:Math.max(2, Math.min(sets, 3)), tag:w > W ? "Ajusté ↑" : w < W ? "Ajusté ↓" : "Ajusté", mode, rel:true, from:{W, minR, feel},
-        why:`${MW}Ta dernière séance sur cet exercice date de ${Math.round(exGap/7) > 1 ? Math.round(exGap/7) + " semaines" : exGap + " jours"} (${fmtN(W)} kg × ${minR}). Entre-temps, ${relTxt(rel)} montre où en est ta force : ${dir} × ${r}${w > W ? " (au plus +10 % d'un coup)" : ""}.`}; } }
+      return {lo, hi, rest, w:+w.toFixed(2), r, sets:Math.max(2, Math.min(sets, 3)), tag:w > Wm ? "Ajusté ↑" : w < Wm ? "Ajusté ↓" : "Ajusté", mode, rel:true, from:{W, minR, feel},
+        why:`${MW}Ta dernière séance sur cet exercice date de ${Math.round(exGap/7) > 1 ? Math.round(exGap/7) + " semaines" : exGap + " jours"} (${fmtN(W)} kg × ${minR}). Entre-temps, ${relTxt(rel)} montre où en est ta force : ${dir} × ${r}${w > Wm && !mode ? " (au plus +10 % d'un coup)" : ""}.`}; } }
   // Reprise après plus de 3 semaines sans cet exercice : -10 %
   if(exGap > 21 && gapDays <= 21){   // exercice repris, muscle entraîné récemment : même charge, mêmes reps
-    const r = Math.max(lo, Math.min(hi, minR));
-    return {lo, hi, rest, w:+W.toFixed(2), r, sets:Math.max(2, Math.min(sets, 3)), tag:"Retour", mode, from:{W, minR, feel},
-      why:`Tu n'as pas fait cet exercice depuis ${Math.round(exGap/7)} semaines, mais tes ${primOf(e).toLowerCase()} ont travaillé récemment : on reprend la charge de la dernière fois (${fmtN(W)} kg × ${r}), sans alléger.`};
+    const r = Math.max(lo, Math.min(hi, Rm));
+    return {lo, hi, rest, w:+Wm.toFixed(2), r, sets:Math.max(2, Math.min(sets, 3)), tag:"Retour", mode, from:{W, minR, feel},
+      why:`Tu n'as pas fait cet exercice depuis ${Math.round(exGap/7)} semaines, mais tes ${primOf(e).toLowerCase()} ont travaillé récemment : ${mode && !sameRef ? `on part de la charge équivalente à ta dernière séance (${fmtN(Wm)} kg × ${r})` : `on reprend la charge de la dernière ${mode ? "séance du même type" : "fois"} (${fmtN(Wm)} kg × ${r})`}, sans alléger.`};
   }
   // Audit 4 : en lourd / volume, décharge et reprise partent de la dernière séance DU MÊME TYPE (sinon 110 × 10 après des lourdes à 110 × 4)
   const topW = x => Math.max(...x.sets.map(y => num(y.w))), tgtM = mode === "lourd" ? lo : lo + 2;
   const baseW = mode ? (fromEst ? Math.max(st, roundTo(E / (1 + (tgtM + 1.5)/30), st)) : topW(ref)) : W;
   if(gapDays > 21){
-    const k = gapDays > 42 ? 0.8 : 0.9, w = Math.max(st, roundTo(baseW*k, st)), r = mode ? tgtM : Math.max(lo, Math.min(hi, repsAt(w)));
+    const k = gapDays > 42 ? 0.8 : 0.9, w = Math.max(st, roundTo(baseW*k, st)), r = mode ? tgtM : Math.max(lo, Math.min(hi, repsAt(w), Math.max(lo, minR)));   // jamais plus de reps que la dernière fois : la reprise doit être plus légère
     return {lo, hi, rest, w, r, sets:Math.max(2, Math.min(sets, 3)), tag:"Reprise", deload:true, dl:2, mode,
       why:`Tes ${primOf(e).toLowerCase()} n'ont pas travaillé depuis ${Math.round(gapDays/7)} semaines : on reprend plus léger (environ −${Math.round((1 - k) * 100)} %) pour réhabituer le corps sans risque. La progression normale repart dès la séance suivante.`};
   }
