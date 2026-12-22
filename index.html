@@ -1063,7 +1063,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-22 a";
+const APP_VERSION = "2026-12-22 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1848,6 +1848,7 @@ function exHistory(exId){
     let best = 0, maxW = 0, bestSet = null, vol = 0, reps = 0;
     sets.forEach(s => { const W=num(s.w), R=num(s.r), e=e1rm(W,R);
       vol += W*R*(ex.uni ? 2 : 1); reps += R; if(W>maxW) maxW=W; if(e>best){ best=e; bestSet=s; } });
+    if(!bestSet) bestSet = sets.reduce((a, x) => num(x.r) > num(a.r) ? x : a);   // sans charge notée (pompes, gainage) : la meilleure série est la plus longue
     out.push({ts:w.start, wid:w.id, sets, best, maxW, bestSet, vol, reps, feel:ex.feel || 0, ...(ex.uni ? {uni:1} : {})});
   }));
   out.sort((a,b) => a.ts - b.ts); if(exHistMemo) exHistMemo[exId] = out; return out;
@@ -1876,7 +1877,7 @@ function dupRanges(e){
   return base===5 ? {lourd:[4,6], volume:[8,10]} : base===6 ? {lourd:[5,7], volume:[8,12]} : null;
 }
 function isHeavySess(s, dup){
-  const W = Math.max(...s.sets.map(x => num(x.w))), top = s.sets.filter(x => num(x.w)===W);
+  const l = s.raw || s.sets, W = Math.max(...l.map(x => num(x.w))), top = l.filter(x => num(x.w)===W);
   // Seuil = milieu entre le haut de « lourd » et le bas de « volume » (corrigé le 14 nov. 2026 : en 5–7 / 8–12, une séance volume
   // faite à 8 reps passait pour lourde et le coach restait bloqué en volume)
   return top.reduce((t,x) => t + num(x.r), 0) / top.length <= (dup.lourd[1] + dup.volume[0]) / 2;
@@ -2080,7 +2081,7 @@ const fatigueFactor = P => Math.max(FATIGUE.floor, 1 - fatigueK().k * (P || 0));
 // Séance passée ramenée à un état « frais » : reps qu'on aurait faites en début de séance
 function freshSess(sess){
   const f = fatigueFactor(sess.pre); if(f >= 0.999) return sess;
-  return {...sess, fatigued:f, sets:sess.sets.map(x => { const W = num(x.w), R = num(x.r);
+  return {...sess, fatigued:f, raw:sess.sets, sets:sess.sets.map(x => { const W = num(x.w), R = num(x.r);
     return {...x, r:String(W ? Math.round((30 + R) / f - 30) : Math.round(R / f))}; })};
 }
 // Ressenti non noté : « Idéal » par défaut (les reps sous la fourchette sont traitées à part, avec une tolérance)
@@ -2126,15 +2127,29 @@ function coach(exId, beforeTs, planned, pre){
   if(f >= 0.999 || !c.r || c.deload || c.unit === "min") return c;
   if(c.unit === "s") return {...c, r:Math.max(5, Math.round(c.r * f / 5) * 5), fatigue:Math.round((1 - f) * 100)};   // gainage : la fatigue raccourcit la tenue, jamais de calcul de charge
   const e = exById(exId), W = num(c.w), pct = Math.round((1 - f) * 100), {k} = fatigueK();
-  let w = W, r;
+  let w = W, r; const flo = c.mode === "volume" ? c.lo : c.lo - 1;   // une séance volume demandée sous son bas serait relue comme lourde
   // Poids du corps : la fatigue baisse les reps, jamais le poids
   if(W && !isBWX(e)){ const E = W * (1 + (c.r + 1.5)/30) * f, repsAt = x => Math.floor(30*(E/x - 1) - 1.5 + 1e-9);
     r = repsAt(W);
-    if(r < c.lo - 1){ const st = stepFor(e, W); let x = W; while(repsAt(x) < c.lo && x - st >= Math.max(st, W*0.8)) x -= st; w = Math.max(st, x); r = repsAt(w); }
-    r = Math.max(1, Math.min(c.hi, r)); }
+    if(r < flo){ const st = stepFor(e, W); let x = W; while(repsAt(x) < c.lo && x - st >= Math.max(st, W*0.8)) x -= st; w = Math.max(st, x); r = repsAt(w); }
+    const top = Math.max(c.hi, c.r); r = Math.max(1, Math.min(top, r));
+    // Même place (ou plus tôt) que la dernière fois : sa fatigue est déjà dans la perf, elle ne reprend ni la rep ni le palier gagné
+    const dup = c.mode && dupRanges(e), rf = sessionsFor(exId, beforeTs).slice(0, c.mode ? 4 : 1).find(x => !dup || isHeavySess(x, dup) === (c.mode === "lourd"));
+    if(rf && !rf.dl && rf.feel !== 5 && (pre || 0) <= (rf.pre || 0) + 1){
+      const minAt = (x, q) => Math.min(...x.sets.filter(y => num(y.w) === q).map(y => num(y.r))), rW = Math.max(...rf.sets.map(x => num(x.w)));
+      const rR = minAt(rf, rW), fR = minAt(freshSess(rf), rW), up = W > rW || (W === rW && c.r > fR);
+      if(up && w <= rW && rR >= c.lo - 2){
+        if(W > rW && rR >= c.hi){ w = W; r = Math.max(flo, repsAt(W)); }   // haut de la fourchette vraiment atteint : le palier est dû
+        else { w = rW; r = Math.min(top, Math.max(rR + 1, Math.min(r, rR + (rf.feel === 1 ? 3 : 2)))); } }
+      else if(W === rW && c.r === fR && w <= rW){ w = rW; r = Math.min(top, rR); } } }   // « on consolide » : exactement pareil, sans perdre une rep à l'arrondi
   else r = Math.max(1, Math.floor(c.r * f));
-  return {...c, w: W ? +w.toFixed(2) : c.w, r, fatigue:pct,
-    notes:(c.notes || []).concat(`Tu as déjà fait ${fmtN(pre, 1)} série${pre > 1 ? "s" : ""} pour ce muscle aujourd'hui : l'objectif passe de ${W ? fmtN(W)+" kg × " : ""}${c.r} à ${W ? fmtN(w)+" kg × " : ""}${r} reps (environ −${pct} % ; chez toi, la performance baisse d'environ ${fmtN(k*100, 1)} % par série déjà faite). Faire un peu moins en fin de séance est normal, ce n'est pas un recul.`)};
+  // L'étiquette dit ce qui est vraiment demandé (22 déc. 2026) : plus de « +1 rep » ou « +2,5 kg » sur un objectif identique à la dernière fois
+  let tag = c.tag;
+  if(W && !isBWX(e) && /\+\d/.test(tag)){ const l = sessionsFor(exId, beforeTs).slice(0, c.mode ? 4 : 1).find(x => !c.mode || isHeavySess(x, dupRanges(e)) === (c.mode === "lourd"));
+    if(l){ const lw = Math.max(...l.sets.map(x => num(x.w))), lr = Math.min(...l.sets.filter(x => num(x.w) === lw).map(x => num(x.r)));
+      tag = tag.replace(/\+\d.*$/, w > lw ? `+${fmtN(w - lw)} kg` : w === lw && r > lr ? `+${r - lr} rep${r - lr > 1 ? "s" : ""}` : "Consolider"); } }
+  return {...c, tag, w: W ? +w.toFixed(2) : c.w, r, fatigue:pct,
+    notes:(c.notes || []).concat(`Tu as déjà fait ${fmtN(pre, 1)} série${pre > 1 ? "s" : ""} pour ce muscle aujourd'hui : l'objectif passe de ${W ? fmtN(W)+" kg × " : ""}${c.r} à ${W ? fmtN(w)+" kg × " : ""}${r} reps (environ −${pct} % ; ${fatigueK().n >= 8 ? "chez toi" : "en général"}, la performance baisse d'environ ${fmtN(k*100, 1)} % par série déjà faite). Faire un peu moins en fin de séance est normal, ce n'est pas un recul.`)};
 }
 // Proposition « à frais » : l'historique est ramené à un début de séance avant d'appliquer les règles
 function coachFresh(exId, beforeTs, planned){
@@ -2250,8 +2265,8 @@ function coachFresh(exId, beforeTs, planned){
   const tooHard = close3 && h3.every(x => feelOf(x) >= 4) && h3.filter(x => feelOf(x) === 5).length >= 2 && e1(hist[0]) < e1(hist[2]) * 0.97;   // audit 4 : avec une vraie baisse
   const decline = close3 && h3.every(x => feelOf(x) >= 3) && e1(hist[0]) < e1(hist[1]) && e1(hist[1]) < e1(hist[2]) && e1(hist[0]) < e1(hist[2])*0.95;
   if(close3 && !wasLight && (tooHard || decline)){
-    const w = Math.max(st, roundTo(baseW*0.9, st));
-    return {lo, hi, rest, w, r:mode ? tgtM : lo, sets:Math.max(2, sets-1), tag:"Décharge", deload:true, dl:1, mode,
+    const sd = stepFor(e, baseW*0.9), w0 = Math.max(sd, roundTo(baseW*0.9, sd)), same = w0 >= baseW, w = same ? baseW : w0;   // arrondi au palier qui annule l'allègement : même charge, 2 reps de moins
+    return {lo, hi, rest, w, r:Math.max(1, (mode ? tgtM : lo) - (same ? 2 : 0)), sets:Math.max(2, sets-1), tag:"Décharge", deload:true, dl:1, mode,
       why:"Tes 3 dernières séances sur cet exercice étaient trop dures ou en baisse : c'est un signe de fatigue accumulée. On allège cette fois (environ −10 % et une série de moins) pour récupérer, puis on repart plus fort."};
   }
   // Retour après un allègement (audit 4) : seulement après une séance allégée par le coach (marqueur dl), vers le pic du type de séance
@@ -2320,7 +2335,7 @@ function coachFresh(exId, beforeTs, planned){
     // (jusqu'à +4) tant que la charge suivante serait trop dure, puis on monte
     if(minR >= need && st / W > 0.1 && repsAt(W + st) < lo - 1 && minR < hi + 4){
       r = minR + 1; why = `Monter à ${fmtN(W + st)} kg ferait un saut de ${Math.round(st / W * 100)} % d'un coup : on ajoute d'abord des reps au-delà de ${hi}, puis on montera.`;
-    }else if(minR >= need || (novice() && feel <= 2 && minR >= lo)){
+    }else if(minR >= need || (novice() && feel <= 2 && minR >= lo && (st / W <= 0.1 || repsAt(W + st) >= lo - 1))){
       w = W + st * (feel===1 ? 2 : 1);
       // Débutant (audit du 19 nov. 2026) : il progresse vite ; charge calculée sur sa force, jusqu'à +10 % d'un coup
       if(novice()){ let x = roundTo(Math.min(E / (1 + (lo + 2.5)/30), W * 1.1), st); while(repsAt(x) < lo + 1 && x - st > W) x -= st; w = Math.max(w, x); }
@@ -3237,16 +3252,18 @@ function noxApply(mode){
 // 1RM estimé d'une séance, corrigé par les reps en réserve (ressenti noté, sinon déduit) : base des plateaux et du contrat (audit 4)
 function sessE(sess, e){ const [lo, hi] = repRange(e), W = Math.max(...sess.sets.map(x => num(x.w))); if(!W) return 0;
   const r = Math.min(...sess.sets.filter(x => num(x.w) === W).map(x => num(x.r))), f = sess.feel || inferFeel(sess, lo, hi); return W * (1 + (Math.min(r, 12) + FEEL[f - 1].rir) / 30); }
+// Pas pour les exercices qui alternent lourd / volume (22 déc. 2026) : changer leur fourchette couperait l'alternance
 // Plateau (audit 4) : 1RM corrigé du ressenti ; au moins 4 semaines de chaque côté ; seuil = moitié du rythme attendu
 function plateaus(){
   const now = Date.now(), D = 86400000, dis = (noxSt().dis || {}), ids = [...new Set(S.workouts.flatMap(w => w.exercises.map(x => x.exId)))];
   const exp = ((noxExam() || {}).exp) || (novice() ? "deb" : "mid"), rate = (NOX_RATE.muscle[exp] || 0.35) / 100;
-  return ids.map(id => { const e = exById(id); if(!e || isCardio(e) || e.equip === "Poids du corps" || (dis[id] && now - dis[id] < 30 * D)) return null;
+  return ids.map(id => { const e = exById(id); if(!e || isCardio(e) || e.equip === "Poids du corps" || dupRanges(e) || (dis[id] && now - dis[id] < 30 * D)) return null;
     const h = sessionsFor(id).filter(x => now - x.ts < 84 * D).reverse(); if(h.length < 8 || now - h[h.length - 1].ts > 21 * D) return null;
     const mid = h[h.length - 1].ts - 28 * D, A = h.filter(x => x.ts < mid), B = h.filter(x => x.ts >= mid);
     if(A.length < 4 || B.length < 4 || mid - A[0].ts < 21 * D) return null;
     const med = l => { const v = l.map(x => sessE(x, e)).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
-    const a = med(A), b = med(B), weeks = (h[h.length - 1].ts - A[0].ts) / (7 * D) / 2;
+    const a = med(A), b = med(B); if(!a || !b) return null;   // sans charge notée : rien à comparer
+    const weeks = (h[h.length - 1].ts - A[0].ts) / (7 * D) / 2;
     return b <= a * (1 + Math.max(0.01, rate * weeks / 2)) ? {id, e, best:b} : null; }).filter(Boolean);
 }
 const altRange = e => { const [lo] = repRange(e); return lo <= 6 ? [8, 12] : lo === 8 ? [6, 10] : [8, 12]; };
@@ -3563,6 +3580,7 @@ function liveAdjust(i, j){
   const c = coach(ex.exId, a.start, ex.plan, preLoad(a.exercises, i, true)), tr = num(ex.adj ? ex.adj.r : c.r), w = num(s.w), reps = num(s.r);
   if(!tr || !w || !reps) return;
   const diff = reps - tr; if(diff < 3 && diff > -2) return;
+  if(diff > 0 && c.dl) return;   // séance allégée : plus facile que prévu, c'est le but, on ne remonte pas la charge
   const st = stepFor(e, w), E = w * (1 + (reps + (diff > 0 ? 1.5 : 0.5)) / 30), repsAt = x => Math.floor(30 * (E / x - 1) - 1.5 + 1e-9);
   let x = roundTo(E / (1 + (tr + 1.5) / 30), st);
   if(diff > 0){ x = Math.min(Math.max(x, w + st), roundTo(w * 1.15, st)); while(x - st > w && repsAt(x) < tr) x -= st; }
@@ -3712,7 +3730,7 @@ function estimateNew(e, lo){
   const st = stepFor(e, oneRM), w = Math.floor(oneRM / (1 + (lo + 2.5)/30) * 0.95 / st + 1e-9) * st;   // audit 4 : −5 % au lieu de −10 %
   if(w < st) return null;
   const lv = LEVELS[Math.min(4, Math.floor(L))] || LEVELS[0];
-  return {w:+w.toFixed(2), oneRM, txt:`Elle part de ton niveau ${own ? `en ${pm.toLowerCase()}, mesuré sur tes autres exercices` : grp ? `en ${e.muscle.toLowerCase()}, mesuré sur tes autres exercices` : "moyen, mesuré sur tes autres exercices"} (${lv.toLowerCase()}), et de ton poids de corps (${fmtN(bw)} kg) : tu pourrais soulever environ ${fmtN(oneRM, 1)} kg une seule fois, et on retire 10 % par prudence.`};
+  return {w:+w.toFixed(2), oneRM, txt:`Elle part de ton niveau ${own ? `en ${pm.toLowerCase()}, mesuré sur tes autres exercices` : grp ? `en ${e.muscle.toLowerCase()}, mesuré sur tes autres exercices` : "moyen, mesuré sur tes autres exercices"} (${lv.toLowerCase()}), et de ton poids de corps (${fmtN(bw)} kg) : tu pourrais soulever environ ${fmtN(oneRM, 1)} kg une seule fois, et on retire 5 % par prudence.`};
 }
 function strengthByMuscle(at){
   // Par muscle (13 nov. 2026) : chaque exercice compte pour son muscle principal ; resG = moyenne par catégorie (silhouette, choix de séance)
@@ -4290,7 +4308,7 @@ function critPlan(a){
   // Dernière série de travail de chaque exercice, si elle est au moins la 3e de la séance
   let k = 0; const cands = [];
   a.exercises.forEach((ex, i) => { let last = null; ex.sets.forEach(s => { if(s.warm) return; k++; last = {s, k}; });
-    if(last && last.k >= CRIT.fromSet && !isCardio(exById(ex.exId))) cands.push({i, s:last.s, sc:critScore(a, i)}); });
+    if(last && last.k >= CRIT.fromSet && !isCardio(exById(ex.exId)) && !(coach(ex.exId, a.start, ex.plan) || {}).dl) cands.push({i, s:last.s, sc:critScore(a, i)}); });
   if(!cands.length) return 0;
   const best = Math.max(...cands.map(x => x.sc)), top = cands.filter(x => x.sc === best), pick = top[Math.floor(Math.random() * top.length)];
   pick.s.crit = 1; return 1;
@@ -5751,7 +5769,6 @@ const GYM_TIPS = [
   "R||48 heures entre deux grosses séances d'un même muscle, c'est une bonne règle.",
   "R||Des courbatures ? Bouge doucement, marche : ça passe plus vite qu'au canapé.",
   "R||Un jour de repos, c'est un jour de croissance. Je grandis en dormant 📏",
-  "R||Plusieurs séances « Dur » d'affilée ? Le coach allège tout seul. Il a l'œil.",
   "R||Un bain glacé juste après la séance freine un peu la prise de muscle. Garde la douche 🚿",
   "R||Le massage fait du bien, mais le vrai récupérateur, c'est le sommeil.",
   "R||Le stress du travail ralentit aussi la récupération. Ce n'est pas que dans la tête.",
@@ -5868,7 +5885,6 @@ const GYM_TIPS = [
   "X||Pas d'anabolisants. Je préfère un Gymon lent qu'un Gymon malade. Toi pareil.",
   "X||Une douleur qui dure plus de quelques jours ? Kiné ou médecin. Je t'attendrai.",
   "X||Pendant les crunchs, ne tire pas sur ta nuque. Regarde le plafond, pas tes genoux.",
-  "X||Une charge trop lourde pour 5 reps propres est trop lourde. Point.",
   "X||Ne t'entraîne pas avec une douleur qui change ta façon de bouger. Le corps compense, puis casse.",
   "X||Un vertige en te relevant du banc ? Relève-toi doucement et respire.",
   "X||Les ceintures de force ne remplacent pas un dos gainé. Elles aident, c'est tout.",
@@ -5925,7 +5941,7 @@ function gymonLines(c){
   if(c.dead || c.stage < 2) return L;   // l'œuf ne parle pas
   const ws = sortW(S.workouts.filter(w => (c.fed||[]).includes(w.id)).slice()), last = ws[0];
   const setsBy = w => { const o = {}; w.exercises.forEach(ex => { const m = exById(ex.exId).muscle; if(m) o[m] = (o[m]||0) + workSets(ex).length; }); return o; };
-  if(last && c.lastMeal && c.lastMeal.w === last.id && c.lastMeal.short && now - (last.end||last.start) < 24*3600000) L.push("Séance bien plus légère que d'habitude : je n'ai pas grandi cette fois. La prochaine, à fond ?");
+  if(last && c.lastMeal && c.lastMeal.w === last.id && c.lastMeal.short && !lightSess(last) && now - (last.end||last.start) < 24*3600000) L.push("Séance bien plus légère que d'habitude : je n'ai pas grandi cette fois. La prochaine, à fond ?");
   if(last && now - (last.end||last.start) < 6*3600000){
     if(last.prs && last.prs.length) L.push(`Record au ${exById(last.prs[0]).name.toLowerCase()} ! Je l'ai senti jusque dans mes plumes.`);
     L.push(`Miam ! ${fmtVol(gymFood(last))} avalés. Je digère…`);
@@ -6217,7 +6233,7 @@ function offConsequence(w){
   const rs = [...new Set(((w.off && w.off.reasons) || []).map(k => OFF_OLD[k] || k))]; if(!rs.length) return "";
   const R = rs.map(k => OFF_REASONS.find(x => x.k===k)).filter(Boolean), ign = R.some(x => x.ignore), care = R.some(x => x.care);
   let t = ign ? "Séance mise de côté pour la progression : elle compte pour votre Gymon, votre volume et la récupération, mais vos prochaines charges se basent sur vos séances normales (pas de baisse de charge ni de décharge à cause d'elle)."
-    : "Séance comptée normalement : vos charges ne changent pas pour autant.";
+    : "Séance comptée normalement : vos prochaines charges en tiennent compte.";
   if(R.some(x => x.k==="regles")) t += " Pendant les règles, beaucoup de femmes se sentent moins fortes ou plus fatiguées : c'est normal, et Gymon en tient compte. Écoutez votre corps.";
   if(R.some(x => x.k==="contexte")) t += " Un coup de mou ou peu de temps, ça arrive : être venu, c'est déjà gagné 💪";
   if(care) t += " En cas de douleur : ne forcez pas sur la zone, allégez si besoin, et consultez si elle persiste.";
@@ -6241,7 +6257,10 @@ function muscleLastTs(e, t){ const m = primOf(e); let lastM = 0;
 function rerateReprises(){ let n = 0;
   S.workouts.forEach(w => { if(!w.rating || w.rating.label !== "Reprise réussie") return; const r = rateWorkout(w); if(r.label !== w.rating.label){ w.rating = r; n++; } });
   return n; }
+// Séance allégée par le coach (décharge ou semaine légère) sur au moins la moitié des exercices : plus légère exprès
+const lightSess = w => { const l = (w.exercises || []).filter(x => !isCardio(exById(x.exId))); return l.length > 0 && l.filter(x => x.dl).length >= l.length / 2; };
 function rateWorkout(w){
+  if(lightSess(w)) return {e:"🌙", label:"Séance allégée, comme prévu", why:["Moins lourd et moins de séries aujourd'hui : c'est le but, pour récupérer et repartir plus fort."]};
   const before = S.workouts.filter(x => x.start < w.start && x.id!==w.id);
   if(!before.length) return {e:"🙂", label:"Première référence", why:["Les prochaines séances seront comparées à celle-ci."]};
   let up = 0, down = 0, cmp = 0, reprise = 0;
@@ -6252,7 +6271,7 @@ function rateWorkout(w){
     const d = (b(cur) / fatigueFactor(preLoad(w.exercises, i))) / (b(prev.sets) / fatigueFactor(prev.pre)) - 1;   // fatigue de la place dans la séance retirée
     cmp++; if(d > 0.01) up++; else if(d < -0.02) down++;
   });
-  const last5 = sortW(before.slice()).slice(0,5), avgV = last5.reduce((t,x)=>t+gymFood(x),0)/last5.length, ratio = avgV ? gymFood(w)/avgV : 1;
+  const last5 = sortW(before.filter(x => !x.act && !offIgnored(x) && !lightSess(x))).slice(0,5), avgV = last5.length ? last5.reduce((t,x)=>t+gymFood(x),0)/last5.length : 0, ratio = avgV ? gymFood(w)/avgV : 1;
   const prs = (w.prs||[]).length;
   let pts = (cmp ? (up-down)/cmp*2 : 0) + prs*0.5 + (ratio>=1.1 ? 0.5 : ratio<0.8 ? -0.5 : 0);
   const why = [];
@@ -6804,7 +6823,17 @@ function viewProgress(){
   if(!progEx || !freq[progEx]) progEx = ids[0];
   const h = progEx ? exHistory(progEx) : [];
   let detail = "";
-  if(h.length){
+  const noLoad = h.length && !h.some(x => x.best > 0), pe = progEx && exById(progEx);
+  if(noLoad){   // aucune charge notée : on suit les répétitions (ou les secondes, les minutes), pas un 1RM
+    const top = h.reduce((a,b) => num(b.bestSet.r) > num(a.bestSet.r) ? b : a), u = unitOf(pe), lastH = h[h.length-1];
+    detail = `
+      <div class="tiles">
+        <div class="tile"><span>Meilleure série</span><strong>${esc(setTxt(top.bestSet, pe))}</strong><small>${esc(fmtDate(top.ts,{day:"numeric",month:"short"}))}</small></div>
+        <div class="tile"><span>Dernière fois</span><strong>${esc(setTxt(lastH.bestSet, pe))}</strong><small>${esc(fmtDate(lastH.ts,{day:"numeric",month:"short"}))}</small></div>
+      </div>
+      <section class="card tbl-wrap"><table class="hist"><thead><tr><th>Date</th><th>Séries</th><th>Meilleure</th><th>Total</th></tr></thead>
+        <tbody>${h.slice().reverse().slice(0,12).map(x => `<tr><td>${esc(fmtDate(x.ts,{day:"numeric",month:"short"}))}</td><td>${x.sets.length}</td><td>${esc(setTxt(x.bestSet, pe))}</td><td>${fmtN(x.reps,0)} ${esc(u)}</td></tr>`).join("")}</tbody></table></section>`;
+  }else if(h.length){
     const best = h.reduce((a,b) => b.best>a.best ? b : a), maxW = Math.max(...h.map(x=>x.maxW));
     const bestVol = h.reduce((a,b) => b.vol>a.vol ? b : a), totalReps = h.reduce((a,b)=>a+b.reps,0);
     detail = `
@@ -7440,7 +7469,7 @@ const ACT = {
           <div class="small muted">Fourchette de reps</div>
           <div class="chips">${[["auto","Auto"],...RANGES.map(r=>[r.join("-"),r.join("–")])].map(([v,l]) => `<button class="chip" data-act="set-range" data-id="${e.id}" data-v="${v}" aria-pressed="${v==="auto"?auto:!auto&&c.lo+"-"+c.hi===v}">${l}</button>`).join("")}</div>
         </section>`; })()}
-      ${h.length ? `<div class="tiles"><div class="tile"><span>1RM estimé</span><strong>${fmtN(best.best)} kg</strong><small>${esc(setTxt(best.bestSet))}</small></div>
+      ${h.length ? `<div class="tiles"><div class="tile">${best.best ? `<span>1RM estimé</span><strong>${fmtN(best.best)} kg</strong><small>${esc(setTxt(best.bestSet))}</small>` : `<span>Meilleure série</span><strong>${esc(setTxt(h.reduce((a, x) => num(x.bestSet.r) > num(a.bestSet.r) ? x : a).bestSet, e))}</strong><small>sans charge notée</small>`}</div>
         <div class="tile"><span>Dernière fois</span><strong>${esc(fmtDate(last.ts,{day:"numeric",month:"short"}))}</strong><small>${last.sets.length} série${last.sets.length>1?"s":""} · ${esc(setTxt(last.bestSet))}</small></div></div>
         <button class="btn primary" data-act="ex-progress-close" data-id="${e.id}">Voir la progression</button>`
         : `<p class="muted small" style="margin:0">Pas encore de série validée sur cet exercice.</p>`}

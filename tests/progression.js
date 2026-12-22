@@ -240,6 +240,23 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(/cran 3/.test(nt.saved) && /cran 3 <b>/.test(nt.card) && !nt.html && nt.on && nt.info === nt.saved, "note d'exercice : saisie en séance, affichée échappée sous le nom, retrouvée dans la fiche", nt);
   ok(nt.imp === nt.saved && nt.long === 500 && nt.uni === 1, "note d'exercice : reprise d'une sauvegarde sans écraser les réglages, 500 caractères max", nt);
 
+  // 22 déc. 2026 : la fatigue de la place dans la séance n'efface plus la rep ou le palier accordé
+  const f22 = await p.evaluate(() => { const D = 864e5, n = Date.now(), st = (w, r) => ({w:String(w), r:String(r), done:true}), out = {};
+    const base = () => { S.workouts = []; S.profile.ranges = {}; S.profile.exOpts = {}; delete S.profile.lightWeek; fatigueMemo = null; };
+    const id = EX.find(e => /extension.*poulie/i.test(e.name)).id;
+    out.reps = [8, 9, 10, 11].map(r => { base(); for(let k = 0; k < 4; k++) S.workouts.push({id:"f" + k, name:"S", start:n - (3 + k * 7) * D, end:n - (3 + k * 7) * D + 36e5, prs:[],
+      exercises:[{exId:"dc-barre", feel:3, sets:Array.from({length:6}, () => st(70, 8))}, {exId:id, feel:3, sets:Array.from({length:3}, () => st(30, k ? Math.max(6, r - k) : r))}]});
+      const c = coach(id, undefined, 3, sessionsFor(id)[0].pre); return {r, w:num(c.w), but:c.r, tag:c.tag}; });
+    // Semaine légère suivie : jamais « en dessous », pas de demande de raison
+    base(); const L = (k, d, dl) => ({id:"l" + k, name:"S", start:n - d * D, end:n - d * D + 36e5, prs:[], exercises:[{exId:"dc-machine", feel:3, ...(dl ? {dl:1} : {}), sets:Array.from({length:dl ? 2 : 3}, () => st(dl ? 55 : 60, dl ? 6 : 9))}]});
+    for(let k = 0; k < 6; k++) S.workouts.push(L(k, 30 - k * 4)); const w = L("x", 0, true); S.workouts.push(w); out.leger = rateWorkout(w).label;
+    // Exercice sans charge : ni plantage de Progrès, ni faux plateau
+    base(); for(let k = 0; k < 20; k++) S.workouts.push({id:"g" + k, name:"S", start:n - (1 + (19 - k) * 3.5) * D, end:n - (1 + (19 - k) * 3.5) * D + 36e5, prs:[], exercises:[{exId:"tirage-vertical", feel:3, sets:[st("", 10 + Math.floor(k * .6))]}]});
+    progEx = "tirage-vertical"; out.progres = /Meilleure série/.test(viewProgress()); out.plateau = plateaus().length; base(); return out; });
+  ok(f22.reps.every(x => (x.w > 30 || (x.w === 30 && x.but > x.r)) && /^\+/.test(x.tag)), "après 3 séries du même muscle, « Idéal » fait vraiment avancer (reps ou charge), et l'étiquette le dit", f22.reps);
+  ok(/allégée/.test(f22.leger) && !/correcte|dessous/.test(f22.leger), "semaine légère suivie : la note ne la reproche pas", f22.leger);
+  ok(f22.progres && f22.plateau === 0, "exercice sans charge notée : Progrès s'affiche, pas de faux plateau", {progres:f22.progres, plateau:f22.plateau});
+
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de progression passent");

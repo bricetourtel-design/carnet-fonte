@@ -1,2 +1,5 @@
 # 2026-12-22
 • Le coach ne prend plus tes séances pour des reprises après le passage du site à l'app : tes séances sont réévaluées avec tout ton historique.
+• Le coach te fait avancer aussi sur les exercices de fin de séance, qui pouvaient rester longtemps à la même charge.
+• Une séance allégée demandée par le coach n'est plus notée « En dessous de vos habitudes ».
+• L'onglet Progrès s'affiche aussi pour les exercices sans charge.
