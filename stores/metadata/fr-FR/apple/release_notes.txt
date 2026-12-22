@@ -1,3 +1,2 @@
-• Récupérer ton Gymon depuis le site en un geste : « Copier mon Gymon » sur le site, puis « Tu avais déjà un Gymon ? » dans l'app.
-• Partage Gymon à tes amis de la salle après une bonne séance.
-• Page séance mieux rangée, exercices à un bras ou à une jambe mieux suivis (charge par côté affichée), gainage et charges au poids du corps corrigés.
+# 2026-12-22
+• Le coach ne prend plus tes séances pour des reprises après le passage du site à l'app : tes séances sont réévaluées avec tout ton historique.
