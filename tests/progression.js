@@ -269,6 +269,49 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(mx.recup[2] === "Récupération" && mx.recup[0] === 20 && mx.recup[1] >= 4 && mx.recup[1] <= 6, "muscle pas récupéré avant une séance lourde : on allège par rapport à la dernière lourde, pas à la dernière volume", mx.recup);
   ok(mx.reprise[0] < 65 && mx.reprise[1] <= 13, "reprise : charge plus légère sans reps en plus", mx.reprise);
 
+  // 22 déc. 2026 : programme stable, « Dur » deux fois de suite, sur-place par type de séance, essai et bilan, semaine légère
+  const l2 = await p.evaluate(() => { const D = 864e5, n = Date.now(), r = {}, keepP = JSON.stringify(S.profile), keepW = S.workouts;
+    const st = (w, k, q = 3) => Array.from({length:q}, () => ({w:String(w), r:String(k), done:true})), W = (d, id, feel, sets) => ({id:"l" + d + id, name:"x", start:n - d * D, end:n - d * D + 36e5, exercises:[{exId:id, feel, sets}]});
+    const reset = () => { S.workouts = []; S.profile.ranges = {}; S.profile.exOpts = {}; S.profile.nox = {v:1, intro:n}; S.profile.goal = null; delete S.profile.lightWeek; delete S.profile.loss; fatigueMemo = null; relMemo = null; planDraft = null; };
+    const co = (id, l) => { S.workouts = l; fatigueMemo = null; relMemo = null; const c = coach(id); return [num(c.w), num(c.r), c.sets]; };
+    // « Dur » : une fois = même chose ; deux fois = un cran ; une rep ratée = pas de cran
+    reset(); r.dur1 = co("rowing-2-halteres", [W(4, "rowing-2-halteres", 4, st(14, 10)), W(9, "rowing-2-halteres", 3, st(14, 9))]);
+    r.dur2 = co("rowing-2-halteres", [W(4, "rowing-2-halteres", 4, st(14, 10)), W(9, "rowing-2-halteres", 4, st(14, 10))]);
+    r.durRate = co("rowing-2-halteres", [W(4, "rowing-2-halteres", 4, st(14, 9)), W(9, "rowing-2-halteres", 4, st(14, 11))]);
+    r.durVol = co("dc-barre", [W(3, "dc-barre", 4, st(75, 5)), W(7, "dc-barre", 4, st(60, 9)), W(10, "dc-barre", 3, st(75, 4)), W(14, "dc-barre", 4, st(60, 9))]);
+    // Programme : rien ne bouge quand l'historique change ; un jour modifié ne touche pas les autres ; retouche à la main gardée ; annulation
+    reset(); planDraft = newDraft(3); planSave(); const R = () => S.profile.routines.filter(x => x.plan).map(x => JSON.stringify([x.dow, x.items])), a = R();
+    S.workouts = ["dc-halteres", "pec-deck", "presse"].flatMap((id, i) => [2, 5, 8, 11].map(d => W(d + i * .1, id, 3, st(30, 10)))); planDraft = initDraft();
+    r.vue = JSON.stringify(generatePlan(planDraft).days.map(x => x.items.map(i => [i.exId, i.sets]))) === JSON.stringify(S.profile.routines.filter(x => x.plan).map(x => x.items.map(i => [i.exId, i.sets])));
+    planSave(); r.stable = JSON.stringify(R()) === JSON.stringify(a);
+    S.profile.routines.find(x => x.plan).items[0].sets = 5; const h = R(); planDraft = initDraft(); planDraft.days[1].min = 30; planAuto(); const c1 = R(); r.autres = c1[0] === h[0] && c1[2] === h[2] && c1[1] !== h[1];
+    ACT["plan-undo"](); r.annule = JSON.stringify(R()) === JSON.stringify(h);
+    // ↻ remplace un seul exercice
+    planDraft = initDraft(); const sl = planDraft.days[0].keep[1].slot; planDraft.days[0].off[sl] = 1; planAuto(); const c2 = R(), i0 = JSON.parse(h[0])[1], i2 = JSON.parse(c2[0])[1]; r.un = i0.length === i2.length && i0.filter((x, i) => x.exId !== i2[i].exId).length === 1 && c2[1] === h[1];
+    // Ajouter une séance laisse les autres intactes
+    const libre = [0, 1, 2, 3, 4, 5, 6].find(i => !S.profile.plan.days.some(x => x.dow === i)); planDraft = initDraft(); planAddDay(libre); planAuto(); r.ajout = R().length === 4 && c2.every(x => R().includes(x));
+    // Sur-place caché par l'alternance lourd / volume
+    reset(); const alt = []; for(let k = 0; k < 6; k++){ alt.push(W(4 + k * 8, "dc-barre", 4, st(60, 10)), W(8 + k * 8, "dc-barre", 3, st(k > 2 ? 70 : 72.5, 5))); }
+    S.workouts = alt; planDraft = {n:1, tpl:"", days:[{dow:0, muscles:["Pectoraux", "Triceps"], off:{}, min:60}], novOff:0}; planSave(); if(!S.profile.routines.some(x => x.plan && x.items.some(i => i.exId === "dc-barre"))) S.profile.routines.find(x => x.plan).items[0].exId = "dc-barre";
+    r.pl = plateaus().map(x => x.id); r.ligne = r.pl.length ? xLine(plateaus()[0].x) : ""; const d = noxDiag("dc-barre"), lv = noxLeversFor(d); r.cause = (d.causes[0] || {}).k; r.niveau = d.level; r.lev = lv.map(l => l.k); r.faits = d.causes.every(c => c.facts.length && c.facts.every(f => /\d/.test(f)));
+    noxWhySheet("dc-barre"); r.ecran = ["1. Sur quoi ça bloque", "2. Pourquoi", "3. Pourquoi ce changement", "Lancer l'essai"].every(t => document.getElementById("sheet-in").textContent.includes(t)); closeSheet();
+    // Un seul essai ; réussite → bilan ; annulation → programme d'avant
+    const av = R(), cr = lv.find(l => l.k === "cran"), pl = lv.find(l => l.k === "plus"); xStart(d, cr); xStart(d, pl); r.seul = xTrials().length === 1; r.enCours = xVerdict(xLive()); const cc = coach("dc-barre"); r.cran = [cc.mode, cc.w, cc.r, cr.W, cr.r, cr.mode];
+    S.workouts = [{...W(0, "dc-barre", 4, st(cr.W, cr.r)), start:n + 1000, end:n + 2000}, ...alt]; r.oui = (xVerdict(xLive()) || {}).res; xEnd(xLive(), "oui", false); S.workouts = alt;
+    xStart(d, pl); r.plus = JSON.stringify(R()) !== JSON.stringify(av); xLive().end = n - 1; r.court = xVerdict(xLive()).res; xEnd(xLive(), "stop", true); r.defait = JSON.stringify(R()) === JSON.stringify(av);
+    r.progres = (() => { S.workouts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => W(4 + k * 7, "curl-halteres", 3, st(20 - k, 10))); return plateaus().length; })();
+    // Semaine légère au milieu du contrat : il continue ; après la fin : nouveau cycle
+    const pr = s => { reset(); S.profile.nox.proto = {k:2, start:n - s * 7 * D, obj:"muscle", contract:{v:2, items:[], weeks:6}, won:[1]}; S.profile.lightWeek = {from:n - 8 * D, until:n - D, proto:2}; noxCycle(); return [S.profile.nox.proto.k, !!S.profile.nox.proto.contract, !!S.profile.lightWeek]; };
+    r.contrat = pr(3); r.cycle = pr(8);
+    S.profile = JSON.parse(keepP); S.workouts = keepW; planDraft = null; fatigueMemo = null; relMemo = null; return r; });
+  ok(l2.dur1[0] === 14 && l2.dur1[1] === 10 && (l2.dur2[0] > 14 || l2.dur2[1] === 11) && !(l2.durRate[0] >= 14 && l2.durRate[1] > 9), "« Dur » : une fois on garde, deux fois sans rep ratée on avance d'un cran", [l2.dur1, l2.dur2, l2.durRate]);
+  ok(l2.durVol[0] > 60 || l2.durVol[1] === 10, "« Dur » deux fois en volume : on avance aussi quand l'exercice alterne", l2.durVol);
+  ok(l2.vue && l2.stable && l2.autres && l2.annule && l2.un && l2.ajout, "programme stable : rien ne change sans le joueur, un jour modifié ne touche pas les autres, annulable", {vue:l2.vue, stable:l2.stable, autres:l2.autres, annule:l2.annule, un:l2.un, ajout:l2.ajout});
+  ok(l2.pl.includes("dc-barre") && /fois de suite en séance volume/.test(l2.ligne) && !l2.progres, "sur-place repéré même en alternance, pas de faux plateau quand ça monte", {pl:l2.pl, ligne:l2.ligne});
+  ok(l2.cause === "consigne" && l2.faits && l2.ecran && l2.lev[0] === "cran", "écran du professeur : cause tirée de faits chiffrés, trois questions", {cause:l2.cause, niveau:l2.niveau, lev:l2.lev});
+  ok(l2.seul && l2.enCours === null && l2.oui === "oui" && l2.plus && l2.court === "court" && l2.defait && (l2.cran[0] !== l2.cran[5] || l2.cran[1] >= l2.cran[3]), "essai : un seul à la fois, bilan mesuré, retour en arrière exact", {seul:l2.seul, oui:l2.oui, court:l2.court, defait:l2.defait, cran:l2.cran});
+  ok(l2.contrat[0] === 2 && l2.contrat[1] && !l2.contrat[2] && l2.cycle[0] === 3 && !l2.cycle[1], "semaine légère : le contrat en cours continue, nouveau cycle seulement à la fin", [l2.contrat, l2.cycle]);
+
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de progression passent");

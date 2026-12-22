@@ -1,4 +1,8 @@
 # 2026-12-22
+• Un exercice n'avance plus ? Le Pr Noxwell te montre sur quoi ça bloque, pourquoi d'après tes séances, et te propose un essai avec une date de bilan. Tu peux toujours revenir en arrière.
+• Ton programme ne change plus tout seul : tes séances restent les mêmes tant que tu n'y touches pas.
+• Deux séances « Dur » réussies de suite à la même charge : le coach te fait avancer.
+• Une semaine légère ne met plus fin à ton contrat.
 • Le coach ne prend plus tes séances pour des reprises après le passage du site à l'app : tes séances sont réévaluées avec tout ton historique.
 • Le coach te fait avancer aussi sur les exercices de fin de séance, qui pouvaient rester longtemps à la même charge.
 • Une séance allégée demandée par le coach n'est plus notée « En dessous de vos habitudes ».
