@@ -1063,7 +1063,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-19 d";
+const APP_VERSION = "2026-12-22 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -6230,13 +6230,24 @@ function offReasonsHTML(w, intro){
     <p class="small muted off-c">${esc(offConsequence(w))}</p></div>`;
 }
 
+// Dernière séance avant t où le muscle principal de l'exercice a vraiment travaillé (au moins la moitié de l'exercice)
+function muscleLastTs(e, t){ const m = primOf(e); let lastM = 0;
+  S.workouts.forEach(w => { if(w.start >= t || w.start <= lastM || offIgnored(w)) return;
+    if(w.exercises.some(x => workSets(x).length && workPct(exById(x.exId), m) >= 0.5)) lastM = w.start; });
+  return lastM; }
+/* « Reprise réussie » réévaluée (22 déc. 2026, retour du propriétaire) : une séance notée dans l'app avant d'y coller l'ancien Gymon
+   ne voyait que de vieilles séances et passait pour une reprise. Après un import, et une fois pour les joueurs existants, ces séances
+   sont réévaluées avec tout l'historique ; les autres appréciations ne bougent pas. */
+function rerateReprises(){ let n = 0;
+  S.workouts.forEach(w => { if(!w.rating || w.rating.label !== "Reprise réussie") return; const r = rateWorkout(w); if(r.label !== w.rating.label){ w.rating = r; n++; } });
+  return n; }
 function rateWorkout(w){
   const before = S.workouts.filter(x => x.start < w.start && x.id!==w.id);
   if(!before.length) return {e:"🙂", label:"Première référence", why:["Les prochaines séances seront comparées à celle-ci."]};
   let up = 0, down = 0, cmp = 0, reprise = 0;
   w.exercises.forEach((ex, i) => {
     const prev = sessionsFor(ex.exId, w.start)[0]; const cur = workSets(ex).filter(s=>num(s.r)>0); if(!prev || !cur.length) return;
-    if(w.start - prev.ts > 21*86400000) reprise++;
+    if(w.start - Math.max(prev.ts, muscleLastTs(exById(ex.exId), w.start)) > 21*86400000) reprise++;   // reprise selon le muscle, comme le coach
     const b = s => Math.max(...s.map(x => e1rm(num(x.w)||1, num(x.r))));
     const d = (b(cur) / fatigueFactor(preLoad(w.exercises, i))) / (b(prev.sets) / fatigueFactor(prev.pre)) - 1;   // fatigue de la place dans la séance retirée
     cmp++; if(d > 0.01) up++; else if(d < -0.02) down++;
@@ -8091,6 +8102,7 @@ async function importText(txt){
     if(typeof p.wnSeen === "string" && /^\d{4}-\d\d-\d\d$/.test(p.wnSeen) && (!S.profile.wnSeen || p.wnSeen > S.profile.wnSeen)) S.profile.wnSeen = p.wnSeen;
     if(["dark", "light", "auto"].includes(p.theme) && S.workouts.length === fresh.length){ S.profile.theme = p.theme; applyTheme(); }   // téléphone neuf : l'apparence suit
     const gy = importCreature(p.creature);
+    if(fresh.length) rerateReprises();
     touchProfile(); closeSheet(); render();
     for(const w of fresh) await saveWorkout(w);
     toast(`${fresh.length} séance${fresh.length>1?"s":""} importée${fresh.length>1?"s":""}` + (gy ? " · Gymon restauré" : "") + (c.skipped ? ` · ${c.skipped} élément${c.skipped>1?"s":""} invalide${c.skipped>1?"s":""} ignoré${c.skipped>1?"s":""}` : ""));
@@ -8480,6 +8492,7 @@ render(); setStatus();
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});   // demande au navigateur de ne pas effacer les données
 // Uniquement pour un nouvel utilisateur : un carnet déjà rempli n'affiche pas l'accueil
 if(!S.profile.onboarded && (S.workouts.length || S.profile.bw)){ S.profile.onboarded = true; saveLocal(); }
+if(!S.profile.rerate1){ S.profile.rerate1 = 1; rerateReprises(); saveLocal(); }   // une fois : séances prises à tort pour des reprises
 const bootSheets = () => {
   if(!S.profile.onboarded) onboarding();
   else if(!S.profile.tutoDone) showTuto(0);   // utilisateurs existants : le tuto une fois
