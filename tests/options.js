@@ -67,6 +67,40 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   const r = await q.evaluate(() => ({ph:!!myPhoto("dc-barre"), empty:exOpt("rowing-iso-machine").empty, uni:S.workouts.at(-1).exercises[0].uni, sec:S.profile.custom.find(x => x.name.startsWith("Presse")).sec}));
   ok(r.ph && r.empty === 10 && r.uni === 1 && r.sec.Adducteurs === .5 && r.sec.Ischios === .5, "import : photos, réglages, unilatéral, muscles", r);
 
+  // Audit unilatéral (18 déc. 2026) : exercices unilatéraux par nature, conversion de charge entre les modes, niveau de force, durée, repère visuel
+  const U = await p.evaluate(() => { const D = 864e5, now = Date.now(), keepW = S.workouts, keepO = JSON.parse(JSON.stringify(S.profile.exOpts || {})), keepA = S.profile.active;
+    const mk = (d, exId, sets, uni) => ({id:"u"+d+exId, name:"u", start:now - d*D, end:now - d*D + 3600e3, exercises:[{exId, feel:3, ...(uni ? {uni:1} : {}), sets:sets.map(([w,r]) => ({w:String(w), r:String(r), done:true}))}]});
+    const o = {}; S.profile.bw = 80; S.profile.active = null;
+    o.def = [isUni("rowing-haltere"), isUni("bulgare"), isUni("leg-ext-unilateral"), isUni("presse"), isUni("dc-halteres")];
+    setExOpt("rowing-haltere", "uni", -1); o.off = isUni("rowing-haltere"); ACT["ex-uni"]({dataset:{id:"rowing-haltere"}, setAttribute(){}}); o.back = [isUni("rowing-haltere"), exOpt("rowing-haltere").uni];
+    // Presse : 100 kg à deux jambes, puis passage en unilatéral → ~55 kg par jambe ; et retour
+    S.workouts = [mk(4, "presse", [[100,10],[100,10]])]; fatigueMemo = null; relMemo = null; const bi = coach("presse", undefined, undefined, 0);
+    setExOpt("presse", "uni", 1); const uni = coach("presse", undefined, undefined, 0);
+    S.workouts = [mk(4, "presse", [[55,10],[55,10]], true)]; setExOpt("presse", "uni", 0); const back = coach("presse", undefined, undefined, 0);
+    o.presse = {bi:bi.w, uni:uni.w, note:(uni.notes || []).join(" "), back:back.w};
+    // Haltères : même charge dans les deux modes
+    S.workouts = [mk(4, "dc-halteres", [[30,8],[30,8]])]; const h0 = coach("dc-halteres", undefined, undefined, 0).w; setExOpt("dc-halteres", "uni", 1); o.halt = [h0, coach("dc-halteres", undefined, undefined, 0).w]; setExOpt("dc-halteres", "uni", 0);
+    // Niveau de force : une presse notée par jambe compte comme le total des deux jambes
+    S.workouts = [mk(4, "leg-ext", [[60,10],[60,10]])]; const s0 = strengthByMuscle().res["Quadriceps"].score;
+    S.workouts = [mk(4, "leg-ext", [[33,10],[33,10]], true)]; const s1 = strengthByMuscle().res["Quadriceps"].score; o.lvl = [s0, s1];
+    // Durée estimée : deux fois le temps de travail
+    o.dur = [estMinutes([{exId:"curl-barre", sets:3}]), estMinutes([{exId:"curl-concentre", sets:3}])];
+    S.workouts = keepW; S.profile.exOpts = keepO; S.profile.active = keepA; relMemo = null; fatigueMemo = null; return o; });
+  ok(U.def.join() === "true,true,true,false,false" && U.off === false && U.back[0] === true && U.back[1] === undefined, "unilatéral par défaut pour les exercices à un bras / une jambe, désactivable", U);
+  ok(U.presse.bi >= 100 && Math.abs(U.presse.uni - U.presse.bi * 0.55) <= 2.5 && /convertie/.test(U.presse.note) && Math.abs(U.presse.back - U.presse.bi) <= 2.5, "presse : passage en unilatéral → charge par jambe ≈ 55 %, et retour à la charge des deux jambes", U.presse);
+  ok(U.halt[0] === U.halt[1], "haltères : même charge en unilatéral (charge notée par haltère)", U.halt);
+  ok(Math.abs(U.lvl[0] - U.lvl[1]) < 0.15, "niveau de force : séance notée par côté ramenée au total des deux côtés", U.lvl);
+  ok(U.dur[1] > U.dur[0], "durée estimée : un exercice unilatéral prend plus de temps", U.dur);
+  const UI = await p.evaluate(() => { S.workouts = []; startWorkout("U", [{exId:"curl-concentre", sets:[blankSet()]}, {exId:"curl-barre", sets:[blankSet()]}]); flushPending && flushPending(); render();
+    const cards = [...document.querySelectorAll("article.card.ex")]; const r = {chip:cards.map(c => !!c.querySelector(".uni-chip")), obj:(cards[0].querySelector(".ct") || {}).textContent || ""};
+    return r; });
+  { const ws = await p.evaluate(() => [weightSub(exById("curl-concentre"), 16), weightSub(exById("dc-barre"), 100), plateText(exById("dc-barre"), 100)]); ok(ws[0] === "(16 kg / côté)" && ws[1] === ws[2] && /côté/.test(ws[1]), "sous la charge : « kg / côté » en unilatéral, disques par côté à la barre inchangés", ws); }
+  ok(UI.chip.join() === "true,false", "séance : repère « un côté à la fois » sur l'exercice unilatéral seulement", UI);
+  await p.evaluate(() => { document.getElementById("celebrate")?.remove(); document.querySelector(".uni-chip").click(); }); await p.waitForTimeout(200);
+  const UH = await p.evaluate(() => (document.querySelector(".sheet") || {}).textContent || "");
+  ok(/un côté à la fois/.test(UH) && /un seul côté/.test(UH), "toucher le repère explique comment noter", UH.slice(0, 120));
+  await p.evaluate(() => { closeSheet(); S.profile.active = null; S.workouts = []; render(); });
+
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests des réglages d'exercice passent");

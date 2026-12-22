@@ -9,13 +9,13 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | --- | --- |
 | Type d'app | Trusted Web Activity : l'app affiche le site `https://bricetourtel-design.github.io/carnet-fonte/`. Données = celles de Chrome. |
 | Mises à jour | **Automatiques : chaque push sur `main` arrive aussi dans l'app du Play Store.** Un nouveau fichier .aab n'est nécessaire que si `stores/android/` change. |
-| Version envoyée | 1.0 (4), 13 déc. 2026, test fermé Alpha, envoyée pour examen. La 1.0 (2) plantait à l'ouverture (R8 renommait LauncherActivity) : compactage coupé, contrôle dans le workflow. La 1.0 (4) plantait encore (écran `ManageDataLauncherActivity` absent du manifeste) : **1.0 (5)** construite le 17 déc. 2026, à envoyer dans le test fermé |
+| Version envoyée | 1.0 (4), 13 déc. 2026, test fermé Alpha, envoyée pour examen. La 1.0 (2) plantait à l'ouverture (R8 renommait LauncherActivity) : compactage coupé, contrôle dans le workflow. La 1.0 (4) plantait encore (écran `ManageDataLauncherActivity` absent du manifeste) : **1.0 (5)** construite le 17 déc. 2026 et envoyée dans le test fermé par le propriétaire ; s'ouvre chez lui |
 | Pays | France, Belgique, Suisse, Luxembourg, Canada |
 | Testeurs | Liste « Testeurs Gymon » : 1 sur 12 au 6 déc. ; 14 jours de test fermé exigés avant la production |
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (GitHub Pages activé le 13 déc. 2026, fichier en ligne : plein écran) (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
-## App Store — Gymon 1.0 en ligne (14 déc. 2026)
+## App Store — Gymon 1.0.3 acceptée (20 déc. 2026)
 
 | Élément | État |
 | --- | --- |
@@ -26,9 +26,15 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Version | 13 déc. 2026 : 1.0 build 3, puis build 4 (main 8536c5f) sur TestFlight ; build 4 choisi pour la vérification |
 | Fiche | Remplie par le workflow « iOS : fiche App Store » : textes `stores/metadata/fr-FR/` et `apple/`, 4 captures refaites depuis l'app (1290 × 2796), Santé et forme / Style de vie, copyright « 2026 Gymon », classification 4+ (`fastlane/age.json`, santé et bien-être : oui), contenus tiers déclarés (photos libres) |
 | Déclaré à la main (13 déc.) | Prix 0 € ; France, Belgique, Suisse, Luxembourg, Canada ; confidentialité « Données non collectées » ; DSA non professionnel |
-| Vérification | 1.0 (build 4) acceptée par Apple le 13 déc. 2026 (23 h UTC), en vente (READY_FOR_SALE) ; publication automatique. 1.0.1 (build 5) et 1.0.2 (build 6) jamais envoyées. **1.0.2 (build 7)** envoyée à la vérification le 14 déc. 2026 (transfert complet, programme du Pr Noxwell compris ; import Gravl retiré), publication automatique. Une mise à jour demande `version=` dans `lancer-fiche.txt` et `apple/release_notes.txt` |
+| Vérification | 1.0 (build 4) acceptée par Apple le 13 déc. 2026 (23 h UTC), en vente (READY_FOR_SALE) ; publication automatique. 1.0.1 (build 5, transfert complet) sur TestFlight. Une 1.0.2 a ensuite été approuvée par Apple (train 1.0.1 fermé). Import Gravl retiré de l'app le 22 déc. 2026 (absent de la 1.0.2, revenu dans la 1.0.3 par une fusion : partira avec la prochaine version iPhone). 19 déc. 2026 : **1.0.3** envoyée sur TestFlight depuis main 606c165 (fin du test web, « Coller mon Gymon » d'un seul toucher), puis **build 10** depuis main 1f5ac6f (+ fenêtre « Partager Gymon » contre de l'aura) ; c'est le build 10 à envoyer en vérification, sur accord du propriétaire. **20 déc. 2026 : 1.0.3 (build 10) envoyée à la vérification d'Apple** (workflow « iOS : fiche App Store », action soumettre, depuis la branche claude/lucid-fermat-la5xv4 ; Nouveautés dans `metadata/fr-FR/apple/release_notes.txt`) ; publication automatique à l'acceptation. Risque signalé : aura donnée pour un partage (règle 3.2.2). **20 déc. 2026, 21 h 07 UTC : 1.0.3 (build 10) acceptée par Apple**, publication automatique |
+| Avertissement Apple | ITMS-90725 (builds 7, 9, 10) : compilé avec le SDK iOS 26.2 ; **à partir d'avril 2027, envois seulement avec le SDK iOS 27 (Xcode 27)** : mettre à jour l'image macOS du workflow TestFlight avant |
 | Signature | Archive non signée, signature App Store gérée par Apple à l'export (aucun appareil ni certificat à garder) |
 | Règle Apple | Ne pas citer Android ni Google Play dans l'app iPhone ni dans sa fiche (`NATIVE`/`PLATFORM`) |
+
+## Suivi des mails (gymon.contact@gmail.com)
+
+Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
+Dernière vérification des mails : 2026-12-22T07:45Z (rien de nouveau ; 1.0.3 acceptée le 20 déc.).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
@@ -39,7 +45,9 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 - **Achats** : aucun pour l'instant (abonnement prévu plus tard).
 - **App iPhone, 6 déc. 2026** : modules natifs Filesystem (copie des données dans un fichier de l'app, compris dans la sauvegarde iCloud), Share (sauvegarde et image par la feuille de partage), Local Notifications (fin du repos écran verrouillé, demandée au 1er repos), Keep Awake (écran allumé en séance). Rien ne sort du téléphone. Manifeste de confidentialité : horodatage de fichiers C617.1 ajouté. Transfert depuis Safari : « Tu avais déjà Gymon ? » au premier lancement, avec le fichier de sauvegarde habituel.
 - **Boîte à idées, 13 déc. 2026** : l'ampoule ouvre la messagerie du téléphone (mailto vers gymon.contact@gmail.com) ; rien ne part sans l'utilisateur. Retour facultatif : pas une collecte au sens d'Apple et de Google. Politique de confidentialité mise à jour.
-- **Passage web → app** : bandeau sur la version web prêt mais **éteint** (`STORE_LIVE` dans `index.html`) ; à allumer store par store, sur accord du propriétaire, quand la fiche est publique **et** que l'app contient le transfert complet (iPhone : 1.0.2 ou plus ; la 1.0 ne reprend ni les réglages ni le programme du Pr Noxwell). Test : `tests/native.js`.
+- **Passage web → app** : bandeau sur la version web prêt mais **éteint** (`STORE_LIVE` dans `index.html`) ; à allumer store par store, sur accord du propriétaire, quand la fiche est publique **et** que l'app contient le transfert complet (iPhone : 1.0.1 ou plus ; la 1.0 en vérification ne reprend pas les réglages). Test : `tests/native.js`.
+- **Passage web → app, 19 déc. 2026** : Réglages › « Passer à l'app » (web, iPhone et Android). iPhone : « Copier mon Gymon » met la sauvegarde dans le presse-papiers, l'app la lit sur un toucher (« Coller mon Gymon », accord de collage d'iOS), case à coller à la main sinon ; rien ne sort du téléphone, aucune permission ni clé Info.plist. Android avec Chrome : rien à transférer (la TWA partage les données de Chrome). Le bouton « Coller » n'arrive dans l'app iPhone qu'avec la prochaine version TestFlight ; d'ici là, Réglages › Restaurer une sauvegarde accepte le texte collé. Confidentialité : mention du presse-papiers ajoutée (19 déc.).
+- **Fin du test web, 19 déc. 2026 (demande du propriétaire)** : la version web affiche en grand à chaque ouverture (et au retour après 30 min) « Merci pour ton aide sur le test de cette première version », avec « Copier mon Gymon », le lien App Store et, pour Android, une demande d'accès par e-mail (mailto gymon.contact@gmail.com, adresse Gmail à donner) tant que le test fermé n'est pas validé. `STORE_LIVE.ios` passé à vrai ; `STORE_LIVE.android` reste faux. Sur main le 19 déc. 2026 (862e5be). Dans l'app : « Tu avais déjà un Gymon ? » colle d'un seul toucher le Gymon copié ; Réglages › « Récupérer mon Gymon (coller) » et « Coller mon Gymon » en tête de Restaurer une sauvegarde (prochaine version TestFlight).
 - **Adresses publiées** : politique de confidentialité `legal/confidentialite.html`, site `/carnet-fonte/`, contact gymon.contact@gmail.com.
 
 Toute nouvelle requête réseau, donnée envoyée, permission, publicité, achat ou fonction de santé oblige à mettre à jour la politique de confidentialité **et** les déclarations des stores **avant** le push sur `main` : prévenir le propriétaire.

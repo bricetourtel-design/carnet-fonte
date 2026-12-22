@@ -1,2 +1,3 @@
-• Récupérer son Gymon depuis le site : le programme du Pr Noxwell et ses séances arrivent désormais entiers.
-• Petites corrections.
+• Récupérer ton Gymon depuis le site en un geste : « Copier mon Gymon » sur le site, puis « Tu avais déjà un Gymon ? » dans l'app.
+• Partage Gymon à tes amis de la salle après une bonne séance.
+• Page séance mieux rangée, exercices à un bras ou à une jambe mieux suivis (charge par côté affichée), gainage et charges au poids du corps corrigés.
