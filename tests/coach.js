@@ -121,7 +121,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? "OK   " : "ÉCHEC ") +
   ok(F.cal.n >= 8 && Math.abs(F.cal.raw - 0.0111) < 0.001 && F.cal.k > 0.0105 && F.cal.k < F.cal.raw, "avec historique : pente mesurée sur l'utilisateur (26 × 10 en 1er, 26 × 6 après 9 séries = −1,1 % par série), ramenée vers 1 % selon le nombre de mesures", F.cal);
   ok(F.fresh[0] >= 26 && F.fresh[2] === 0, "dernière fois en 4e position (26 × 6), aujourd'hui en 1er : on ne baisse pas la charge", F.fresh);
   ok(F.late[2] > 0 && (F.late[0] < F.fresh[0] || F.late[1] < F.fresh[1]), "aujourd'hui en 4e position : objectif adapté à la fatigue, affichée", F.late);
-  ok(/0 en recul/.test(F.rate), "note de fin de séance : faire moins en fin de séance n'est pas compté comme un recul", F.rate);
+  ok(/normal, pas un recul/.test(F.rate), "note de fin de séance : faire moins en fin de séance n'est pas compté comme un recul", F.rate);
   // Séance moins bonne : la raison change son interprétation
   const OFF = await p.evaluate(() => { const D = 864e5, n = Date.now(), set = (w, r, k) => Array.from({length:k}, () => ({w:String(w), r:String(r), done:true}));
     const good = {id:"g1", name:"x", start:n - 6*D, end:n - 6*D, exercises:[{exId:"curl-halteres", feel:3, sets:set(16, 10, 3)}]};

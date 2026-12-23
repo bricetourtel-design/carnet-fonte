@@ -1067,7 +1067,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-22 d";
+const APP_VERSION = "2026-12-22 e";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -2956,6 +2956,9 @@ function noxMaybePop(){
   if(pr && pr.week > NOX.weeks && !(st.report || {})[p.k]){ (st.report = st.report || {})[p.k] = Date.now();
     return go([{t:`Ton protocole n° ${p.k} est terminé ! FASCINANT !`, f:"grin", boom:true}, {t:"J'ai compilé toutes mes mesures : le <b>rapport d'expérience</b> est prêt. Alors, hypothèse confirmée ?", f:"smirk", end:true}],
       [["rep", "📊 Voir le rapport", true], ["later", "Plus tard"]], (k, leave) => leave(k === "rep" ? "Accroche-toi à ta blouse…" : "Il t'attend dans <b>Routine</b>.", k === "rep" ? () => { tab = "routine"; render(); noxReport(); } : null)); }
+  if(reviewDue() && !(st.props || {})["point:" + dayKey().slice(0, 7)]){ (st.props = st.props || {})["point:" + dayKey().slice(0, 7)] = Date.now();
+    return go([{t:"4 semaines de mesures ! J'ai fait le point.", f:"grin"}, {t:"Ce qui avance, ce qui n'avance pas, et <b>une seule priorité</b> pour la suite. Chiffres à l'appui.", f:"smirk", end:true}],
+      [["pt", "📅 Voir le point", true], ["later", "Plus tard"]], (k, leave) => leave(k === "pt" ? "Voyons ça…" : "Soit. Il t'attend dans <b>Progrès</b>.", k === "pt" ? () => reviewSheet() : null)); }
   const key = noxProposalKey(); if(key && !(st.props || {})[key]){ (st.props = st.props || {})[key] = Date.now();
     return go([{t:"Psst… J'ai une nouvelle expérience à te proposer.", f:"smirk", boom:false}, {t:key.startsWith("light") ? "Une <b>semaine allégée</b> pour faire retomber la fatigue et repartir plus fort." : key.startsWith("bilan") ? "Ton essai est terminé : j'ai mesuré le résultat." : `<b>${esc(exById(key.slice(8)).name)}</b> n'avance plus. J'ai regardé pourquoi, chiffres à l'appui.`, f:"grin", end:true}],
       [["lab", "🧪 Voir au labo", true], ["later", "Plus tard"]], (k, leave) => leave(k === "lab" ? "Suis-moi !" : "Soit. Elle t'attend dans <b>Routine</b>.", k === "lab" ? () => { tab = "routine"; render(); window.scrollTo(0, 0); } : null)); }
@@ -5682,7 +5685,7 @@ const INVITE = {max:5, from:2, gapDays:15, auraDays:7};
 function inviteLink(){ return NATIVE ? (STORE_URL[PLATFORM] || "") : IN_TWA ? storeLink("android") : ""; }
 function inviteDue(w){
   const c = creatureState(), p = S.profile.invite || {};
-  if(!inviteLink() || !w || !c || c.dead || c.stage < 2 || S.profile.active || /correcte|dessous/.test((w.rating || {}).label || "")) return false;
+  if(!inviteLink() || !w || !c || c.dead || c.stage < 2 || S.profile.active || /correcte|dessous|baisse/.test((w.rating || {}).label || "")) return false;
   if((p.n || 0) >= INVITE.max || S.workouts.length < INVITE.from) return false;
   return !p.t || Date.now() - p.t >= INVITE.gapDays * 86400000;
 }
@@ -6328,6 +6331,8 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-22", t:"📝 Des retours de séance précis", x:"À la fin d'une séance : ce qui a progressé, ce qui a freiné et pourquoi quand ton carnet le montre, puis l'objectif de la prochaine fois. Chiffres et dates à l'appui, au lieu d'une note générale."},
+  {d:"2026-12-22", t:"📅 Le point des 4 semaines", x:"Dans Progrès : ce qui avance, ce qui n'avance pas, le résultat de tes essais et une seule priorité pour la suite."},
   {d:"2026-12-22", t:"🧪 Le professeur t'explique, chiffres à l'appui", x:"Un exercice n'avance plus ? Il te montre sur quoi ça bloque, pourquoi d'après tes séances, et ce qu'il propose. Tu lances un seul essai à la fois, avec une date de bilan. Si ça ne marche pas, tu reviens en arrière d'un geste."},
   {d:"2026-12-22", t:"📌 Ton programme ne change plus tout seul", x:"Tes séances restent les mêmes tant que tu n'y touches pas. Changer les muscles ou la durée d'un jour ne refait que ce jour, et le dernier changement s'annule."},
   {d:"2026-12-22", t:"💪 Deux séances « Dur » réussies : on avance", x:"Si tu réussis deux fois de suite la même charge en notant « Dur », le coach te fait monter d'un cran au lieu de te la redemander. Et une semaine légère ne met plus fin à ton contrat."},
@@ -6542,33 +6547,169 @@ function muscleLastTs(e, t){ const m = primOf(e); let lastM = 0;
    ne voyait que de vieilles séances et passait pour une reprise. Après un import, et une fois pour les joueurs existants, ces séances
    sont réévaluées avec tout l'historique ; les autres appréciations ne bougent pas. */
 function rerateReprises(){ let n = 0;
-  S.workouts.forEach(w => { if(!w.rating || w.rating.label !== "Reprise réussie") return; const r = rateWorkout(w); if(r.label !== w.rating.label){ w.rating = r; n++; } });
+  S.workouts.forEach(w => { if(!w.rating || !["Reprise réussie", "C'est reparti"].includes(w.rating.label)) return; const r = rateWorkout(w); if(r.label !== w.rating.label){ w.rating = r; n++; } });
   return n; }
 // Séance allégée par le coach (décharge ou semaine légère) sur au moins la moitié des exercices : plus légère exprès
 const lightSess = w => { const l = (w.exercises || []).filter(x => !isCardio(exById(x.exId))); return l.length > 0 && l.filter(x => x.dl).length >= l.length / 2; };
-function rateWorkout(w){
-  if(lightSess(w)) return {e:"🌙", label:"Séance allégée, comme prévu", why:["Moins lourd et moins de séries aujourd'hui : c'est le but, pour récupérer et repartir plus fort."]};
-  const before = S.workouts.filter(x => x.start < w.start && x.id!==w.id);
-  if(!before.length) return {e:"🙂", label:"Première référence", why:["Les prochaines séances seront comparées à celle-ci."]};
-  let up = 0, down = 0, cmp = 0, reprise = 0;
-  w.exercises.forEach((ex, i) => {
-    const prev = sessionsFor(ex.exId, w.start)[0]; const cur = workSets(ex).filter(s=>num(s.r)>0); if(!prev || !cur.length) return;
-    if(w.start - Math.max(prev.ts, muscleLastTs(exById(ex.exId), w.start)) > 21*86400000) reprise++;   // reprise selon le muscle, comme le coach
-    const b = s => Math.max(...s.map(x => e1rm(num(x.w)||1, num(x.r))));
-    const d = (b(cur) / fatigueFactor(preLoad(w.exercises, i))) / (b(prev.sets) / fatigueFactor(prev.pre)) - 1;   // fatigue de la place dans la séance retirée
-    cmp++; if(d > 0.01) up++; else if(d < -0.02) down++;
-  });
-  const last5 = sortW(before.filter(x => !x.act && !offIgnored(x) && !lightSess(x))).slice(0,5), avgV = last5.length ? last5.reduce((t,x)=>t+gymFood(x),0)/last5.length : 0, ratio = avgV ? gymFood(w)/avgV : 1;
-  const prs = (w.prs||[]).length;
-  let pts = (cmp ? (up-down)/cmp*2 : 0) + prs*0.5 + (ratio>=1.1 ? 0.5 : ratio<0.8 ? -0.5 : 0);
-  const why = [];
-  if(cmp) why.push(`${up} exercice${up>1?"s":""} en progrès, ${down} en recul sur ${cmp} comparé${cmp>1?"s":""}`);
-  if(avgV) why.push(`Volume ${ratio>=1?"+":""}${fmtN((ratio-1)*100,0)} % par rapport à vos 5 dernières séances`);
-  if(prs) why.push(`${prs} record${prs>1?"s":""} battu${prs>1?"s":""}`);
-  if(reprise && reprise >= cmp/2) return {e:"💪", label:"Reprise réussie", why:["Retour après plus de 3 semaines : les charges reviennent progressivement.", ...why]};
-  const r = pts>=1.2 ? ["😄","Excellente séance"] : pts>=0.4 ? ["🙂","Bonne séance"] : pts>=-0.3 ? ["😐","Séance correcte"] : ["😕","En dessous de vos habitudes"];
-  return {e:r[0], label:r[1], why};
+/* --- Retours de séance fondés sur des faits (22 déc. 2026) : ce qui a progressé, ce qui a freiné, la suite. Lecture seule : ne change aucune charge.
+   RÈGLE : chaque phrase cite ce qui est noté dans le carnet, daté ; une cause n'est dite que si elle s'y lit ; une séance ne fait jamais une tendance.
+   ex.goal = {w, r} : objectif affiché ce jour-là, enregistré par finishWorkout. --- */
+const FB = {up:0.01, down:-0.03, repMax:12, sameDays:42, recLow:0.7, preMore:4, gapDays:14, drop:4, quiet:14};
+const fbDay = ts => fmtDate(ts, {day:"numeric", month:"long"}).replace(/^1 /, "1er ");
+const fbKind = e => isCardio(e) ? "min" : TIMED.has(e.id) ? "s" : e.equip === "Poids du corps" ? "bw" : "kg";
+const fbTop = sets => { const W = Math.max(...sets.map(s => num(s.w))); return sets.filter(s => num(s.w) === W); };
+// « 3 × 9 reps à 60 kg » : seulement ce qui a été noté, jamais des reps corrigées de la fatigue
+const fbName = e => e.name.replace(/ \(secondes\)$/, "");
+const fbTxt = (e, sets, noKg) => { const t = fbTop(sets), W = num(t[0].w), r = t.map(s => num(s.r)), r1 = Math.max(...r), k = fbKind(e), u = k === "s" ? "s" : k === "min" ? "min" : r1 === 1 ? "rep" : "reps";
+  const reps = r.length === 1 ? `${r[0]} ${u}` : r.every(x => x === r[0]) ? `${r.length} × ${r[0]} ${u}` : `${r.slice(0, -1).join(", ")} et ${r[r.length - 1]} ${u}`; return reps + (k === "kg" && W && !noKg ? ` à ${fmtN(W)} kg` : ""); };
+const fbDelta = o => { const u = o.k === "s" ? "s" : "rep"; return o.dr === null ? `${o.dw > 0 ? "+" : "−"}${fmtN(Math.abs(o.dw))} kg` : `${o.dr > 0 ? "+" : "−"}${Math.abs(o.dr)} ${u}${u === "rep" && Math.abs(o.dr) > 1 ? "s" : ""}`; };
+// Séance de comparaison : même type (lourde / volume), pas allégée, moins de 6 semaines ; à défaut la dernière non allégée, sinon rien
+function fbRef(e, cur, ts, exId, uni){
+  const H = sessionsFor(exId, ts).filter(x => !x.dl && !x.conv && ts - x.ts < 90 * 864e5), dup = dupRanges(e); if(!H.length) return null;
+  if(!dup) return {...H[0], same:true};
+  if(num(fbTop(H[0].sets)[0].w) === num(fbTop(cur)[0].w)) return {...H[0], same:true};   // même charge que la dernière fois : toujours comparable
+  const hv = isHeavySess({sets:cur}, dup), s = H.find(x => isHeavySess(x, dup) === hv && ts - x.ts < FB.sameDays * 864e5);
+  return s ? {...s, same:true, hv} : {...H[0], same:false, hv};
 }
+function fbCompare(w, i){
+  const ex = w.exercises[i], e = exById(ex.exId), k = fbKind(e), cur = workSets(ex).filter(s => num(s.r) > 0); if(!cur.length) return null;
+  const o = {i, id:ex.exId, e, k, cur, name:fbName(e), g:ex.goal, cardio:k === "min"}, ref = fbRef(e, cur, w.start, ex.exId); o.ref = ref;
+  const over = ex.goal && num(ex.goal.w) && k === "kg" && num(fbTop(cur)[0].w) > num(ex.goal.w) + 0.01; o.light = !over && !!ex.dl; o.back = ex.dl === 2; if(!ref){ o.st = "new"; return o; }
+  o.pre = preLoad(w.exercises, i); const n = Math.min(cur.length, ref.sets.length), ff = fatigueFactor(o.pre) / fatigueFactor(ref.pre);
+  const a = cur.slice(0, n), b = ref.sets.slice(0, n), sum = l => l.reduce((t, s) => t + num(s.r), 0);
+  if(k === "min"){ o.st = "cardio"; o.d = sum(cur) - sum(ref.sets); return o; }
+  if(k !== "kg"){ o.dr = sum(a) - sum(b); o.raw = sum(a) / Math.max(1, sum(b)) - 1; o.d = (1 + o.raw) / ff - 1; }   // poids du corps : les reps, jamais le poids du joueur
+  else { const Wa = num(fbTop(a)[0].w), Wb = num(fbTop(b)[0].w), m = l => l.reduce((t, s) => t + e1rm(num(s.w), Math.min(FB.repMax, num(s.r))), 0) / l.length;
+    o.dw = Wa - Wb; o.dr = o.dw ? null : sum(a) - sum(b); o.raw = m(a) / (m(b) || 1) - 1; o.d = (1 + o.raw) / ff - 1; }
+  // Objectif du jour atteint : jamais « en baisse » (ex. première séance normale après une reprise)
+  const met = o.g && num(o.g.r) && (k !== "kg" || (num(o.g.w) && num(fbTop(cur)[0].w) >= num(o.g.w) - 0.01)) && Math.min(...fbTop(cur).map(s => num(s.r))) >= num(o.g.r);
+  const up = o.dr > 0 || (o.dr === null && o.raw >= FB.up), down = !met && o.d <= FB.down;
+  o.st = o.light ? "light" : up ? "up" : down ? "down" : met && o.raw <= FB.down ? "met" : o.raw <= FB.down ? "late" : "same";   // late : moins de reps, mais expliqué par sa place dans la séance
+  o.miss = o.st !== "light" && o.g && num(o.g.r) && (k !== "kg" || Math.abs(num(fbTop(cur)[0].w) - num(o.g.w)) < 0.01) && Math.min(...fbTop(cur).map(s => num(s.r))) <= num(o.g.r) - (k === "s" ? 10 : 2);
+  if(!ref.same && o.st !== "light") o.st = "type";   // première séance lourde (ou volume) depuis 6 semaines : pas comparable
+  return o;
+}
+// Record : charge jamais soulevée, ou plus de reps à charge au moins égale. Poids du corps et gainage : reps ou secondes. Jamais une estimation seule.
+function fbRecord(w, i){
+  const ex = w.exercises[i], e = exById(ex.exId), k = fbKind(e), cur = workSets(ex).filter(s => num(s.r) > 0); if(k === "min" || !cur.length) return null;
+  const old = S.workouts.filter(x => x.start < w.start).flatMap(x => x.exercises.filter(y => y.exId === ex.exId).flatMap(y => workSets(y).filter(s => num(s.r) > 0)
+    .map(s => ({w:num(s.w) * uniConv(e, y.uni), r:num(s.r), ts:x.start})))); if(!old.length) return null;
+  let best = null;
+  cur.forEach(s => { const W = k === "kg" ? num(s.w) : 0, R = num(s.r), O = old.filter(x => k !== "kg" || x.w >= W - 0.01), near = O.filter(x => k !== "kg" || x.w <= W * 1.05);   // reps : seulement si une charge voisine a déjà été faite
+    if(k === "kg" && !O.length && R >= 3){ const p = old.reduce((a, b) => b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a); if(!best || best.k !== "w" || W > best.W) best = {k:"w", W, R, p}; }
+    else if(near.length && !(best && best.k === "w")){ const p = O.reduce((a, b) => b.r > a.r ? b : a); if(R > p.r && R <= (k === "kg" ? 15 : 1e9) && (!best || R > best.R)) best = {k:"r", W, R, p}; } });
+  return best;
+}
+// Cause : seulement une cause lue dans le carnet, sinon null
+function fbCause(w, o){
+  const m = primOf(o.e), ml = (M_SANS[m] || m).toLowerCase(), top = fbTop(o.cur), r = top.map(s => num(s.r)), g = w.exercises[o.i].goal;
+  if(o.pre - o.ref.pre >= FB.preMore) return {k:"place", t:`Tu l'as fait après ${fmtN(o.pre, 0)} séries qui travaillaient déjà tes ${ml}, contre ${fmtN(o.ref.pre, 0)} la fois d'avant`};
+  const rec = recoveryFine(m, w.start - 1); if(rec.pct < FB.recLow){ const p = sortW(S.workouts.filter(x => x.start < w.start)).find(x => x.act ? ((SPORTS[x.act.k] || {}).mus || {})[m] : x.exercises.some(y => workSets(y).length && workPct(exById(y.exId), m) >= 0.5));
+    return {k:"recup", t:`Tes ${ml} n'étaient récupérés qu'à ${Math.round(rec.pct * 100)} %${p ? `, après ${p.act ? "l'activité" : "la séance"} du ${fbDay(p.start)}` : ""}`}; }
+  if(g && num(g.w) && num(top[0].w) > num(g.w) + 0.01) return {k:"charge", t:`Tu as pris ${fmtN(num(top[0].w))} kg au lieu des ${fmtN(num(g.w))} kg prévus`};
+  if(r.length >= 3 && r[0] - r[r.length - 1] >= FB.drop) return {k:"chute", t:`Tu passes de ${r[0]} à ${r[r.length - 1]} reps entre la première et la dernière série : souvent un repos trop court, ou une première série menée trop loin`};
+  const gap = Math.round((w.start - sessionsFor(o.id, w.start)[0].ts) / 864e5); if(gap >= FB.gapDays) return {k:"pause", t:`Tu ne l'avais pas fait depuis ${gap} jours`};
+  return null;
+}
+function fbNext(w, id){   // même calcul que la prochaine séance, sans la correction « pas récupéré » du jour même
+  const c = coach(id, w.start + 3 * 864e5, 3), e = exById(id), k = fbKind(e); if(!c || !c.r) return "";
+  if(k !== "kg"){ const x = w.exercises.find(y => y.exId === id), l = x ? workSets(x).map(y => num(y.r)).filter(Boolean) : []; if(l.length && c.r < Math.min(...l)) return ""; }   // au-delà de l'objectif du coach : ne pas annoncer moins que ce qui vient d'être fait
+  const ty = c.mode === "lourd" ? ", séance lourde" : c.mode === "volume" ? ", séance volume" : "";
+  return k === "min" ? `${c.r} min` : k === "s" ? `${c.r} s par série` : k === "bw" || !c.w ? `${c.r} reps par série` : `${fmtN(c.w)} kg × ${c.r}${ty}`;
+}
+function sessionFeedback(w){
+  if(!w.exercises.length) return {e:"🙂", label:"Séance enregistrée", why:[], fb:[], ask:0};
+  const L = w.exercises.map((x, i) => fbCompare(w, i)).filter(Boolean), by = s => L.filter(o => o.st === s), out = [], used = new Set();
+  const light = L.length && by("light").length >= L.length / 2, was = o => `${fbTxt(o.e, o.ref.sets, !o.dw)} le ${fbDay(o.ref.ts)}`;
+  const recs = L.map(o => ({o, r:o.light || o.st === "down" || !(w.prs || []).includes(o.id) ? null : fbRecord(w, o.i)})).filter(x => x.r), up = by("up").sort((a, b) => b.raw - a.raw), down = by("down").sort((a, b) => a.d - b.d);
+  const prevW = sortW(S.workouts.filter(x => x.start < w.start && w.start - x.start < FB.quiet * 864e5 && x.rating && Array.isArray(x.rating.fb))), said = k => prevW.some(x => x.rating.fb.includes(k));
+  const add = (k, t) => out.push({k, t});
+  // 1. Ce qui a progressé
+  const back = light && by("light").some(o => o.back);
+  if(back) add("light", `Reprise en douceur : ${L.filter(o => o.light).slice(0, 2).map(o => `${o.name} ${fbTxt(o.e, o.cur)}${o.ref ? `, contre ${was(o)}` : ""}`).join(" ; ")}. Plus léger exprès : la force revient vite.`);
+  else if(light) add("light", `Séance allégée, comme prévu : ${L.filter(o => o.light).slice(0, 2).map(o => `${o.name} ${fbTxt(o.e, o.cur)}`).join(", ")}. Moins lourd aujourd'hui, c'est le but.`);
+  else if(recs.length){ const x = recs.sort((a, b) => (b.r.k === "w") - (a.r.k === "w") || isPoly(b.o.e) - isPoly(a.o.e))[0], {r, o} = x, u = o.k === "s" ? " s" : o.k === "bw" ? " reps" : ""; used.add(o.id);
+    add("rec:" + o.id, r.k === "w" ? `Record : ${o.name} à ${fmtN(r.W)} kg × ${r.R}. Ta charge la plus lourde était ${fmtN(r.p.w)} kg (× ${r.p.r}), le ${fbDay(r.p.ts)}.`
+      : `Record de ${o.k === "s" ? "durée" : "reps"} : ${o.name}, ${r.R}${u || " reps"}${o.k === "kg" ? ` à ${fmtN(r.W)} kg` : ""}. Ton meilleur ${o.k === "kg" ? "à cette charge ou plus " : ""}était ${r.p.r}${u}, le ${fbDay(r.p.ts)}.`); }
+  else if(up.length){ const o = up[0]; used.add(o.id); add("up:" + o.id, `En hausse : ${o.name}, ${fbTxt(o.e, o.cur)}, contre ${was(o)}${o.dr > 0 ? ` (+${o.dr} ${o.k === "s" ? "s" : `rep${o.dr > 1 ? "s" : ""}`} au total)` : ""}.`); }
+  const moreUp = up.filter(o => !used.has(o.id)); if(out.length && !light && moreUp.length) out[0].t += ` ${moreUp.length === 1 ? `Aussi en hausse : ${moreUp[0].name} (${fbDelta(moreUp[0])}).` : `${moreUp.length} autres en hausse, dont ${moreUp.slice(0, 2).map(o => `${o.name} (${fbDelta(o)})`).join(" et ")}.`}`;
+  // 2. Ce qui a freiné : le fait, puis la cause seulement si elle se lit dans le carnet
+  let focus = null;
+  if(!light && down.length){ const o = focus = down[0], c = fbCause(w, o), wide = down.length >= 2 && down.length >= L.length / 2, twice = said("down:" + o.id); used.add(o.id);
+    let t = `En baisse : ${o.name}, ${fbTxt(o.e, o.cur)}, contre ${was(o)}.`; if(wide) t += ` Aussi en baisse : ${down.slice(1, 3).map(x => `${x.name} (${x.dw > 0 ? fbTxt(x.e, x.cur) : fbDelta(x)})`).join(" et ")}.`;
+    t += c && !(wide && c.k === "chute") ? ` ${c.t}.` : wide ? " Plusieurs exercices d'un coup : plutôt ta forme du jour que tes muscles. Une raison ?" : twice ? " Deuxième fois en deux semaines : je le surveille." : " Rien dans ton carnet ne l'explique : une seule séance ne fait pas une tendance.";
+    add("down:" + o.id, t); if(c) out[out.length - 1].cause = c.k; }
+  else if(!light && by("late").length){ const o = by("late")[0]; add("late:" + o.id, `${o.name} : ${fbTxt(o.e, o.cur)}, contre ${was(o)}. C'était après ${fmtN(o.pre, 0)} séries pour ces muscles : normal, pas un recul.`); }
+  else if(!light){ const o = L.find(x => x.miss && x.st !== "up" && x.st !== "type"); if(o){ const c = fbCause(w, o); focus = o; add("miss:" + o.id, `Sous l'objectif : ${o.name}, ${fbTxt(o.e, o.cur)}, pour ${o.g.r} ${o.k === "s" ? "s" : "reps"} visées.${c ? ` ${c.t}.` : ""}`); if(c) out[out.length - 1].cause = c.k; } }
+  // Rien n'a bougé : le dire une fois, avec le fait
+  if(!out.length){ const mt = by("met")[0], s = by("same").find(o => isPoly(o.e)) || by("same")[0], nw = by("new").concat(by("type")), cd = by("cardio")[0];
+    if(mt) add("met:" + mt.id, `Objectif atteint : ${mt.name}, ${fbTxt(mt.e, mt.cur)}, pour ${mt.g.r} reps visées.`);
+    else if(s) add("same:" + s.id, `Tenu : ${s.name}, ${fbTxt(s.e, s.cur)}, comme le ${fbDay(s.ref.ts)}${s.cur.length < s.ref.sets.length ? `, avec ${s.cur.length} série${s.cur.length > 1 ? "s" : ""} au lieu de ${s.ref.sets.length}` : ""}.${by("same").length > 1 ? ` ${by("same").length} exercices au même niveau.` : ""}`);
+    else if(nw.length) add("new", `Premier repère : ${nw.slice(0, 2).map(o => `${o.name} ${fbTxt(o.e, o.cur)}`).join(", ")}. La prochaine fois, je compare.`);
+    else if(cd) add("cardio", `${cd.name} : ${fbTxt(cd.e, cd.cur)}${cd.ref ? `, ${fbTxt(cd.e, cd.ref.sets)} le ${fbDay(cd.ref.ts)}` : ""}.`); }
+  // 3. La suite : l'exercice qui a freiné, sinon celui dont on vient de parler
+  const said1 = (out[0] || {}).k || "", nid = focus ? focus.id : [...used][0] || (said1.includes(":") ? said1.split(":")[1] : "") || (L.find(o => o.k !== "min") || L[0] || {}).id, nx = !light && nid && fbNext(w, nid);
+  if(nx) add("next:" + nid, `La prochaine fois : ${fbName(exById(nid))}, ${nx}.`);
+  if(light && !back) add("next", "Prochain cap : finir la semaine légère, puis on reprend les charges d'avant.");
+  // Titre : un constat, jamais un jugement
+  const cmp = up.length + down.length + by("same").length + by("met").length + by("late").length, rep = !light && L.some(o => o.ref) && L.filter(o => { const h = sessionsFor(o.id, w.start)[0]; return h && w.start - Math.max(h.ts, muscleLastTs(o.e, w.start)) > 21 * 864e5; }).length >= L.length / 2;
+  const title = back || rep ? ["💪", "C'est reparti"] : light ? ["🌙", "Séance allégée, bien tenue"] : recs.length ? ["😄", recs.length > 1 ? `${recs.length} records` : "Un record"] : !cmp ? ["🙂", "Premiers repères"]
+    : down.length > up.length && down.length === 1 ? ["😐", `${down[0].name} en baisse`] : down.length > up.length ? ["😐", `${down.length} exercice${down.length > 1 ? "s" : ""} sur ${cmp} en baisse`] : up.length ? ["🙂", `${up.length} exercice${up.length > 1 ? "s" : ""} sur ${cmp} en hausse`] : ["🙂", "Niveau tenu"];
+  return {e:title[0], label:title[1], why:out.slice(0, 3).map(x => x.t), fb:out.slice(0, 3).map(x => x.k), ask:!light && !rep && down.length >= 1 && down.length >= up.length && !out.some(x => x.cause && x.cause !== "chute") ? 1 : 0};
+}
+const rateWorkout = sessionFeedback;
+/* --- Point des 4 semaines (22 déc. 2026 ; onglet Progrès, et proposé une fois par période par Noxwell) : ce qui avance, ce qui n'avance pas, et une seule priorité.
+   at : instant du bilan. Exercices faits au moins 3 fois dans chacune des deux périodes ; meilleure série de chaque période. */
+function monthReview(at){
+  const D = 864e5, now = at || Date.now(), up = [], flat = [], down = [], ids = [...new Set(S.workouts.filter(w => now - w.start < 28 * D && w.start <= now).flatMap(w => w.exercises.map(x => x.exId)))];
+  ids.forEach(id => { const e = exById(id), k = fbKind(e); if(k === "min") return;
+    const H = sessionsFor(id, now + 1).filter(x => !x.dl && !x.conv), A = H.filter(x => now - x.ts < 28 * D), B = H.filter(x => now - x.ts >= 28 * D && now - x.ts < 56 * D); if(A.length < 3 || B.length < 3) return;
+    const v = s => k === "kg" ? e1rm(num(s.w), Math.min(FB.repMax, num(s.r))) : num(s.r), top = l => l.flatMap(x => x.sets.map(s => ({s, v:v(s), ts:x.ts}))).reduce((a, b) => b.v > a.v ? b : a);
+    // lourd contre lourd, volume contre volume : le type le plus fourni des deux côtés
+    const dup = dupRanges(e), hv = l => dup ? [l.filter(x => isHeavySess(x, dup)), l.filter(x => !isHeavySess(x, dup))] : [[], l], hA = hv(A), hB = hv(B), pick = Math.min(hA[0].length, hB[0].length) > Math.min(hA[1].length, hB[1].length) ? 0 : 1;
+    if(!hA[pick].length || !hB[pick].length) return; const a = top(hA[pick]), b = top(hB[pick]), d = b.v ? a.v / b.v - 1 : 0, o = {id, name:fbName(e), d, a, b, n:A.length, m:primOf(e), txt:`${fbTxt(e, [a.s])} (${fbDay(a.ts)}), contre ${fbTxt(e, [b.s])} (${fbDay(b.ts)})`};
+    (d >= 0.015 ? up : d <= -0.03 ? down : flat).push(o); });
+  up.sort((x, y) => y.d - x.d); down.sort((x, y) => x.d - y.d); flat.sort((x, y) => y.n - x.n);
+  return {up, flat, down};
+}
+const REV = {days:28, min:6};
+const revCount = () => { const l = S.workouts.filter(w => !w.act && workoutHasSets(w)); return {n:l.filter(w => Date.now() - w.start < REV.days * 864e5).length, first:l.reduce((t, w) => Math.min(t, w.start), Infinity)}; };
+const workoutHasSets = w => w.exercises.some(x => workSets(x).length);
+// Prêt si assez de séances, et 28 jours depuis le dernier point (ou depuis la première séance)
+const reviewDue = () => { const r = revCount(); return r.n >= REV.min && Date.now() - Math.max(num(S.profile.review), r.first) >= REV.days * 864e5; };
+function reviewData(){
+  const D = 864e5, now = Date.now(), from = now - REV.days * D, r = monthReview(now), st = progAll().ex, loss = (goal() || {}).obj === "seche";
+  // Même verdict que la détection : un exercice signalé bloqué n'est pas annoncé en hausse, et un exercice qu'elle voit progresser n'est pas annoncé à l'arrêt
+  const stuck = id => st[id] && ["stagne", "recule"].includes(st[id].etat), up = r.up.filter(o => !stuck(o.id)), low = r.down.concat(loss ? [] : r.flat).filter(o => !(st[o.id] && st[o.id].etat === "progresse"));
+  low.slice(0, 3).forEach(o => { const g = noxDiag(o.id), c = !g.gate && g.causes[0]; o.why = c ? c.facts[0] : ""; });   // mêmes faits que l'écran « Voir pourquoi »
+  const L = S.workouts.filter(w => w.start >= from && !w.act && workoutHasSets(w)), P = (S.profile.routines || []).filter(x => x.plan), created = (S.profile.plan || {}).created || 0;
+  const want = P.length && created && created <= from ? P.length * 4 : 0, recs = L.reduce((t, w) => t + (w.prs || []).length, 0);
+  const goals = L.flatMap(w => w.exercises.filter(x => x.goal && num(x.goal.r)).map(x => { const l = workSets(x), W = l.length ? Math.max(...l.map(y => num(y.w))) : 0; return l.length && W >= num(x.goal.w) - .01 && Math.min(...l.filter(y => num(y.w) === W).map(y => num(y.r))) >= num(x.goal.r); }));
+  const trials = (Array.isArray((S.profile.nox || {}).trials) ? S.profile.nox.trials : []).filter(t => t && t.done >= from && X_RES[t.res] && typeof t.title === "string");
+  // Muscles sous le repère : seulement ceux que le joueur travaille
+  const mus = Object.keys(GROUP_OF).map(m => ({m, v:fineVolume(m), n:xSetsWk(m, from, now)})).filter(x => x.v && x.n >= 1 && x.n < x.v[0] * .75).sort((a, b) => a.n / a.v[0] - b.n / b.v[0]);
+  return {up, low, held:loss ? r.flat : [], done:L.length, want, recs, goals, hit:goals.filter(Boolean).length, trials, mus, cmp:r.up.length + r.down.length + r.flat.length, loss}; }
+const X_RES = {oui:"réussi", flou:"pas net", non:"sans effet", stop:"arrêté"};
+// Une seule priorité, la plus en amont d'abord : venir, finir l'essai, comprendre un blocage, compléter un muscle, sinon continuer
+function reviewNext(d){
+  const t = xLive(), pl = plateaus()[0];
+  if(d.want && d.done < d.want * .75) return {t:`Retrouver le rythme : ${d.done} séances faites sur ${d.want} prévues. Rien d'autre à changer avant ça. Si ce rythme ne te va plus, réduis le nombre de séances dans Routine.`};
+  if(t) return {t:`Finir l'essai en cours : ${t.title}. ${Date.now() >= t.end ? "Son bilan est prêt." : `Bilan le ${xDay(t.end)}.`}`, act:"xp-trial", b:"Voir l'essai"};
+  if(pl) return {t:`${pl.e.name} : ${xLine(pl.x)}`, act:noxMet() ? "xp-why" : "", id:pl.id, b:"Voir pourquoi"};
+  if(d.mus.length && !d.loss) return {t:`${M_SANS[d.mus[0].m] ? "Tes " + M_SANS[d.mus[0].m] : d.mus[0].m} : ${xN(d.mus[0].n)} série${d.mus[0].n >= 2 ? "s" : ""} par semaine, sous le repère de ${d.mus[0].v[0]} à ${d.mus[0].v[1]}. Une ou deux séries de plus par semaine suffisent pour commencer.`};
+  return {t:"Continuer pareil. Rien dans ton carnet ne justifie de changer ton programme."}; }
+function reviewSheet(){
+  const d = reviewData(), nx = reviewNext(d); S.profile.review = Date.now(); touchProfile();
+  const row = o => `<li><b>${esc(o.name)}</b> : ${esc(o.txt)}</li>`, say = !d.cmp ? "Trop tôt pour comparer : il me faut 3 séances d'un même exercice sur chacune des deux périodes." : d.up.length > d.low.length ? `<b>${d.up.length} exercice${d.up.length > 1 ? "s" : ""}</b> en hausse sur ${d.cmp} comparés.` : d.up.length ? `${d.up.length} en hausse, ${d.low.length} qui n'avance${d.low.length > 1 ? "nt" : ""} pas : regardons les faits.` : d.loss ? "Tu perds du poids : garder ta force est déjà une réussite." : "Peu de mouvement ce mois-ci : regardons les faits.";
+  const body = `<div class="xp3"><h3 style="margin:4px 0 0">📅 Tes 4 dernières semaines</h3><div class="nox-tiles"><div><strong>${d.done}${d.want ? "/" + d.want : ""}</strong><span>séances${d.want ? " prévues" : ""}</span></div><div><strong>${d.recs}</strong><span>record${d.recs > 1 ? "s" : ""}</span></div><div><strong>${d.goals.length >= 5 ? `${d.hit}/${d.goals.length}` : "—"}</strong><span>objectifs atteints</span></div></div>
+    ${d.up.length ? `<h4>Ce qui avance</h4><ul>${d.up.slice(0, 3).map(row).join("")}</ul>${d.up.length > 3 ? `<p class="small muted">Et ${d.up.length - 3} autre${d.up.length > 4 ? "s" : ""}.</p>` : ""}` : ""}
+    ${d.low.length ? `<h4>Ce qui n'avance pas</h4><ul>${d.low.slice(0, 3).map(o => `<li><b>${esc(o.name)}</b> : ${esc(o.txt)}. ${o.why ? `Ce que je vois : ${esc(o.why[0].toLowerCase() + o.why.slice(1))}` : "Rien dans ton carnet ne l'explique encore."}</li>`).join("")}</ul>` : ""}
+    ${d.held.length ? `<h4>Ce qui tient</h4><p>${d.held.slice(0, 4).map(o => esc(o.name)).join(", ")}.</p>` : ""}
+    ${d.trials.length ? `<h4>Tes essais</h4><ul>${d.trials.slice(-3).map(t => `<li>${esc(exById(t.ex).name)}, ${esc(t.title)} : <b>${X_RES[t.res]}</b></li>`).join("")}</ul>` : ""}
+    <h4>Pour les 4 prochaines semaines</h4><div class="xp-box"><div>${esc(nx.t)}</div></div>
+    ${d.cmp ? `<p class="small muted">Je compare ta meilleure série des 4 dernières semaines à celle des 4 d'avant, lourd avec lourd, volume avec volume.</p>` : ""}</div>
+    <div class="xp-foot">${nx.act ? `<button class="btn primary" data-act="${nx.act}"${nx.id ? ` data-id="${esc(nx.id)}"` : ""}>${nx.b}</button>` : ""}<button class="btn" data-act="close">Fermer</button></div>`;
+  openSheet(noxMet() ? noxSays(say, body) : `<p style="margin:0">${say}</p>${body}`); }
 
 /* ---------- Alertes du minuteur de repos ---------- */
 function tone(freq, at, dur){ try{ const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -7086,7 +7227,7 @@ function viewHistory(){
       return `<li><span>${s.length} × ${esc(exById(ex.exId).name)}${(w.prs||[]).includes(ex.exId)?'<span class="pr">PR</span>':""}</span><span>${esc(setTxt(best))}</span></li>`;
     }).join("");
     out += `<button class="card wk" data-act="open-w" data-id="${w.id}">
-      <div class="wk-top"><b>${w.rating ? w.rating.e+" " : ""}${esc(w.name)}${offIgnored(w) ? ' <span class="off-tag">hors forme</span>' : ""}</b><span class="muted small">${esc(fmtDate(w.start))}</span></div>
+      <div class="wk-top"><b>${w.rating ? esc(w.rating.e)+" " : ""}${esc(w.name)}${offIgnored(w) ? ' <span class="off-tag">hors forme</span>' : ""}</b><span class="muted small">${esc(fmtDate(w.start))}</span></div>
       <div class="wk-meta"><span>${fmtDur((w.end||w.start)-w.start)}</span><span>${fmtVol(wVolume(w))}</span><span>${wSetCount(w)} séries</span></div>
       <ul>${lines}</ul></button>`;
   });
@@ -7139,6 +7280,7 @@ function viewProgress(){
         <tbody>${h.slice().reverse().slice(0,12).map(x => `<tr><td>${esc(fmtDate(x.ts,{day:"numeric",month:"short"}))}</td><td>${x.sets.length}</td><td>${esc(setTxt(x.bestSet))}</td><td>${fmtN(x.best)} kg</td></tr>`).join("")}</tbody></table></section>`;
   }
   return `
+    ${revCount().n >= REV.min ? `<section class="card nox-xp"><h3>📅 Point des 4 semaines${reviewDue() ? " · prêt" : ""}</h3><p>Ce qui avance, ce qui n'avance pas, et une seule priorité pour la suite.</p><button class="btn ${reviewDue() ? "primary " : ""}sm wide" data-act="review">Voir le point</button></section>` : ""}
     ${strength}
     <h2>Volume par semaine</h2>
     <section class="card">${barChart(weeks)}</section>
@@ -7411,7 +7553,7 @@ function startWorkout(name, exercises, routineId){
 }
 function finishWorkout(){
   const a = S.profile.active;
-  const exercises = a.exercises.map(ex => ({exId:ex.exId, feel:ex.feel||0, ...(isUni(ex.exId) ? {uni:1} : {}), ...((c => c && c.dl ? {dl:c.dl} : {})(coach(ex.exId, a.start, ex.plan))), sets:ex.sets.filter(s=>s.done).map(s=>({w:s.w, r:s.r, done:true, warm:!!s.warm, ...(critHit(s) && !s.warm ? {crit:1} : {})}))})).filter(ex => ex.sets.length);
+  const exercises = a.exercises.map((ex, i) => ({exId:ex.exId, feel:ex.feel||0, ...(isUni(ex.exId) ? {uni:1} : {}), ...((c => c && c.dl ? {dl:c.dl} : {})(coach(ex.exId, a.start, ex.plan))), ...((c => !ex.adj && c && num(c.r) ? {goal:{w:num(c.w), r:num(c.r)}} : {})(coach(ex.exId, a.start, ex.plan, preLoad(a.exercises, i, true)))), sets:ex.sets.filter(s=>s.done).map(s=>({w:s.w, r:s.r, done:true, warm:!!s.warm, ...(critHit(s) && !s.warm ? {crit:1} : {})}))})).filter(ex => ex.sets.length);
   if(!exercises.length){ toast("Validez au moins une série avec ✓ avant de terminer"); return; }
   const w = {id:a.id, name:a.name.trim()||"Séance", start:a.start, end:Date.now(), routineId:a.routineId, exercises, prs:[], ...(a.team ? {team:teamRecord(a.team)} : {})};
   exercises.forEach(ex => {
@@ -7426,7 +7568,7 @@ function finishWorkout(){
   const cr = creatureFeed(w); render(); gcRetention();
   openSheet(`${feelGateHTML(w)}<div class="rating"><span class="remo">${w.rating.e}</span><div><h3>${esc(w.rating.label)}</h3>
       <ul>${w.rating.why.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
-    ${/correcte|dessous/.test(w.rating.label) ? offReasonsHTML(w) : ""}
+    ${w.rating.ask ? offReasonsHTML(w) : ""}
     <div class="tiles">
       <div class="tile"><span>Durée</span><strong>${fmtDur(w.end-w.start)}</strong></div>
       <div class="tile"><span>Volume</span><strong>${fmtVol(wVolume(w))}</strong></div>
@@ -7439,7 +7581,7 @@ function finishWorkout(){
       Cette séance l'attend : ressuscite-le pour qu'il la mange.</span></button>`
     : cr ? `<button class="cr-meal" data-act="cr-see">${creatureSVG(creatureState(), true)}<span><b>${cr.evolved ? "Ton Gymon a évolué !" : "Ton Gymon a mangé"}</b>
       ${fmtVol(cr.vol)} soulevés · satiété ${Math.round(cr.satBefore)} → ${Math.round(cr.satAfter)} %${(cr.fridge||[]).length ? ` · au frigo : ${cr.fridge.map(x => x.k === "poulet" || x.k === "or" ? FOODS[x.k].e + " " + fmtVol(x.kg) : FOODS[x.k].e).join(", ")}` : ""}${cr.ups.length ? ` · plus musclé : ${cr.ups.join(", ").toLowerCase()}` : ""}</span></button>` : ""}
-    ${w.prs.length ? `<p style="margin:0">Nouveau record sur ${w.prs.map(id=>"<b>"+esc(exById(id).name)+"</b>").join(", ")}.</p>` : ""}
+    ${(l => l.length ? `<p style="margin:0">Record${l.length > 1 ? "s" : ""} de force estimée : ${l.map(id=>"<b>"+esc(exById(id).name)+"</b>").join(", ")}.</p>` : "")(w.prs.filter(id => !(w.rating.fb || []).some(k => k === "rec:" + id || k === "down:" + id)))}
     <button class="btn primary" data-act="close">Fermer</button>`, () => { if(inviteDue(w)) setTimeout(() => { if(document.getElementById("sheet").hidden && inviteDue(w)) inviteSheet(); }, 350); });
   celebrate(w, cr);
 }
@@ -7705,6 +7847,7 @@ const ACT = {
   "xp-why": b => noxWhySheet(b.dataset.id),
   "xp-other": b => noxWhySheet(b.dataset.id, +b.dataset.k),
   "xp-go": () => { if(!xCur || !xCur.l) return; xStart(xCur.d, xCur.l); const t = xLive(); xCur = null; closeSheet(); render(); if(t) toast(`Essai lancé : bilan le ${xDay(t.end)}`); },
+  "review": () => reviewSheet(),
   "xp-trial": () => noxTrialSheet(),
   "xp-stop": () => { const t = xLive(); if(t) xEnd(t, "stop", true); closeSheet(); render(); toast("Essai arrêté"); },
   "xp-more": () => { const t = xLive(); if(t){ t.end = Date.now() + 14 * XP.day; touchProfile(); } closeSheet(); render(); toast("Essai prolongé de 2 semaines"); },
@@ -7875,6 +8018,7 @@ const ACT = {
         <button class="btn ghost danger" data-act="w-delete" data-id="${w.id}">Supprimer l'activité</button>`); return; }
     openSheet(`<h3>${esc(w.name)}</h3>
       <p class="muted" style="margin:0">${esc(fmtDate(w.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))} · ${fmtDur((w.end||w.start)-w.start)} · ${fmtVol(wVolume(w))}</p>
+      ${w.rating && (w.rating.why || []).length ? `<div class="rating"><span class="remo">${esc(w.rating.e)}</span><div><b>${esc(w.rating.label)}</b><ul>${w.rating.why.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>` : ""}
       ${offReasonsHTML(w, "Pas en forme ce jour-là ? Indiquez pourquoi (facultatif)")}
       ${w.exercises.map(ex => { let n=0; return `<section class="card"><b>${esc(exById(ex.exId).name)}</b>${(w.prs||[]).includes(ex.exId)?'<span class="pr">PR</span>':""}
         <ul style="margin:6px 0 0;padding:0;list-style:none;font-variant-numeric:tabular-nums">${ex.sets.map(s => `<li><span class="muted" style="display:inline-block;width:28px">${s.warm?"É":++n}</span>${esc(setTxt(s))}</li>`).join("")}</ul></section>`; }).join("")}
@@ -8381,7 +8525,7 @@ function safeClone(v, depth){
   if(typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w-]{1,40}$/.test(k)).slice(0, 500).map(([k, x]) => [k, safeClone(x, depth + 1)]).filter(([, x]) => x !== undefined));
   return undefined;
 }
-const IMPORT_SETTINGS = ["plan", "equip", "bench", "bar", "barEz", "maxes", "ranges", "rest", "ssPref", "expHyp", "excl", "loss", "novelty", "lightWeek", "uid", "wnKeys", "version", "natNotif"];
+const IMPORT_SETTINGS = ["plan", "equip", "bench", "bar", "barEz", "maxes", "ranges", "rest", "ssPref", "expHyp", "excl", "loss", "novelty", "lightWeek", "uid", "wnKeys", "version", "natNotif", "review"];
 function importSettings(p){
   IMPORT_SETTINGS.forEach(k => { if(p[k] === undefined) return; const v = safeClone(p[k], 0); if(v !== undefined) S.profile[k] = v; });
   if(typeof S.profile.uid !== "string" || !/^[a-z0-9]{4,16}$/i.test(S.profile.uid)) delete S.profile.uid;
@@ -8607,9 +8751,10 @@ function cleanImport(d){
   const workouts = d.workouts.map(w => keep(w && safeId(w.id) && isTime(w.start) && Array.isArray(w.exercises), () => ({...w,
     name:typeof w.name==="string" ? w.name : "Séance", end:isTime(w.end) ? w.end : w.start,
     routineId:safeId(w.routineId) ? w.routineId : null, prs:Array.isArray(w.prs) ? w.prs.filter(safeId) : [], team:sanitizeTeam(w.team),
+    rating:w.rating && typeof w.rating.label === "string" ? {...safeClone(w.rating, 0), e:String(w.rating.e || "🙂").slice(0, 8).replace(/[<>&"]/g, ""), why:Array.isArray(w.rating.why) ? w.rating.why.filter(x => typeof x === "string").slice(0, 5).map(x => x.slice(0, 400).replace(/[<>]/g, "")) : []} : undefined,
     act:w.act && SPORTS[w.act.k] ? {k:w.act.k, min:Math.min(600, Math.max(1, Math.round(num(w.act.min)) || 30)), ...(num(w.act.km) > 0 ? {km:Math.min(300, num(w.act.km))} : {})} : undefined,
     exercises:w.exercises.filter(ex => ex && safeId(ex.exId) && Array.isArray(ex.sets)).map(ex => ({...ex,
-      feel:Math.min(5, Math.max(0, Math.round(num(ex.feel)))), uni:ex.uni ? 1 : undefined,
+      feel:Math.min(5, Math.max(0, Math.round(num(ex.feel)))), uni:ex.uni ? 1 : undefined, goal:ex.goal && num(ex.goal.r) ? {w:num(ex.goal.w), r:num(ex.goal.r)} : undefined,
       sets:ex.sets.filter(st => st && typeof st==="object").map(st => ({...st, w:String(st.w ?? "").replace(/[^\d.,]/g,""), r:String(st.r ?? "").replace(/[^\d.,]/g,""), done:!!st.done, warm:!!st.warm}))}))}))).filter(Boolean);
   return {custom, routines, workouts, skipped};
 }

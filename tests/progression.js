@@ -312,6 +312,27 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(l2.seul && l2.enCours === null && l2.oui === "oui" && l2.plus && l2.court === "court" && l2.defait && (l2.cran[0] !== l2.cran[5] || l2.cran[1] >= l2.cran[3]), "essai : un seul à la fois, bilan mesuré, retour en arrière exact", {seul:l2.seul, oui:l2.oui, court:l2.court, defait:l2.defait, cran:l2.cran});
   ok(l2.contrat[0] === 2 && l2.contrat[1] && !l2.contrat[2] && l2.cycle[0] === 3 && !l2.cycle[1], "semaine légère : le contrat en cours continue, nouveau cycle seulement à la fin", [l2.contrat, l2.cycle]);
 
+  // 22 déc. 2026 : retours de séance fondés sur des faits, objectif du jour enregistré, point des 4 semaines
+  const l3 = await p.evaluate(() => { const D = 864e5, n = Date.now(), r = {}, keepP = JSON.stringify(S.profile), keepW = S.workouts;
+    const st = (w, k, q = 3) => Array.from({length:q}, () => ({w:String(w), r:String(k), done:true})), W = (d, l, x = {}) => ({id:"b" + d, name:"x", start:n - d * D, end:n - d * D + 36e5, prs:[], exercises:l.map(([exId, sets, feel, y]) => ({exId, feel:feel || 3, sets, ...(y || {})})), ...x});
+    const base = () => { S.workouts = []; S.profile.ranges = {}; S.profile.exOpts = {}; S.profile.nox = {v:1, intro:n}; S.profile.goal = null; ["lightWeek", "loss", "plan", "review"].forEach(k => delete S.profile[k]); S.profile.routines = []; fatigueMemo = null; relMemo = null; };
+    const rate = (h, w) => { base(); S.workouts = h; const x = rateWorkout(w); return {l:x.label, why:x.why, ask:x.ask, fb:x.fb}; }, h = [4, 8].map(d => W(d, [["dc-machine", st(50, 9)], ["curl-marteau", st(10, 10)]]));
+    r.first = rate([], W(0, [["dc-machine", st(50, 9)]])); r.up = rate(h, W(0, [["dc-machine", st(50, 10)], ["curl-marteau", st(10, 10)]])); r.same = rate(h, W(0, [["dc-machine", st(50, 9)], ["curl-marteau", st(10, 10)]]));
+    r.down = rate(h, W(0, [["dc-machine", st(50, 7), 5], ["curl-marteau", st(10, 8), 5]])); r.rec = rate(h, W(0, [["dc-machine", st(55, 9)], ["curl-marteau", st(10, 10)]], {prs:["dc-machine"]}));
+    r.miss = rate(h, W(0, [["dc-machine", st(50, 9), 3, {goal:{w:50, r:11}}]])); r.gain = rate([W(4, [["gainage", st("", 60, 1)]])], W(0, [["gainage", st("", 90, 1)]]));
+    // L'objectif affiché est enregistré avec la séance, et survit à une sauvegarde
+    base(); S.workouts = h.slice(); const c = coach("dc-machine", undefined, 3, 0); S.profile.active = {id:"act", name:"x", start:n - 6e5, routineId:null, exercises:[{exId:"dc-machine", feel:3, plan:3, sets:st(50, 10)}]}; finishWorkout(); const f = S.workouts[S.workouts.length - 1]; closeSheet(); celebClose(true);
+    r.goal = !!f.exercises[0].goal && f.exercises[0].goal.w === num(c.w); const im = cleanImport({workouts:[{...f, rating:{e:"<img>", label:"<b>x", why:["<i>y"]}}]}).workouts[0]; r.imp = JSON.stringify(im.exercises[0].goal) === JSON.stringify(f.exercises[0].goal) && !/[<>]/.test(JSON.stringify(im.rating));
+    // Point des 4 semaines : un exercice monte, un autre fait du sur-place
+    base(); for(let k = 0; k < 16; k++) S.workouts.push(W(2 + k * 3.5, [["rowing-2-halteres", st(30 - Math.floor(k / 3) * 2, 10)], ["curl-marteau", st(12, 10), 4]]));
+    r.due = reviewDue(); const d = reviewData(); r.mu = d.up.map(o => o.id); r.ml = d.low.map(o => o.id); r.done = d.done; reviewSheet(); r.txt = document.getElementById("sheet-in").textContent; closeSheet(); r.due2 = reviewDue(); r.carte = /Point des 4 semaines/.test(viewProgress());
+    r.nx = reviewNext({...d, want:16, done:6}).t; S.workouts = S.workouts.slice(0, 2); r.peu = reviewDue();
+    S.profile = JSON.parse(keepP); S.workouts = keepW; planDraft = null; fatigueMemo = null; relMemo = null; return r; });
+  ok(l3.first.l === "Premiers repères" && /en hausse/.test(l3.up.l) && l3.same.l === "Niveau tenu" && /en baisse/.test(l3.down.l) && l3.down.ask && l3.rec.l === "Un record" && !l3.up.ask, "retour de séance : le titre est un constat", [l3.up.l, l3.same.l, l3.down.l, l3.rec.l]);
+  ok([l3.up, l3.down, l3.rec, l3.miss].every(x => /\d/.test(x.why[0]) && x.why.length <= 3) && /contre 3 × 9 reps le/.test(l3.up.why[0]) && l3.miss.why.some(t => /11 reps visées/.test(t)) && !l3.gain.why.some(t => /prochaine fois/.test(t) && / [1-8]\d s par/.test(t)), "retour de séance : chiffres et dates, jamais un objectif sous ce qui vient d'être fait", {up:l3.up.why, miss:l3.miss.why, gain:l3.gain.why});
+  ok(l3.goal && l3.imp, "objectif du jour enregistré et gardé à l'import, texte importé nettoyé");
+  ok(l3.due && !l3.due2 && !l3.peu && l3.carte && l3.done === 8 && l3.mu.includes("rowing-2-halteres") && l3.ml.includes("curl-marteau") && /Pour les 4 prochaines semaines/.test(l3.txt) && /6 séances faites sur 16/.test(l3.nx), "point des 4 semaines : ce qui avance, ce qui n'avance pas, une priorité, une fois par période", {up:l3.mu, low:l3.ml, done:l3.done, due:[l3.due, l3.due2, l3.peu]});
+
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : "\nTous les tests de progression passent");
