@@ -34,7 +34,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 ## Suivi des mails (gymon.contact@gmail.com)
 
 Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
-**1.0.4 prête, pas encore lancée (22 déc. 2026)** : correction « Reprise réussie » à tort après le passage web → app (branche claude/lucid-fermat-la5xv4, tests verts). Quand le propriétaire donne son accord : 1) push sur main (site et app Android) ; 2) workflow « iOS : envoi sur TestFlight », version 1.0.4 ; 3) dans `fastlane/lancer-fiche.txt`, version=1.0.4 et build=numéro du run TestFlight, puis workflow « iOS : fiche App Store », action soumettre (Nouveautés déjà écrites).
+**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. Envoi à la vérification d'Apple : workflow « iOS : fiche App Store », action soumettre ; publication automatique à l'acceptation.
 
 Dernière vérification des mails : 2026-12-22T07:45Z (rien de nouveau ; 1.0.3 acceptée le 20 déc.).
 
