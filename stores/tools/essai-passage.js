@@ -5,7 +5,7 @@
 // Aucune dépendance : adb, et le protocole de débogage de Chrome par WebSocket (Node 22). Usage : node essai-passage.js app-debug.apk
 const {execSync} = require("child_process");
 const APK = process.argv[2], P = "fr.carnetfonte.app", SITE = "https://bricetourtel-design.github.io/carnet-fonte/";
-const sh = (c, o = {}) => execSync(c, {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...o}).trim();
+const sh = (c, o = {}) => execSync(c, {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256e6, ...o}).trim();
 const adb = c => sh("adb " + c);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const echec = m => { console.log("::error::" + m); try{ console.log(adb("logcat -d").split("\n").filter(l => /AndroidRuntime|Capacitor|chromium|FATAL/.test(l)).slice(-60).join("\n")); }catch(e){} process.exit(1); };
