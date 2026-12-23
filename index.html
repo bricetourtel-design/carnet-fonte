@@ -1067,7 +1067,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-23 a";
+const APP_VERSION = "2026-12-23 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1967,6 +1967,8 @@ function defaultRange(e){
   if(/élévation|elévation|elevation|face|oiseau|mollet|abduct|adduct|poignet|y sur|haussement|trapèze|inverse|postérieur|rowing vertical|rowing menton/.test(n)) return [10,15];
   if(/curl|extension|écart|ecart|pull-over|pullover|pushdown|leg |bras tendu|kickback|pec deck|au front|skull/.test(n)) return [8,12];
   if(e.equip==="Barre" && /squat|soulevé|souleve|développé|developpe|rowing|military|militaire|deadlift/.test(n)) return [5,8];
+  // Exercice créé par le joueur, nom inconnu (« Calf press », « Abdo machine ») : le muscle principal décide, pas un gros mouvement par défaut (23 déc. 2026)
+  if((S.profile.custom || []).some(x => x.id === e.id)){ const m = primOf(e); if(m === "Abdos" || m === "Obliques") return [12,20]; if(["Mollets", "Avant-bras", "Adducteurs"].includes(m)) return [10,15]; }
   return [6,10];
 }
 function stepFor(e, w){

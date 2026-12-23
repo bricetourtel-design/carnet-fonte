@@ -349,6 +349,9 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     base(); const s0 = sum(tot(generatePlan({...newDraft(4), noNovelty:true}))); S.profile.ssPref = "oui"; const s1 = sum(tot(generatePlan({...newDraft(4), noNovelty:true}))); r.ss = [s0, s1];
     // Programme enregistré avec supersets : aucune paire ajoutée ensuite, même après une nouvelle séance
     r.fige = [4, 6].every(k => { S.profile.routines = []; delete S.profile.plan; planDraft = newDraft(k); planDraft.days.forEach(x => x.min = 45); planSave(); const g = generatePlan(initDraft()); return S.profile.routines.filter(x => x.plan).every((x, i) => JSON.stringify(x.items.map(it => [it.exId, it.sets, it.ss || 0])) === JSON.stringify(g.days[i].items.map(it => [it.exId, it.sets, it.ss || 0]))); });
+    // Exercices créés par le joueur : mollets et abdos jamais traités en gros mouvement, même sans muscle précis
+    { const cu = S.profile.custom; S.profile.custom = [{id:"xt1", name:"Calf press", muscle:"Jambes", equip:"Machine"}, {id:"xt2", name:"Abdo machine", muscle:"Abdos", equip:"Machine"}, {id:"xt3", name:"Perfect squat", muscle:"Jambes", equip:"Machine"}];
+      r.perso = ["xt1", "xt2", "xt3"].map(id => [defaultRange(exById(id))[0], isCompound(exById(id))]); S.profile.custom = cu; }
     // Priorité au haut du corps : moins de jambes, plus de pecs, dos et bras
     const ex = prec => { base(); S.profile.goal = {obj:"muscle", prec}; return tot(generatePlan({...noxDraftFrom({n:4, org:"deux", obj:"muscle", prec, days:DEFAULT_DAYS[4].slice(), dur:2}), noNovelty:true})); }, eq = ex("equi"), ha = ex("haut"); r.haut = [eq.Jambes, ha.Jambes, eq.Pectoraux + eq.Dos, ha.Pectoraux + ha.Dos];
     // Débutant : pas de mouvement exigeant d'office, gardé s'il l'a déjà fait
@@ -366,6 +369,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     const m = planPrim(exById(S.profile.routines.find(x => x.plan).items[0].exId)), q0 = S.profile.routines.find(x => x.plan).items.reduce((t, i) => t + i.sets, 0); ACT["rev-plus"]({dataset:{m}}); r.plus = S.profile.routines.find(x => x.plan).items.reduce((t, i) => t + i.sets, 0) - q0;
     base(); planDraft = newDraft(4); planSave(); const q = S.profile.routines.filter(x => x.plan).map(x => JSON.stringify(x)); ACT["rev-less"]({dataset:{n:"2"}}); const q2 = S.profile.routines.filter(x => x.plan).map(x => JSON.stringify(x)); r.moins = q2.length === 2 && q2.every(x => q.includes(x)) && ["Jambes", "Pectoraux", "Dos"].every(m => S.profile.plan.days.some(d => d.muscles.includes(m))); ACT["plan-undo"](); r.moins2 = S.profile.routines.filter(x => x.plan).length === 4;
     closeSheet(); S.profile = JSON.parse(keepP); S.workouts = keepW; planDraft = null; planUndo = null; fatigueMemo = null; relMemo = null; tab = "seance"; render(); return r; });
+  ok(JSON.stringify(l4.perso) === "[[10,false],[12,false],[6,true]]", "exercices perso : mollets et abdos en isolation, squat en gros mouvement", l4.perso);
   ok(l4.fige, "supersets : programme enregistré jamais modifié", l4.fige);
   ok(l4.court && l4.ss[1] > l4.ss[0], "séances de 30 min : jambes, pecs et dos gardés ; supersets : plus de séries dans le même temps", {court:l4.court, ss:l4.ss});
   ok(l4.haut[1] < l4.haut[0] * .6 && l4.haut[3] > l4.haut[2], "priorité au haut du corps : le programme change vraiment", l4.haut);
