@@ -37,7 +37,15 @@
         android:label="@string/appName"
         
         android:supportsRtl="true"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
+
+        <!-- Obligatoire : l'écran de lancement y crée le raccourci « données du site » ; absent, l'app plante à l'ouverture (17 déc. 2026) -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="@string/launchUrl" />
+        </activity>
 
         <meta-data
             android:name="asset_statements"
