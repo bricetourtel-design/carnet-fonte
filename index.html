@@ -157,6 +157,7 @@ button.thumb{padding:0}
 .ex-head .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ex-head h3{overflow-wrap:anywhere;hyphens:auto}
 .sheet-in.migr{text-align:center;gap:14px;padding-top:28px}.migr-hero{font-size:64px;line-height:1}
+.hand-web{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:72px 24px;max-width:420px;margin:0 auto}
 .sheet-in .migr-t{margin:0;font-size:26px;line-height:1.2;font-weight:800;text-transform:none;letter-spacing:0;color:var(--fg)}.migr-p{margin:0;font-size:16px;color:var(--muted)}
 .migr-b{display:flex;flex-direction:column;gap:10px;text-align:left;padding:14px;border-radius:16px;background:var(--fill)}.migr-b h3{margin:0;font-size:18px}.migr-b p{margin:0}
 .migr-b .nat-steps{margin:0}.migr-b .nat-steps .btn{width:100%;text-decoration:none;text-align:center}.migr-b>a.btn{text-decoration:none;text-align:center}
@@ -1067,7 +1068,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-23 a";
+const APP_VERSION = "2026-12-23 b";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1679,6 +1680,8 @@ const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform =
 const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? window.Capacitor.getPlatform() : "web";
 // App Android du Play Store (Trusted Web Activity) : Chrome ouvre le site avec le référent android-app://fr.carnetfonte.app, retenu pour la session
 const IN_TWA = (() => { try{ if(/^android-app:\/\/fr\.carnetfonte\.app/.test(document.referrer)) sessionStorage.setItem("gymon.twa", "1"); return sessionStorage.getItem("gymon.twa") === "1"; }catch(e){ return false; } })();
+// Page ouverte par l'app Android dans Chrome pour y reprendre le Gymon (23 déc. 2026) : ni statistiques ni écran de migration, rien d'autre ne s'affiche
+const HANDOFF_WEB = !NATIVE && /[?&]vers-app=1(&|$)/.test(location.search);
 const STORE_URL = {ios:"https://apps.apple.com/fr/app/id6846711517", android:"https://play.google.com/store/apps/details?id=fr.carnetfonte.app"};
 // Fiche publique ouverte à tous : à passer à true le jour de la sortie (App Store : acceptation d'Apple ; Google Play : passage en production).
 // Tant que c'est faux, la version web ne parle pas de l'app de ce store.
@@ -6904,6 +6907,7 @@ const setTxt = (s, e) => (num(s.w) ? fmtN(num(s.w))+" kg × " : "") + (num(s.r)|
 /* ---------- Rendu ---------- */
 const TITLES = {creature:"Mon Gymon", seance:"Séance", routine:"Routine", historique:"Historique", progres:"Progrès", exercices:"Exercices", reglages:"Réglages"};
 function render(){
+  if(HANDOFF_WEB) return;   // page de passage vers l'app : elle garde son seul écran
   if(NATIVE) wakeLock();   // dans l'app, l'écran reste allumé pendant toute la séance, puis s'éteint normalement
   document.getElementById("title").textContent = TITLES[tab]; document.body.dataset.tab = tab;
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab===tab ? "page" : "false"));
@@ -8809,7 +8813,7 @@ function cleanImport(d){
 
 /* ---------- Installation : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite ---------- */
 // App des stores : l'app iPhone embarquée (capacitor://) et l'app Android du Play Store (TWA, qui affiche ce site) comptent comme installées
-const IN_STORE_APP = NATIVE || IN_TWA || location.protocol === "capacitor:";
+const IN_STORE_APP = NATIVE || IN_TWA || HANDOFF_WEB || location.protocol === "capacitor:";
 const isInstalled = () => IN_STORE_APP || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 /* Version web → app des stores (13 déc. 2026, demande du propriétaire) : dès que la fiche du store du téléphone est publique,
    la version web invite à passer à l'app (elle ne reçoit plus de nouveautés) et rappelle le transfert : sauvegarde, puis « Tu avais déjà un Gymon ? ».
@@ -8850,7 +8854,7 @@ function migrScreen(after){
   const android = `<section class="migr-b"><h3>🤖 Sur Android</h3>
       <p>L'app attend la validation de Google. Pour l'avoir dès maintenant, <b>demande l'accès par e-mail</b> en donnant ton adresse Gmail.</p>
       <a class="btn primary" href="${esc(MIGR_MAIL)}">Demander l'accès Android</a>
-      <p class="small muted">${chrome ? "Avec Chrome, ton Gymon t'attendra directement dans l'app." : "Dans l'app, ton Gymon arrive par « Copier mon Gymon » ici, puis « Coller mon Gymon » là-bas."}</p>
+      <p class="small muted">${chrome ? "Avec Chrome : ouvre l'app et touche « Tu avais déjà un Gymon ? », elle le reprend toute seule dans Chrome." : "Dans l'app, ton Gymon arrive par « Copier mon Gymon » ici, puis « Coller mon Gymon » là-bas."}</p>
       ${chrome ? "" : `<button class="btn" data-act="to-app-copy" data-big="1">Copier mon Gymon</button>`}</section>`;
   openSheet(`<div class="migr-hero" aria-hidden="true">🙏</div>
     <h2 class="migr-t">Merci pour ton aide sur le test de cette première version !</h2>
@@ -8868,7 +8872,7 @@ function migrWatch(){
 }
 
 /* Passage de la version web à l'app des stores (19 déc. 2026). Rien ne passe par un serveur.
-   Android (Chrome) : l'app du Play Store affiche ce site dans Chrome et retrouve donc les mêmes données, sans rien faire.
+   Android (Chrome) : l'app reprend le Gymon dans Chrome toute seule (handoffStart, 23 déc. 2026 ; avant, l'app affichait ce site dans Chrome).
    iPhone (et autre navigateur Android) : l'app a son propre stockage ; on copie la sauvegarde dans le presse-papiers,
    l'app la colle au premier lancement (« Tu avais déjà un Gymon ? »). Le fichier de sauvegarde reste le secours. */
 const uaIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent), uaAndroid = () => /Android/.test(navigator.userAgent);
@@ -8885,9 +8889,9 @@ ACT["to-app"] = () => {
   const get = url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><b>Installe Gymon depuis ${store}</b></a>` : `Installe l'app Gymon${p === "ios" ? " (TestFlight si tu es testeur)" : p === "android" ? " (test Google Play si tu es testeur)" : " sur ton téléphone"}`;
   const busy = A() ? `<p class="alert warn small" style="margin:0">Termine d'abord ta séance en cours : elle ne part pas avec.</p>` : "";
   openSheet(auto ? `<h3>📲 Passer à l'app</h3>
-    <p class="small muted" style="margin:0">Sur ce téléphone, rien à transférer : l'app Gymon s'ouvre avec Chrome et y retrouve ton Gymon, avec ses séances, son stade et sa fidélité.</p>${busy}
-    <ol class="small nat-steps"><li>${get}.</li><li>Ouvre-la : ton Gymon est déjà là.</li>
-      <li>Si elle t'accueille avec un nouvel œuf, choisis « Tu avais déjà un Gymon ? », puis colle ce que copie le bouton ci-dessous.</li></ol>
+    <p class="small muted" style="margin:0">Sur ce téléphone, rien à copier : l'app va chercher ton Gymon dans Chrome, avec ses séances, son stade et sa fidélité, sans passer par internet.</p>${busy}
+    <ol class="small nat-steps"><li>${get}.</li><li>Ouvre-la et touche « <b>Tu avais déjà un Gymon ?</b> » : Chrome s'ouvre un instant et ton Gymon arrive.</li>
+      <li>Ça ne marche pas ? Copie-le avec le bouton ci-dessous, puis « Coller mon Gymon » dans l'app.</li></ol>
     <div class="row"><button class="btn" style="flex:1" data-act="to-app-copy">Copier mon Gymon</button><button class="btn" style="flex:1" data-act="export">Sauvegarder d'abord</button></div>
     <button class="btn ghost" data-act="close">Fermer</button>`
   : `<h3>📲 Passer à l'app</h3>
@@ -8904,6 +8908,73 @@ ACT["to-app-copy"] = b => {
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => toast("Copie impossible : enregistre le fichier de sauvegarde"));
   else toast("Copie impossible : enregistre le fichier de sauvegarde");
 };
+
+/* Android, passage de l'ancienne app à celle qui garde le Gymon (23 déc. 2026). L'ancienne app affichait ce site dans Chrome : le Gymon
+   y est resté, et aucune autre app ne peut le lire. L'app ouvre donc un instant cette page dans Chrome (?vers-app=1), qui lui renvoie
+   la sauvegarde complète par un lien fr.carnetfonte.app://transfert?d=… (gzip, base64url). Le lien va de Chrome à l'app dans le téléphone :
+   rien ne part sur internet. Automatique une seule fois, après la mise à jour (repère posé par l'app) ; sinon « Tu avais déjà un Gymon ? ».
+   Ensuite le Gymon vit dans l'app, et Android le sauvegarde avec le compte Google du joueur s'il l'a activé. */
+const HAND = {scheme:"fr.carnetfonte.app", site:"https://bricetourtel-design.github.io/carnet-fonte/?vers-app=1", mark:"gymon/depuis-chrome.txt", max:700000};
+const HAND_APP = NATIVE && PLATFORM === "android";
+let handWait = 0;
+async function gzip64(txt){
+  const buf = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  let b = ""; for(let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function gunzip64(s){
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+// Dans Chrome : prépare le lien vers l'app, l'ouvre tout seul si Chrome le permet, sinon un bouton
+async function handoffWeb(){
+  let q = "vide=1", raw = null; try{ raw = localStorage.getItem(LS); }catch(e){}
+  if(raw && (S.workouts.length || (S.profile.creature && (S.profile.creature.fidelity || S.profile.creature.stage)))){
+    try{
+      let d = await gzip64(exportText()), sans = false;
+      if(d.length > HAND.max && Object.keys(photos()).length){ const o = JSON.parse(exportText()); delete o.photos; d = await gzip64(JSON.stringify(o)); sans = true; }
+      q = d.length > HAND.max ? "gros=1" : "d=" + d + (sans ? "&sansphotos=1" : "");
+      if(!/^gros/.test(q)){ S.profile.movedAt = Date.now(); S.profile.movedOff = false; saveLocal(); }
+    }catch(e){ q = "erreur=1"; }
+  }
+  const link = `intent://transfert?${q}#Intent;scheme=${HAND.scheme};package=fr.carnetfonte.app;end`;
+  document.body.innerHTML = `<main class="hand-web"><div class="migr-hero" aria-hidden="true">📲</div>
+    <h2>${/^d=/.test(q) ? "Ton Gymon part dans l'app" : "Retour à l'app"}</h2>
+    <p class="muted">${/^d=/.test(q) ? "Il passe directement de Chrome à l'app, dans ce téléphone." : "Aucun Gymon à ramener depuis Chrome."}</p>
+    <a class="btn primary" href="${esc(link)}">${/^d=/.test(q) ? "Ramener mon Gymon dans l'app" : "Revenir à l'app"}</a></main>`;
+  setTimeout(() => { try{ location.href = link; }catch(e){} }, 250);   // après le chargement : Chrome ouvre l'app s'il le permet, sinon le bouton reste
+}
+// Dans l'app : ouvre la page dans Chrome (onglet de Chrome, qui partage ses données)
+function handoffStart(){
+  obTransfer = true; closeSheet(); obTransfer = false; handWait = Date.now();
+  openSheet(`<h3>📲 Ton Gymon arrive…</h3><p class="small muted" style="margin:0">Chrome s'ouvre un instant pour le ramener ici. S'il te le demande, touche « Ramener mon Gymon dans l'app ».</p>
+    <button class="btn ghost" data-act="hand-other">Autres moyens</button>`, null);
+  nat("Browser", "open", {url:HAND.site, toolbarColor:"#140F24"}).catch(() => { handWait = 0; natTransferSheet(); });
+}
+ACT["hand-other"] = () => { handWait = 0; obTransfer = true; closeSheet(); obTransfer = false; natTransferSheet(); };
+async function handoffReceive(url){
+  let u; try{ u = new (window.URL)(url); }catch(e){ return; }
+  if(u.protocol !== HAND.scheme + ":" || !/transfert/.test(u.host + u.pathname)) return;
+  handWait = 0; nat("Browser", "close").catch(() => {});
+  const d = u.searchParams.get("d"); obTransfer = true; closeSheet(); obTransfer = false;
+  if(!d){ toast(u.searchParams.get("gros") ? "Gymon trop gros pour ce chemin : utilise « Copier mon Gymon »" : "Pas de Gymon trouvé dans Chrome"); natTransferSheet(); return; }
+  let t; try{ t = await gunzip64(d); }catch(e){ toast("Le Gymon est arrivé abîmé : réessaie"); natTransferSheet(); return; }
+  if(!isGymonText(t)){ natTransferSheet(); return; }
+  await importText(t);
+  if(u.searchParams.get("sansphotos")) setTimeout(() => toast("Tes photos d'exercices sont restées dans Chrome : « Copier mon Gymon » les ramène"), 3500);
+}
+function handoffListen(){
+  try{ window.Capacitor.addListener("App", "appUrlOpen", e => { if(e && e.url) handoffReceive(e.url); });
+    window.Capacitor.addListener("Browser", "browserFinished", () => setTimeout(() => {   // Chrome refermé sans rien ramener
+      if(handWait && Date.now() - handWait > 800){ handWait = 0; obTransfer = true; closeSheet(); obTransfer = false; natTransferSheet(); } }, 1500)); }catch(e){}
+  nat("App", "getLaunchUrl").then(r => { if(r && r.url) handoffReceive(r.url); }, () => {});
+}
+// Après la mise à jour depuis l'ancienne app : une seule fois, si l'app est encore vide
+async function handoffAuto(){
+  const m = await natReadFile(HAND.mark); if(!m) return;
+  nat("Filesystem", "deleteFile", {path:HAND.mark, directory:"DATA"}).catch(() => {});
+  if(!S.workouts.length && !(S.profile.creature && S.profile.creature.fidelity)) handoffStart();
+}
 
 /* ---------- Premier lancement : poids, taille, référence de force ---------- */
 let obTransfer = false;
@@ -8925,7 +8996,8 @@ function onboarding(){
 const isGymonText = t => typeof t === "string" && /"app"\s*:\s*"carnet-fonte"/.test(t);
 const clipRead = () => navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error("no clipboard"));
 ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = false;
-  clipRead().then(t => { if(isGymonText(t)) importText(t); else natTransferSheet(); }, () => natTransferSheet());
+  const next = () => HAND_APP ? handoffStart() : natTransferSheet();
+  clipRead().then(t => { if(isGymonText(t)) importText(t); else next(); }, next);
 };
 function natTransferSheet(){
   openSheet(`<h3>📲 Récupérer mon Gymon</h3>
@@ -9022,8 +9094,9 @@ const bootSheets = () => {
   else if(!S.profile.tutoDone) showTuto(0);   // utilisateurs existants : le tuto une fois
   setTimeout(maybeWhatsNew, 400);
 };
-if(MIGR_ON){ migrScreen(bootSheets); migrWatch(); } else bootSheets();
-if(NATIVE) natBoot();   // vérifie le fichier de l'app (restaure si iOS a vidé le stockage web), puis le tient à jour
+if(HANDOFF_WEB) handoffWeb(); else if(MIGR_ON){ migrScreen(bootSheets); migrWatch(); } else bootSheets();
+if(HAND_APP) handoffListen();
+if(NATIVE) natBoot().then(r => { if(r === "ok" && HAND_APP) handoffAuto(); });   // vérifie le fichier de l'app (restaure si iOS a vidé le stockage web), puis le tient à jour
 if("serviceWorker" in navigator && !NATIVE){   // dans l'app, les fichiers sont embarqués et les mises à jour passent par les stores
   // Nouvelle version installée : on recharge une fois pour l'afficher (les données restent dans le téléphone)
   const hadSW = !!navigator.serviceWorker.controller;

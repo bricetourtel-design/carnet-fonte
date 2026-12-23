@@ -10,10 +10,12 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
 const BRIDGE = () => {
   const fsGet = () => { try{ return JSON.parse(localStorage.getItem("__fs")) || {}; }catch(e){ return {}; } };
   window.__calls = [];
-  window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios",
+  window.__lis = {};
+  window.Capacitor = {isNativePlatform: () => true, getPlatform: () => window.__plat || "ios", addListener: (pl, ev, cb) => { window.__lis[pl + ":" + ev] = cb; return {remove(){}}; },
     nativePromise: (pl, m, o) => { window.__calls.push({pl, m, o: JSON.parse(JSON.stringify(o || {}))});
       const k = o && (o.directory + ":" + o.path);
       if(pl === "Filesystem" && m === "writeFile"){ const f = fsGet(); f[k] = o.data; localStorage.setItem("__fs", JSON.stringify(f)); return Promise.resolve({uri: "file:///app/" + k}); }
+      if(pl === "Filesystem" && m === "deleteFile"){ const f = fsGet(); delete f[k]; localStorage.setItem("__fs", JSON.stringify(f)); return Promise.resolve({}); }
       if(pl === "Filesystem" && m === "readFile"){ const f = fsGet(); return k in f ? Promise.resolve({data: f[k]}) : Promise.reject(new Error("File does not exist")); }
       if(pl === "Share" && m === "share") return window.__shareCancel ? Promise.reject(new Error("Share canceled")) : Promise.resolve({});
       return Promise.resolve({}); }};
@@ -193,8 +195,8 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
     ACT["to-app"](); r.chrome = document.querySelector("#sheet").textContent; closeSheet();
     set("Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36");
     ACT["to-app"](); r.samsung = document.querySelector("#sheet").textContent; closeSheet(); return r; });
-  ok(/déjà là/.test(and.chrome) && /Chrome/.test(and.chrome) && /Coller mon Gymon/.test(and.samsung) && !/déjà là/.test(and.samsung),
-    "web Android : avec Chrome, le Gymon est déjà dans l'app ; autre navigateur, copier-coller", {chrome:and.chrome.slice(0, 140), samsung:and.samsung.slice(0, 140)});
+  ok(/Tu avais déjà un Gymon/.test(and.chrome) && /Chrome s'ouvre/.test(and.chrome) && /Coller mon Gymon/.test(and.samsung) && !/Chrome s'ouvre/.test(and.samsung),
+    "web Android : avec Chrome, l'app reprend le Gymon dans Chrome ; autre navigateur, copier-coller", {chrome:and.chrome.slice(0, 140), samsung:and.samsung.slice(0, 140)});
 
   // 9. Fin du test web (19 déc. 2026) : grand écran de merci à chaque ouverture, liens iPhone et Android (par e-mail), copier-coller en avant
   const mg = await wp.evaluate(async () => { closeSheet(); Object.defineProperty(navigator, "userAgent", {configurable:true, get:() => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"});
@@ -209,6 +211,48 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
     "web : écran de merci en grand, App Store, accès Android par e-mail, « Copier mon Gymon » en premier ; ne se ferme que par un bouton, puis la suite du démarrage", mg);
   const mgApp = await ap.evaluate(() => { closeSheet(); migrScreen(); return {on: MIGR_ON, open: !document.getElementById("sheet").hidden, btn: (tab = "reglages", render(), !!document.querySelector('#view [data-act="nat-transfer"]'))}; });
   ok(!mgApp.on && !mgApp.open && mgApp.btn, "app iPhone : jamais l'écran de migration ; Réglages › « Récupérer mon Gymon (coller) » en évidence", mgApp);
+
+  // 10. App Android (23 déc. 2026) : après la mise à jour depuis l'ancienne app, le Gymon resté dans Chrome revient tout seul
+  //     Chrome : la page ?vers-app=1 prépare le lien ; app : repère posé par l'app native → Chrome ouvert une fois → lien reçu → tout est là
+  const hctx = await b.newContext({...devices["Pixel 7"]}), hw = await hctx.newPage(); hw.on("pageerror", e => errs.push(e.message));
+  await hw.addInitScript(() => { navigator.sendBeacon = () => { window.__beacon = (window.__beacon || 0) + 1; return true; };
+    addEventListener("DOMContentLoaded", () => { gyHourFix = 12; noxMaybeIntro = () => {}; noxCalm = () => false; }); });
+  await hw.goto(URL); await hw.waitForTimeout(300);
+  await hw.evaluate(t => { localStorage.setItem(LS, JSON.stringify({profile:JSON.parse(t).profile, workouts:JSON.parse(t).workouts})); }, src.txt);
+  await hw.goto(URL + "?vers-app=1"); await hw.waitForTimeout(800);
+  const hweb = await hw.evaluate(() => ({link: (document.querySelector(".hand-web a") || {}).href || "", text: document.body.textContent, beacon: window.__beacon || 0, sheet: !document.getElementById("sheet") }));
+  const q = (hweb.link.match(/^intent:\/\/transfert\?([^#]*)#Intent;scheme=fr\.carnetfonte\.app;package=fr\.carnetfonte\.app;end$/) || [])[1] || "";
+  ok(/^d=[\w-]+$/.test(q) && /Ramener mon Gymon/.test(hweb.text) && hweb.beacon === 0, "Chrome (?vers-app=1) : lien vers l'app avec le Gymon compressé, aucune statistique, rien d'autre à l'écran", {len: q.length, beacon: hweb.beacon, text: hweb.text.slice(0, 80)});
+  const hempty = await (async () => { const c = await b.newContext({...devices["Pixel 7"]}), e = await c.newPage(); await e.goto(URL + "?vers-app=1"); await e.waitForTimeout(500);
+    return (await e.evaluate(() => (document.querySelector(".hand-web a") || {}).href || "")); })();
+  ok(/transfert\?vide=1#/.test(hempty), "Chrome sans Gymon : l'app est prévenue (vide=1)", hempty);
+  const andApp = async mark => { const c = await b.newContext({...devices["Pixel 7"]}), a = await c.newPage(); a.on("pageerror", e => errs.push(e.message));
+    await a.addInitScript(m => { window.__plat = "android"; if(m && !sessionStorage.getItem("__m")){ sessionStorage.setItem("__m", "1"); localStorage.setItem("__fs", JSON.stringify({"DATA:gymon/depuis-chrome.txt": "1"})); } }, mark);
+    await a.addInitScript(BRIDGE); await a.goto(URL); await a.waitForTimeout(700); return a; };
+  const ha = await andApp(true);
+  const h1 = await ha.evaluate(() => ({open: window.__calls.filter(c => c.pl === "Browser" && c.m === "open").map(c => c.o.url), mark: "DATA:gymon/depuis-chrome.txt" in JSON.parse(localStorage.getItem("__fs") || "{}"), sheet: document.querySelector("#sheet-in").textContent}));
+  ok(h1.open.length === 1 && /\?vers-app=1$/.test(h1.open[0]) && !h1.mark && /Ton Gymon arrive/.test(h1.sheet), "app Android mise à jour : Chrome ouvert une fois sur la page de passage, repère effacé", h1);
+  await ha.evaluate(async q => { window.__lis["App:appUrlOpen"]({url: "fr.carnetfonte.app://transfert?" + q}); await new Promise(z => setTimeout(z, 900)); }, q);
+  const hd = await ha.evaluate(() => JSON.parse(JSON.stringify(S)));
+  const hg = ["stage", "fidelity", "name", "look", "levels", "weight", "journal", "hist", "born", "aura"].filter(k => !same(src.S.profile.creature[k], hd.profile.creature[k]));
+  ok(!hg.length && same(sets(src.S), sets(hd)) && same(rt(src.S), rt(hd)) && same(src.S.profile.nox, hd.profile.nox) && hd.profile.onboarded,
+    "app Android : Gymon, séances, programme du Pr Noxwell et réglages arrivés à l'identique depuis Chrome", {hg, n: hd.workouts.length});
+  await ha.waitForTimeout(700);
+  const hfile = await ha.evaluate(() => { const f = JSON.parse(localStorage.getItem("__fs") || "{}")["DATA:gymon/donnees.json"]; return f ? JSON.parse(f).S.workouts.length : 0; });
+  ok(hfile === src.S.workouts.length, "app Android : le Gymon reçu est écrit dans le fichier de l'app (sauvegarde Google)", hfile);
+  await ha.reload(); await ha.waitForTimeout(700);
+  ok((await ha.evaluate(() => window.__calls.filter(c => c.pl === "Browser").length)) === 0, "app Android : au lancement suivant, Chrome ne s'ouvre plus");
+  const hn = await andApp(false);
+  const h2 = await hn.evaluate(async () => { const r = {auto: window.__calls.filter(c => c.pl === "Browser").length, transfer: !!document.querySelector('#sheet [data-act="nat-transfer"]')};
+    navigator.clipboard.readText = () => Promise.resolve("");
+    document.querySelector('#sheet [data-act="nat-transfer"]').click(); await new Promise(z => setTimeout(z, 200));
+    r.open = window.__calls.filter(c => c.pl === "Browser" && c.m === "open").length;
+    handWait = Date.now() - 2000; window.__lis["Browser:browserFinished"](); await new Promise(z => setTimeout(z, 1700));
+    r.fallback = /Coller mon Gymon/.test(document.querySelector("#sheet-in").textContent); return r; });
+  ok(h2.auto === 0 && h2.transfer && h2.open === 1 && h2.fallback, "app Android neuve : rien d'automatique ; « Tu avais déjà un Gymon ? » va le chercher dans Chrome ; Chrome refermé sans rien → autres moyens", h2);
+  const h3 = await hn.evaluate(async () => { closeSheet(); window.__lis["App:appUrlOpen"]({url: "fr.carnetfonte.app://transfert?vide=1"}); await new Promise(z => setTimeout(z, 300));
+    return {n: S.workouts.length, sheet: /Coller mon Gymon/.test(document.querySelector("#sheet-in").textContent)}; });
+  ok(h3.n === 0 && h3.sheet, "app Android : Chrome sans Gymon → autres moyens, rien d'écrasé", h3);
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();

@@ -1,39 +1,47 @@
-# Fabrique l'app Android (dossier stores/android, Trusted Web Activity qui ouvre le site) et la signe avec la clé d'envoi.
-# Lancement à la main : onglet Actions › « Android : fichier pour le Play Store » › Run workflow.
+# Fabrique l'app Android (dossier stores/android, Capacitor : la page est embarquée dans l'app, comme sur iPhone) et la signe avec la clé d'envoi.
+# Avant de signer, l'app est essayée sur un téléphone Android simulé : elle s'ouvre sans planter, va chercher le Gymon dans Chrome après une
+# mise à jour depuis l'ancienne app, le reçoit par le lien fr.carnetfonte.app://transfert et l'écrit dans son fichier (sauvegardé par Android).
 # Le fichier .aab signé est à télécharger en bas de la page de l'exécution (Artifacts), puis à envoyer dans la Play Console.
 # Secrets du dépôt nécessaires : ANDROID_KEYSTORE_B64 (clé d'envoi, en base64) et ANDROID_KEYSTORE_PASSWORD.
 name: "Android : fichier pour le Play Store"
 
 on:
-  # Essai sur la branche de travail, sans toucher au site (à retirer une fois l'app publiée)
+  # Essai sur la branche de travail, sans toucher au site
   push:
     branches: [claude/peaceful-clarke-rclcv8]
-    paths: [stores/android/**, .github/workflows/android-aab.yml]
+    paths: [stores/android/**, stores/capacitor.config.json, stores/package.json, .github/workflows/android-aab.yml]
   workflow_dispatch:
     inputs:
       version:
-        description: "Numéro de version affiché sur le Play Store (ex. 1.0)"
+        description: "Numéro de version affiché sur le Play Store (ex. 1.1)"
         required: true
-        default: "1.0"
+        default: "1.1"
 
 permissions:
   contents: read
 
+env:
+  VERSION_NAME: ${{ inputs.version || '1.1' }}
+
 jobs:
   aab:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
-        working-directory: stores/android
+        working-directory: stores
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - name: Vérifier les secrets
         env:
@@ -43,48 +51,75 @@ jobs:
           [ -n "$ANDROID_KEYSTORE_B64" ] || { echo "::error::Secret manquant : ANDROID_KEYSTORE_B64"; exit 1; }
           [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "::error::Secret manquant : ANDROID_KEYSTORE_PASSWORD"; exit 1; }
 
-      - name: Numéros de version
+      - name: Copier l'app dans le projet Android
         run: |
-          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"${{ inputs.version || '1.0' }}\"/" app/build.gradle
+          npm ci --no-audit --no-fund
+          sh prepare-www.sh
+          npx cap sync android
+
+      - name: Numéros de version
+        working-directory: stores/android
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" app/build.gradle
           grep -n 'versionCode\|versionName' app/build.gradle
 
-      - name: Compiler
+      - name: Compiler (essai et Play Store)
+        working-directory: stores/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease
+          ./gradlew --no-daemon assembleDebug bundleRelease
 
-      - name: Permissions et identifiant publicitaire
+      - name: Permissions, identifiant publicitaire et bibliothèques
+        working-directory: stores/android
         run: |
           M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
-          echo "Manifeste fusionné : $M"; grep -o 'android:name="[^"]*permission[^"]*"' "$M" | sort -u || true
-          grep -q 'AD_ID' "$M" && echo "AD_ID : PRÉSENTE" || echo "AD_ID : absente"
-          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -iE 'ads|gms|firebase|analytics' || echo "Aucune bibliothèque publicitaire ou d'analyse Google"
+          echo "Manifeste fusionné : $M"; grep -o 'android:name="android.permission[^"]*"' "$M" | sort -u
+          grep -q 'AD_ID' "$M" && { echo "::error::Identifiant publicitaire présent"; exit 1; } || echo "AD_ID : absente"
+          for p in POST_NOTIFICATIONS SCHEDULE_EXACT_ALARM READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE ACCESS_FINE_LOCATION RECORD_AUDIO; do
+            grep -q "permission.$p\"" "$M" && { echo "::error::Permission non déclarée aux stores : $p"; exit 1; }; done
+          echo "Permissions : Internet et caméra (QR code, photo de machine), comme sur iPhone"
+          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -iE 'ads|gms|firebase|analytics' && { echo "::error::Bibliothèque Google Play Services ou d'analyse"; exit 1; } || echo "Aucune bibliothèque publicitaire ou d'analyse Google"
 
-      - name: Vérifier que l'écran de lancement garde son nom (sinon l'app plante à l'ouverture)
+      - name: Préparer l'essai sur téléphone simulé
         run: |
-          unzip -o -q app/build/outputs/bundle/release/app-release.aab 'base/dex/*' -d "$RUNNER_TEMP/aab"
-          grep -l -a 'Lfr/carnetfonte/app/LauncherActivity;' "$RUNNER_TEMP"/aab/base/dex/*.dex && echo "LauncherActivity : présente" \
-            || { echo "::error::LauncherActivity introuvable dans le fichier : l'app planterait au lancement"; exit 1; }
-          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
-          for c in com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity $(grep -o '<activity[^>]*android:name="[^"]*"' "$M" | sed 's/.*android:name="//; s/"$//'); do
-            grep -q -a "L$(echo "$c" | tr . /);" "$RUNNER_TEMP"/aab/base/dex/*.dex && grep -q "android:name=\"$c\"" "$M" && echo "Écran présent : $c" \
-              || { echo "::error::Écran manquant (déclaré ou compilé) : $c ; l'app planterait"; exit 1; }
-          done
+          sudo udevadm control --reload-rules 2>/dev/null || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          # Gymon de test (3 séances), compressé comme le fait la page dans Chrome
+          node -e '
+            const z = require("zlib"), n = Date.now(), D = 864e5;
+            const w = k => ({id:"e2e" + k, name:"Essai " + k, start:n - (5 - k) * D, end:n - (5 - k) * D + 3600e3, exercises:[{exId:"dc-barre", sets:[{w:"60", r:"8", done:true}]}]});
+            const t = JSON.stringify({app:"carnet-fonte", exported:new Date().toISOString(), profile:{onboarded:true, tutoDone:true, tutoAppDone:true, bw:80}, workouts:[w(1), w(2), w(3)]});
+            process.stdout.write(z.gzipSync(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));' > "$RUNNER_TEMP/gymon-e2e.txt"
+          wc -c "$RUNNER_TEMP/gymon-e2e.txt"
+
+      - name: Essai sur téléphone Android simulé
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: stores/android
+          script: bash ../tools/essai-android.sh app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/gymon-e2e.txt"
 
       - name: Signer avec la clé d'envoi
+        working-directory: stores/android
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          F="$RUNNER_TEMP/gymon-$VERSION_NAME-${{ github.run_number }}.aab"
           printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
-          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$F"
           jarsigner -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEYSTORE_PASSWORD" \
-            -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab" upload
-          jarsigner -verify "$RUNNER_TEMP/gymon-${{ inputs.version || '1.0' }}-${{ github.run_number }}.aab" | tail -1
+            -sigalg SHA256withRSA -digestalg SHA-256 "$F" upload
+          jarsigner -verify "$F" | tail -1
           rm -f "$RUNNER_TEMP/upload.keystore"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gymon-android-${{ inputs.version || '1.0' }}-${{ github.run_number }}
+          name: gymon-android-${{ env.VERSION_NAME }}-${{ github.run_number }}
           path: ${{ runner.temp }}/gymon-*.aab
           retention-days: 30

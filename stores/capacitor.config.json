@@ -6,6 +6,22 @@
   "ios": {
     "backgroundColor": "#140F24",
     "contentInset": "never",
-    "limitsNavigationsToAppBoundDomains": false
+    "limitsNavigationsToAppBoundDomains": false,
+    "includePlugins": [
+      "@capacitor/filesystem",
+      "@capacitor/share",
+      "@capacitor/local-notifications",
+      "@capacitor-community/keep-awake"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#140F24",
+    "includePlugins": [
+      "@capacitor/filesystem",
+      "@capacitor/share",
+      "@capacitor-community/keep-awake",
+      "@capacitor/app",
+      "@capacitor/browser"
+    ]
   }
 }
