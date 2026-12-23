@@ -59,7 +59,8 @@ const fichierApp = () => { try{ return JSON.parse(sh(`adb exec-out run-as ${P} c
   console.log("Gymon créé dans Chrome : " + JSON.stringify(avant));
   if(!avant || !avant.handoff) echec("le site en ligne n'a pas encore la page de passage (handoffWeb)");
   if(avant.n !== 40 || !avant.proto || !avant.plan) echec("Gymon de test incomplet");
-  await wait(5000); adb("shell am force-stop com.android.chrome");   // Chrome fermé : le Gymon doit être relu depuis son stockage
+  // Chrome enregistre ses données quelques secondes après : on le quitte, on attend, puis on le ferme pour qu'il relise tout depuis son stockage
+  adb("shell input keyevent 3"); await wait(25000); adb("shell am force-stop com.android.chrome");
   console.log("1. Un Gymon complet est dans Chrome (40 séances, stade " + avant.stage + ", programme du Pr Noxwell), Chrome fermé");
 
   // 2. L'app : installée, puis mise à jour (comme depuis l'ancienne app), puis ouverte

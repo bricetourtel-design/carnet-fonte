@@ -1728,7 +1728,7 @@ const natCanceled = e => /cancel|annul|abort/i.test(String(e && (e.message || e.
 const blobB64 = blob => new Promise((ok, ko) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).replace(/^data:[^,]*,/, "")); rd.onerror = ko; rd.readAsDataURL(blob); });
 // Fin du repos écran verrouillé : notification programmée quand l'app passe en arrière-plan, annulée au retour (dans l'app, le minuteur suffit)
 function natRestNotify(on){
-  if(!NATIVE) return;
+  if(!NATIVE || PLATFORM === "android") return;   // Android : pas de notification (permission non déclarée au Play Store)
   nat("LocalNotifications", "cancel", {notifications:[{id:NAT.notif}]}).catch(() => {});
   if(on && restState && restState.end - Date.now() > 2000)
     nat("LocalNotifications", "schedule", {notifications:[{id:NAT.notif, title:"Repos terminé ⏱️", body:"C'est reparti : ta série suivante t'attend.", schedule:{at:new Date(restState.end).toISOString(), allowWhileIdle:true}}]}).catch(() => {});
