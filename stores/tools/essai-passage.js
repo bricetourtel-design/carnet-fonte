@@ -8,7 +8,8 @@ const APK = process.argv[2], P = "fr.carnetfonte.app", SITE = "https://bricetour
 const sh = (c, o = {}) => execSync(c, {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256e6, ...o}).trim();
 const adb = c => sh("adb " + c);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const echec = m => { console.log("::error::" + m); try{ console.log(adb("logcat -d").split("\n").filter(l => /AndroidRuntime|Capacitor|chromium|FATAL/.test(l)).slice(-60).join("\n")); }catch(e){} process.exit(1); };
+const echec = m => { console.log("::error::" + m); try{ console.log(adb("logcat -d").split("\n")
+  .filter(l => /START u0|Displayed|Capacitor|CustomTab|cr_(Custom|Intent|External|FirstRun|Fre|ChromeTabbed|Activity)|FATAL|E chromium|W chromium/.test(l) && !/SandboxedProcess|PhenotypeFlag|GmsClient/.test(l)).slice(-120).join("\n")); }catch(e){} process.exit(1); };
 
 // Protocole de débogage de Chrome (adb forward vers chrome_devtools_remote)
 async function onglets(){ try{ return await (await fetch("http://127.0.0.1:9222/json")).json(); }catch(e){ return []; } }
