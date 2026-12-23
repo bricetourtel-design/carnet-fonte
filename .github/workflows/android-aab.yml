@@ -94,6 +94,7 @@ jobs:
           wc -c "$RUNNER_TEMP/gymon-e2e.txt"
 
       - name: Essai sur téléphone Android simulé
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

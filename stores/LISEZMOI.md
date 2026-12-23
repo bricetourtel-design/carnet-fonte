@@ -11,10 +11,14 @@ L'app reste `../index.html`. Ce dossier l'emballe pour l'App Store, sans la modi
 - Le numéro de build est le numéro d'exécution du workflow ; la version affichée se choisit au lancement.
 
 ## Android
-- `android/` : Trusted Web Activity générée par Bubblewrap 1.27.0 (`twa-manifest.json`). Elle ouvre le site
-  `bricetourtel-design.github.io/carnet-fonte/` en plein écran : les données restent celles de Chrome, les mises à jour suivent `main`.
-- Le plein écran exige `/.well-known/assetlinks.json` à la racine de `bricetourtel-design.github.io` (dépôt du même nom),
-  avec l'empreinte SHA-256 de la clé de signature de Google Play (Play Console › Intégrité de l'app).
+- `android/` : coque Capacitor, comme l'iPhone (depuis le 23 déc. 2026 ; avant : Trusted Web Activity qui ouvrait le site dans Chrome).
+  La page est embarquée (`prepare-www.sh`, `npx cap sync android`) : une nouvelle version passe par le Play Store.
+  Plugins (`capacitor.config.json`, `android.includePlugins`) : fichiers, partage, écran allumé, App (lien de retour) et Browser (onglet Chrome) ;
+  pas de notifications (permission non déclarée). Le Gymon est écrit dans `files/gymon/donnees.json`, sauvegardé par Android avec le compte Google.
+- Passage depuis l'ancienne app : `MainActivity` pose `files/gymon/depuis-chrome.txt` au premier lancement d'une mise à jour ; la page ouvre alors
+  une fois `…/carnet-fonte/?vers-app=1` dans Chrome, qui renvoie le Gymon par `fr.carnetfonte.app://transfert?d=…` (`handoffWeb`/`handoffStart`).
+  Essai sur téléphone simulé dans le workflow : `tools/essai-android.sh`.
+- `assetlinks.json` à la racine de `bricetourtel-design.github.io` ne sert plus qu'à l'ancienne app ; le garder.
 - Fichier .aab signé : workflow « Android : fichier pour le Play Store ». Secrets : `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`
   (clé d'envoi ; la clé de l'app est gardée par Google).
 

@@ -29,5 +29,5 @@ adb logcat -d | grep -q "FATAL EXCEPTION" && echec "l'app a planté au relanceme
 adb logcat -d | grep -q "pluginId: Browser, methodName: open" && echec "Chrome rouvert au lancement suivant"
 N=$(fichier); [ "$N" = 3 ] || echec "séances perdues au relancement ($N sur 3)"
 echo "4. Au lancement suivant : rien d'automatique, les 3 séances sont toujours là"
-adb shell am force-stop $P; adb shell pm clear --cache-only $P >/dev/null 2>&1 || true
+adb shell am force-stop $P
 echo "Essai réussi"
