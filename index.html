@@ -8951,6 +8951,7 @@ function handoffStart(){
     <button class="btn ghost" data-act="hand-other">Autres moyens</button>`, null);
   nat("Browser", "open", {url:HAND.site, toolbarColor:"#140F24"}).catch(() => { handWait = 0; natTransferSheet(); });
 }
+ACT["hand-retry"] = () => handoffStart();
 ACT["hand-other"] = () => { handWait = 0; obTransfer = true; closeSheet(); obTransfer = false; natTransferSheet(); };
 async function handoffReceive(url){
   let u; try{ u = new (window.URL)(url); }catch(e){ return; }
@@ -8966,7 +8967,7 @@ async function handoffReceive(url){
 function handoffListen(){
   try{ window.Capacitor.addListener("App", "appUrlOpen", e => { if(e && e.url) handoffReceive(e.url); });
     window.Capacitor.addListener("Browser", "browserFinished", () => setTimeout(() => {   // Chrome refermé sans rien ramener
-      if(handWait && Date.now() - handWait > 800){ handWait = 0; obTransfer = true; closeSheet(); obTransfer = false; natTransferSheet(); } }, 1500)); }catch(e){}
+      if(handWait && Date.now() - handWait > 800){ handWait = 0; obTransfer = true; closeSheet(); obTransfer = false; natTransferSheet(); } }, 3000)); }catch(e){}
   nat("App", "getLaunchUrl").then(r => { if(r && r.url) handoffReceive(r.url); }, () => {});
 }
 // Après la mise à jour depuis l'ancienne app : une seule fois, si l'app est encore vide
@@ -9002,6 +9003,7 @@ ACT["nat-transfer"] = () => { obTransfer = true; closeSheet(); obTransfer = fals
 function natTransferSheet(){
   openSheet(`<h3>📲 Récupérer mon Gymon</h3>
     <p class="small muted" style="margin:0">Il arrive avec tout : séances, stade, fidélité, aura, programmes, amis, notes et photos.</p>
+    ${HAND_APP ? `<button class="btn primary" data-act="hand-retry">Le reprendre dans Chrome</button><p class="small muted" style="margin:0">Ou, depuis un autre navigateur ou téléphone :</p>` : ""}
     <ol class="small nat-steps"><li>Ouvre ton ancien Gymon, là où il vit (Safari, Chrome…) : Réglages ⚙️ › <b>Passer à l'app</b> › <b>Copier mon Gymon</b>.</li>
       <li>Reviens ici et touche « Coller mon Gymon ».</li></ol>
     <button class="btn primary" data-act="nat-paste">Coller mon Gymon</button>

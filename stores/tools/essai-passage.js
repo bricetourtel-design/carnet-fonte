@@ -97,5 +97,6 @@ const fichierApp = () => { try{ return JSON.parse(sh(`adb exec-out run-as ${P} c
   const S2 = fichierApp(); if(!S2 || S2.workouts.length !== 40) echec("séances perdues au relancement");
   console.log("4. Au lancement suivant : Chrome ne s'ouvre plus, les 40 séances sont là");
   adb(`shell am force-stop ${P}`);
+  if(process.env.JOURNAL) try{ console.log(adb("logcat -d").split("\n").filter(l => /START u0|Displayed|Capacitor|CustomTab/.test(l)).slice(-40).join("\n")); }catch(e){}
   console.log("Essai du passage réussi (" + voie + ")");
 })().catch(e => echec(String(e && e.stack || e)));

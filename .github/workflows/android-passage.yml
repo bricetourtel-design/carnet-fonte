@@ -14,6 +14,10 @@ permissions:
 
 jobs:
   passage:
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [1, 2, 3]   # plusieurs téléphones simulés : mesure la fiabilité
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -49,4 +53,4 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: stores/android
-          script: node ../tools/essai-passage.js app/build/outputs/apk/debug/app-debug.apk
+          script: JOURNAL=1 node ../tools/essai-passage.js app/build/outputs/apk/debug/app-debug.apk

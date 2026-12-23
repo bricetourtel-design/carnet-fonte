@@ -247,9 +247,10 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
     navigator.clipboard.readText = () => Promise.resolve("");
     document.querySelector('#sheet [data-act="nat-transfer"]').click(); await new Promise(z => setTimeout(z, 200));
     r.open = window.__calls.filter(c => c.pl === "Browser" && c.m === "open").length;
-    handWait = Date.now() - 2000; window.__lis["Browser:browserFinished"](); await new Promise(z => setTimeout(z, 1700));
+    handWait = Date.now() - 2000; window.__lis["Browser:browserFinished"](); await new Promise(z => setTimeout(z, 3200));
+    r.retry = !!document.querySelector('#sheet [data-act="hand-retry"]');
     r.fallback = /Coller mon Gymon/.test(document.querySelector("#sheet-in").textContent); return r; });
-  ok(h2.auto === 0 && h2.transfer && h2.open === 1 && h2.fallback, "app Android neuve : rien d'automatique ; « Tu avais déjà un Gymon ? » va le chercher dans Chrome ; Chrome refermé sans rien → autres moyens", h2);
+  ok(h2.auto === 0 && h2.transfer && h2.open === 1 && h2.fallback && h2.retry, "app Android neuve : rien d'automatique ; « Tu avais déjà un Gymon ? » va le chercher dans Chrome ; Chrome refermé sans rien → autres moyens", h2);
   const h3 = await hn.evaluate(async () => { closeSheet(); window.__lis["App:appUrlOpen"]({url: "fr.carnetfonte.app://transfert?vide=1"}); await new Promise(z => setTimeout(z, 300));
     return {n: S.workouts.length, sheet: /Coller mon Gymon/.test(document.querySelector("#sheet-in").textContent)}; });
   ok(h3.n === 0 && h3.sheet, "app Android : Chrome sans Gymon → autres moyens, rien d'écrasé", h3);
