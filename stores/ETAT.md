@@ -27,7 +27,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Fiche | Remplie par le workflow « iOS : fiche App Store » : textes `stores/metadata/fr-FR/` et `apple/`, 4 captures refaites depuis l'app (1290 × 2796), Santé et forme / Style de vie, copyright « 2026 Gymon », classification 4+ (`fastlane/age.json`, santé et bien-être : oui), contenus tiers déclarés (photos libres) |
 | Déclaré à la main (13 déc.) | Prix 0 € ; France, Belgique, Suisse, Luxembourg, Canada ; confidentialité « Données non collectées » ; DSA non professionnel |
 | Vérification | 1.0 (build 4) acceptée par Apple le 13 déc. 2026 (23 h UTC), en vente (READY_FOR_SALE) ; publication automatique. 1.0.1 (build 5, transfert complet) sur TestFlight. Une 1.0.2 a ensuite été approuvée par Apple (train 1.0.1 fermé). Import Gravl retiré de l'app le 22 déc. 2026 (absent de la 1.0.2, revenu dans la 1.0.3 par une fusion : partira avec la prochaine version iPhone). 19 déc. 2026 : **1.0.3** envoyée sur TestFlight depuis main 606c165 (fin du test web, « Coller mon Gymon » d'un seul toucher), puis **build 10** depuis main 1f5ac6f (+ fenêtre « Partager Gymon » contre de l'aura) ; c'est le build 10 à envoyer en vérification, sur accord du propriétaire. **20 déc. 2026 : 1.0.3 (build 10) envoyée à la vérification d'Apple** (workflow « iOS : fiche App Store », action soumettre, depuis la branche claude/lucid-fermat-la5xv4 ; Nouveautés dans `metadata/fr-FR/apple/release_notes.txt`) ; publication automatique à l'acceptation. Risque signalé : aura donnée pour un partage (règle 3.2.2). **20 déc. 2026, 21 h 07 UTC : 1.0.3 (build 10) acceptée par Apple**, publication automatique |
-| Avertissement Apple | ITMS-90725 (builds 7, 9, 10) : compilé avec le SDK iOS 26.2 ; **à partir d'avril 2027, envois seulement avec le SDK iOS 27 (Xcode 27)** : mettre à jour l'image macOS du workflow TestFlight avant |
+| Avertissement Apple | ITMS-90725 (builds 7, 9, 10, 11) : compilé avec le SDK iOS 26.2 ; **à partir d'avril 2027, envois seulement avec le SDK iOS 27 (Xcode 27)** : mettre à jour l'image macOS du workflow TestFlight avant |
 | Signature | Archive non signée, signature App Store gérée par Apple à l'export (aucun appareil ni certificat à garder) |
 | Règle Apple | Ne pas citer Android ni Google Play dans l'app iPhone ni dans sa fiche (`NATIVE`/`PLATFORM`) |
 
@@ -36,7 +36,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
 **1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation.
 
-Dernière vérification des mails : 2026-12-22T07:45Z (rien de nouveau ; 1.0.3 acceptée le 20 déc.).
+Dernière vérification des mails : 2026-12-23T07:51Z (1.0.4 build 11 en vérification, pas encore de réponse ; avertissement ITMS-90725 connu, sans effet avant avril 2027).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
