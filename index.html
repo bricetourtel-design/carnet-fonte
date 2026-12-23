@@ -1067,7 +1067,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-22 e";
+const APP_VERSION = "2026-12-23 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -2497,7 +2497,7 @@ function planKeep(day){   // séance enregistrée de ce jour → créneaux figé
   const r = S.profile.routines.find(x => x.plan && x.dow === day.dow), k = {}, by = {}; delete day.keep; delete day.keepSig; if(!r || !r.items.length) return day;
   day.keep = r.items.filter(it => exById(it.exId)).map(it => { const e = exById(it.exId), m = PLAN_HINGE.has(e.id) && day.muscles.includes("Jambes") ? "Jambes" : e.muscle; k[m] = (k[m] ?? -1) + 1;
     const o = {exId:it.exId, sets:it.sets, muscle:m, slot:isCardio(e) ? "cardio" : m + ":" + k[m]}; if(it.ss) (by[it.ss] = by[it.ss] || []).push(o.slot); return o; });
-  day.keepSig = keepSig(day); const pairs = Object.values(by).filter(l => l.length === 2); if(pairs.length || Array.isArray(day.ss)) day.ss = pairs; return day;
+  day.keepSig = keepSig(day); const pairs = Object.values(by).filter(l => l.length === 2); delete day.ssK; if(pairs.length || Array.isArray(day.ss) || S.profile.ssPref === "oui"){ day.ss = pairs; if(!pairs.length && S.profile.ssPref === "oui") day.ssK = 1; } return day;   // ssK : enregistrée sans paire possible, on n'en ajoute pas tant que la séance n'est pas refaite
 }
 function initDraft(){
   const p = S.profile.plan;
@@ -2538,7 +2538,13 @@ const EX_CORE = new Set(EX.slice(0, 41).map(e => e.id));
 const EX_BASE = ["squat","dc-barre","tractions","rowing-barre","dm-halteres","elev-lat","face-pull","sdt-roumain","hip-thrust","leg-curl","presse","leg-ext","mollets",
   "dc-halteres","di-halteres","tirage-vertical","rowing-haltere","tirage-horizontal","oiseau","ext-poulie","barre-front","curl-barre","curl-halteres","crunch-poulie","releve-jambes"];
 const exBaseRank = id => { const i = EX_BASE.indexOf(id); return i < 0 ? 99 : i; };
+// Exercices exigeants : pas proposés d'office à un débutant qui ne les a jamais faits (ils restent dans la liste et avec une étoile)
+const EX_HARD = new Set(["pompes-poirier", "gx-nordic-curl", "nordic-curl", "squat-saute", "tractions", "tractions-neutres", "gx-chin-up", "dips", "souleve-terre", "souleve-deficit"]);
+const exHard = e => EX_HARD.has(e.id) || /nordic|handstand|sauté|poirier|pistol/i.test(e.name);
 function candidatesFor(m, st){
+  const l = candidatesAll(m, st); if(S.profile.expHyp !== "deb" || S.workouts.length > 60) return l;
+  const ok = l.filter(c => c.n > 0 || isFav(c.e.id) || goalLifts().includes(c.e.id) || !exHard(c.e)); return ok; }   // aucun mouvement adapté sans matériel (épaules) : rien plutôt qu'un équilibre sur les mains
+function candidatesAll(m, st){
   return allEx().filter(e => e.muscle===m && usableEx(e) && !isCardio(e)).map(e => ({e, n:(st[e.id]||{}).n||0, last:(st[e.id]||{}).last||0, comp:isCompound(e)}))
     .sort((a,b) => b.n-a.n || exBaseRank(a.e.id)-exBaseRank(b.e.id) || (EX_CORE.has(b.e.id)?1:0)-(EX_CORE.has(a.e.id)?1:0) || b.last-a.last || (b.e.img?1:0)-(a.e.img?1:0) || a.e.name.localeCompare(b.e.name,"fr"));
 }
@@ -2555,6 +2561,12 @@ function estMinutes(items){
     const chained = it.ss && items[k+1] && items[k+1].ss === it.ss;   // 1er exercice d'un superset : pas de repos, on enchaîne
     return t + (it.sets*(40 * (isUni(it.exId) ? 2 : 1) + (chained ? 15 : rest)) + 90)/60 + (it.comp ? 2 : 0); }, 0);   // unilatéral : chaque série se fait deux fois (18 déc. 2026)   // audit 4 : ~2 min de séries d'approche par polyarticulaire
 }
+// Durée apprise (23 déc. 2026) : rapport entre la durée réelle et la durée estimée des dernières séances du joueur. 1 tant qu'il n'y a pas 5 mesures, ou si l'écart est sous 10 %
+function timeK(){
+  const l = sortW(S.workouts.filter(w => !w.act && w.routineId && w.end > w.start)).slice(0, 10).map(w => { const real = (w.end - w.start) / 6e4, its = w.exercises.filter(x => workSets(x).length), c = its.filter(x => isCardio(exById(x.exId))).reduce((t, x) => t + cardioMin(x), 0);
+    const e = estMinutes(its.filter(x => !isCardio(exById(x.exId))).map(x => ({exId:x.exId, sets:workSets(x).length, comp:isCompound(exById(x.exId)), ss:((((S.profile.routines || []).find(r => r.id === w.routineId) || {}).items || []).find(i => i.exId === x.exId) || {}).ss}))) + c; return {q:real / e, real, n:its.length}; }).filter(x => x.n >= 2 && x.real >= 15 && x.real <= 180 && x.q > .4 && x.q < 2);
+  if(l.length < 5) return {k:1, n:l.length}; const v = l.map(x => x.q).sort((a, b) => a - b), q = v[Math.floor(v.length / 2)];
+  return {k:Math.abs(q - 1) < .1 ? 1 : Math.min(1.35, Math.max(.75, q)), n:l.length}; }
 /* Supersets (20 nov. 2026) : deux exercices enchaînés sans pause, repos après le 2e. Paires = [créneau A, créneau B].
    Automatique : jamais le 1er exercice (gros mouvement, repos complet) ; muscles différents et non synergiques (pecs + dos, biceps + triceps…). */
 function ssAuto(items){
@@ -2578,6 +2590,8 @@ function ssApply(day, pairs){
    - les jambes pèsent plus lourd dans le partage des créneaux (4 muscles fins) ;
    - volume visé par muscle fin, l'indirect compte au plus pour une demi-série. */
 const SLOT_W = {...WEIGHT, Jambes:2.8};
+// 23 déc. 2026 (personnalisation) : la zone choisie à l'examen prend vraiment plus d'exercices, le reste passe en entretien
+const slotW = m => { const g = goal(), pr = !!(g && g.obj === "muscle" && (g.prec === "haut" || g.prec === "bas")); return SLOT_W[m] * (!pr || m === "Abdos" ? 1 : goalPrio(m) ? 1.6 : 0.6); };
 const PLAN_HINGE = new Set(["souleve-terre", "souleve-deficit"]);
 const NO_SLOT = new Set(["Lombaires", "Avant-bras", "Adducteurs", "Obliques"]);
 const planPrim = e => PLAN_HINGE.has(e.id) ? "Ischios" : primOf(e);
@@ -2600,8 +2614,13 @@ function planFineSets(out){
     if(!(pm in exWork(e))) w[pm] = (w[pm] || 0) + it.sets; }));
   return w;
 }
+/* Volume de départ (23 déc. 2026) : un nouveau programme reste proche des séries vraiment faites sur 4 semaines (+20 % au plus, sauf plancher : 6 séries par muscle, 2 par exercice), au lieu de sauter au repère.
+   Seulement avec assez de recul (8 séances sur 28 jours, première séance il y a 6 semaines) ; ensuite, le point des 4 semaines propose d'ajouter des séries. */
+const startOk = () => { const n = Date.now(), l = S.workouts.filter(w => !w.act && w.exercises.length); return l.filter(w => n - w.start < 28 * 864e5).length >= 8 && l.some(w => n - w.start > 42 * 864e5); };
+const startCap = (ms, lo, min) => { const n = Date.now(), real = ms.reduce((t, m) => t + xSetsWk(m, n - 28 * 864e5, n), 0); return real * 1.2 >= lo ? Infinity : Math.max(min, Math.ceil(real * 1.2)); };
+const ssOf = (dd, day) => dd && Array.isArray(dd.ss) && !(dd.ssK && !day.fix) ? dd.ss : null;   // paires choisies ou enregistrées pour ce jour
 function generatePlan(d){
-  const st = exStats(), seen = {}, weekPrim = {}, days = d.days.slice().sort((a,b)=>a.dow-b.dow), lifts = goalLifts(), anyKeep = days.some(x => x.keep);
+  const st = exStats(), seen = {}, weekPrim = {}, days = d.days.slice().sort((a,b)=>a.dow-b.dow), lifts = goalLifts(), anyKeep = days.some(x => x.keep), tk = timeK().k;
   // Séance déjà enregistrée : reprise telle quelle ; ↻ remplace un seul exercice par le suivant du même muscle
   const kept = (day, ms) => { const items = day.keep.map(x => { const e = exById(x.exId); return {...x, fix:1, comp:!isCardio(e) && isCompound(e), n:st[x.exId] ? st[x.exId].n : 0, ...(isCardio(e) ? {cardio:true, min:cardioMinFor(day.min)} : {})}; });
     items.forEach(it => { if(!it.cardio && day.off && day.off[it.slot]){ const e = exById(it.exId), pm = planPrim(e), oth = items.filter(x => x !== it), fams = new Set(oth.map(x => exFamily(exById(x.exId)))), l = candidatesFor(it.muscle, st).filter(c => planPrim(c.e) === pm && (c.e.id === it.exId || !fams.has(exFamily(c.e))));
@@ -2613,15 +2632,15 @@ function generatePlan(d){
   const out = days.map(day => {
     const ms = day.muscles.slice().sort((a,b) => PRIO.indexOf(a)-PRIO.indexOf(b));
     if(day.keep && day.keepSig === keepSig(day)) return kept(day, ms);
-    const pin = Object.fromEntries((day.keep || []).map(x => [x.slot, x.exId])), mins = day.min || 60, sumW = ms.reduce((t,m) => t+SLOT_W[m], 0);
+    const pin = Object.fromEntries((day.keep || []).map(x => [x.slot, x.exId])), mins = day.min || 60, sumW = ms.reduce((t,m) => t+slotW(m), 0);
     // ~9,5 min par exercice de 3 séries (8 avec les supersets), 5 min d'échauffement général et ~3 de séries d'approche
-    const slots = Math.max(2, Math.min(9, Math.floor((mins - 8)/(S.profile.ssPref === "oui" ? 8 : 9.5) + 0.3)));
+    const slots = Math.max(2, Math.min(9, Math.floor((mins / tk - 8)/(S.profile.ssPref === "oui" ? 8 : 9.5) + 0.3)));
     const items = [], used = new Set(), usedPrim = new Set(), usedFam = new Set();
     // Muscles à éviter ce jour-là (autre sport, métier ; examen du Pr Noxwell) : pas d'exercice qui les sollicite fortement (soulevé de terre un jour sans jambes)
     const exG = (((S.profile.excl || {})[day.dow]) || []).filter(g => !ms.includes(g)), avoid = c => exG.length && Object.entries(exWork(c.e)).some(([mm, p]) => p >= 0.5 && exG.includes(GROUP_OF[mm] || mm));
     ms.forEach(m => {
       const k = seen[m] = (seen[m]||0) + 1;           // k-ième séance de la semaine pour ce muscle
-      const cnt = m==="Abdos" ? (slots>=5 ? 1 : 0) : Math.max(1, Math.round(SLOT_W[m]/sumW*slots));
+      const cnt = m==="Abdos" ? (slots>=5 ? 1 : 0) : Math.max(1, Math.round(slotW(m)/sumW*slots));
       const keepIt = c => !NO_SLOT.has(planPrim(c.e)) || isFav(c.e.id) || lifts.includes(c.e.id);
       const raw = m === "Jambes" ? [...candidatesFor(m, st), ...candidatesFor("Dos", st).filter(c => PLAN_HINGE.has(c.e.id))] : m === "Dos" ? candidatesFor(m, st).filter(c => !PLAN_HINGE.has(c.e.id)) : candidatesFor(m, st);
       const all = prefer(raw.filter(c => !avoid(c) && keepIt(c))), done = all.filter(c => c.n>0 || lifts.includes(c.e.id) || isFav(c.e.id));
@@ -2678,44 +2697,55 @@ function generatePlan(d){
     }
   }
   // Volume : viser au moins 10 séries par muscle et par semaine (4 séries max par exercice), au plus 20
-  const weekly = {}; MUSCLES.forEach(m => weekly[m] = 0);
+  const base4 = startOk(), caps = {}, weekly = {}; MUSCLES.forEach(m => { weekly[m] = 0; caps[m] = base4 && m !== "Abdos" ? startCap(FINE[m], goalVolume(m)[0], m === "Jambes" ? 12 : goalPrio(m) ? 8 : 6) : Infinity; });
   out.forEach(day => day.items.forEach(it => weekly[it.muscle] += it.sets));
   MUSCLES.forEach(m => {
     const its = out.flatMap(day => day.items.filter(it => it.muscle===m && !it.fix));
-    const [vLo0, vHi] = goalVolume(m), vLo = m === "Abdos" ? Math.min(vLo0, 6) : vLo0, cap = goalPrio(m) ? 5 : 4;   // abdos : 6 séries suffisent, ils travaillent aussi en gainage   // 10 à 20 par défaut ; objectif et expérience de l'examen de Noxwell
-    while(weekly[m] < vLo && its.some(it => it.sets < cap)){ const it = its.filter(x => x.sets<cap).sort((a,b) => a.sets-b.sets || b.comp-a.comp)[0]; it.sets++; weekly[m]++; }
+    const [vLo0, vHi] = goalVolume(m), vLo = m === "Abdos" ? Math.min(vLo0, 6) : vLo0, cap = goalPrio(m) ? 5 : 4, vGo = Math.min(vLo, caps[m]);   // abdos : 6 séries suffisent, ils travaillent aussi en gainage   // 10 à 20 par défaut ; objectif et expérience de l'examen de Noxwell
+    while(weekly[m] < vGo && its.some(it => it.sets < cap)){ const it = its.filter(x => x.sets<cap).sort((a,b) => a.sets-b.sets || b.comp-a.comp)[0]; it.sets++; weekly[m]++; }
+    while(weekly[m] > caps[m] && its.some(it => it.sets > 2)){ const it = its.filter(x => x.sets > 2).sort((a, b) => b.sets - a.sets || a.comp - b.comp)[0]; it.sets--; weekly[m]--; }   // départ proche du volume réel
     // jambes : 4 muscles fins, leurs propres objectifs font foi ; le 1er polyarticulaire d'une séance garde 3 séries
     const firsts = new Set(out.map(day => day.items.filter(it => it.comp).sort((a, b) => PRIO.indexOf(a.muscle) - PRIO.indexOf(b.muscle))[0]));
     while(m !== "Jambes" && weekly[m] > vHi && its.some(it => it.sets > (firsts.has(it) ? 3 : 2))){ const it = its.filter(x => x.sets > (firsts.has(x) ? 3 : 2)).sort((a,b) => b.sets-a.sets || a.comp-b.comp)[0]; it.sets--; weekly[m]--; }
   });
   // Puis par muscle fin : des séries en plus sur les exercices qui le ciblent (deltoïdes latéraux, ischios, mollets…)
   let fineW = planFineSets(out);
-  MUSC.forEach(f => { const v = fineVolume(f); if(!v) return; const its = out.flatMap(day => day.items.filter(it => !it.cardio && !it.fix && planPrim(exById(it.exId)) === f)), cap = goalPrio(GROUP_OF[f]) ? 5 : 4;
-    while(fineW[f] < v[0] && its.some(it => it.sets < cap)){ const it = its.filter(x => x.sets < cap).sort((a, b) => a.sets - b.sets)[0]; it.sets++; weekly[it.muscle]++; fineW = planFineSets(out); } });
+  MUSC.forEach(f => { const v = fineVolume(f); if(!v) return; const its = out.flatMap(day => day.items.filter(it => !it.cardio && !it.fix && planPrim(exById(it.exId)) === f)), cap = goalPrio(GROUP_OF[f]) ? 5 : 4, vf = base4 ? Math.min(v[0], startCap([f], v[0], 4)) : v[0];
+    while(fineW[f] < vf && weekly[GROUP_OF[f]] < caps[GROUP_OF[f]] && its.some(it => it.sets < cap)){ const it = its.filter(x => x.sets < cap).sort((a, b) => a.sets - b.sets)[0]; it.sets++; weekly[it.muscle]++; fineW = planFineSets(out); } });
   // Cardio de l'objectif (sèche, endurance) : en fin de séance, sur les premières séances de la semaine ; son temps est réservé
   const nCardio = out.some(day => !day.fix) ? goalCardioDays(out.length) : 0, cardioEx = nCardio ? goalCardioEx() : null, cardioDow = new Set(cardioEx ? out.slice(0, nCardio).map(x => x.dow) : []);
+  const adv0 = it => weekly[it.muscle] / slotW(it.muscle);
   // Temps disponible : on retire des séries d'isolation, puis des exercices, si la séance déborde
   out.forEach(day => { if(day.fix) return;
     const first = day.items.filter(it => it.comp).sort((a, b) => PRIO.indexOf(a.muscle) - PRIO.indexOf(b.muscle))[0];   // le 1er polyarticulaire garde ses 3 séries
-    while(estMinutes(day.items) > (day.min - (cardioDow.has(day.dow) ? cardioMinFor(day.min) : 0))*1.05){
+    // Supersets comptés pendant l'ajustement : le temps gagné sert à garder des séries
+    const dd = days.find(x => x.dow === day.dow), estD = () => { const pairs = ssOf(dd, day); if(!pairs && S.profile.ssPref !== "oui") return estMinutes(day.items) * tk;
+      const c = {items:day.items.map(x => ({...x})).sort((a, b) => (a.muscle==="Abdos")-(b.muscle==="Abdos") || b.comp-a.comp || PRIO.indexOf(a.muscle)-PRIO.indexOf(b.muscle))}; ssApply(c, pairs || ssAuto(c.items)); return estMinutes(c.items) * tk; };
+    while(estD() > (day.min - (cardioDow.has(day.dow) ? cardioMinFor(day.min) : 0))*1.05){
       // on retire d'abord une série là où le muscle fin a le plus de marge sur son objectif de la semaine
       const sur = it => { const f = planPrim(exById(it.exId)), v = fineVolume(f); return v ? fineW[f] - v[0] : 99; };
       const iso = day.items.filter(it => it.sets > (it === first ? 3 : 2)).sort((a,b) => goalPrio(a.muscle)-goalPrio(b.muscle) || sur(b)-sur(a) || a.comp-b.comp || b.sets-a.sets)[0];
       if(iso){ iso.sets--; weekly[iso.muscle]--; fineW = planFineSets(out); continue; }
       if(day.items.length <= 2) break;
-      const drop = day.items.slice().reverse().find(it => !it.comp && !goalPrio(it.muscle)) || day.items.slice().reverse().find(it => !it.comp) || day.items[day.items.length-1];
+      // D'abord l'isolation la mieux servie ailleurs ; jamais le dernier exercice de la semaine d'un gros muscle tant qu'un autre en a plusieurs
+      const nW = {}; out.forEach(x => x.items.forEach(it => { nW[it.muscle] = (nW[it.muscle] || 0) + 1; }));
+      const big = it => ["Biceps", "Triceps", "Abdos"].includes(it.muscle) ? 0 : 1, last = it => nW[it.muscle] === 1 && WEIGHT[it.muscle] >= 2 ? 1 : 0, adv = it => (weekly[it.muscle] - it.sets) / slotW(it.muscle);   // ce qui resterait au muscle sans cet exercice
+      const drop = day.items.slice().sort((a, b) => last(a) - last(b) || a.comp - b.comp || goalPrio(a.muscle) - goalPrio(b.muscle) || big(a) - big(b) || adv(b) - adv(a) || day.items.indexOf(b) - day.items.indexOf(a))[0];
       day.items.splice(day.items.indexOf(drop),1); weekly[drop.muscle] -= drop.sets;
     }
-    day.est = Math.round(estMinutes(day.items));
+    // Il reste du temps : on remonte les exercices à 3 séries, les muscles les moins servis d'abord
+    const room = (day.min - (cardioDow.has(day.dow) ? cardioMinFor(day.min) : 0));
+    for(const it of day.items.filter(x => x.sets < 3 && weekly[x.muscle] < caps[x.muscle]).sort((a, b) => adv0(a) - adv0(b))){ it.sets++; if(estD() > room) it.sets--; else weekly[it.muscle]++; }
+    fineW = planFineSets(out); day.est = Math.round(estMinutes(day.items) * tk);
   });
   // Ordre : polyarticulaires d'abord, gros muscles avant petits, abdos en dernier
   out.forEach(day => day.fix || day.items.sort((a,b) => (a.muscle==="Abdos")-(b.muscle==="Abdos") || b.comp-a.comp || PRIO.indexOf(a.muscle)-PRIO.indexOf(b.muscle)));
   // Supersets (20 nov. 2026) : paires choisies à la main pour ce jour, sinon proposées si le joueur les accepte (examen de Noxwell)
-  out.forEach(day => { const dd = days.find(x => x.dow === day.dow); ssApply(day, dd && Array.isArray(dd.ss) ? dd.ss : S.profile.ssPref === "oui" ? ssAuto(day.items) : []); day.est = Math.round(estMinutes(day.items.filter(it => !it.cardio)) + day.items.reduce((t, it) => t + (it.cardio ? it.min : 0), 0)); });
+  out.forEach(day => { const dd = days.find(x => x.dow === day.dow); ssApply(day, ssOf(dd, day) || (S.profile.ssPref === "oui" ? ssAuto(day.items) : [])); day.est = Math.round(estMinutes(day.items.filter(it => !it.cardio)) * tk + day.items.reduce((t, it) => t + (it.cardio ? it.min : 0), 0)); });
   // Abdos (audit du 24 nov. 2026) : en full body ou en séances courtes, aucun créneau abdos de la semaine ; on en ajoute un en fin de séance
   if(out.length && !anyKeep && !out.some(day => day.items.some(it => it.muscle === "Abdos"))){
     const ab = prefer(candidatesFor("Abdos", st))[0], day = out.slice().sort((a, b) => (b.min - b.est) - (a.min - a.est))[0];
-    if(ab && day){ day.items.push({exId:ab.e.id, muscle:"Abdos", slot:"Abdos:w", comp:false, n:ab.n, sets:2}); day.est = Math.round(estMinutes(day.items)); }
+    if(ab && day && (day.min > 30 || day.est + 5 + (cardioDow.has(day.dow) ? cardioMinFor(day.min) : 0) <= day.min * 1.05)){ day.items.push({exId:ab.e.id, muscle:"Abdos", slot:"Abdos:w", comp:false, n:ab.n, sets:2}); day.est = Math.round(day.est + 5 * tk); }
   }
   out.forEach(day => { if(cardioDow.has(day.dow) && day.items.length && !day.fix){ day.items.push({exId:cardioEx.id, muscle:"Cardio", slot:"cardio", comp:false, n:0, sets:1, cardio:true, min:cardioMinFor(day.min)}); day.est += cardioMinFor(day.min); } });
   // Alertes de récupération entre jours consécutifs
@@ -2784,7 +2814,7 @@ const goal = () => S.profile.goal && NOX_OBJ[S.profile.goal.obj] ? S.profile.goa
 // Séries visées par muscle et par semaine : plus pour la zone choisie (prise de muscle), selon l'expérience
 function goalVolume(m){
   const g = goal(), ex = noxExam(), exp = ex && ex.exp;
-  let lo = exp === "pro" ? 12 : 10, hi = exp === "deb" ? 16 : 20;
+  let lo = exp === "pro" ? 12 : exp === "deb" ? 8 : 10, hi = exp === "deb" ? 16 : 20;
   if(g && g.obj === "muscle" && (g.prec === "haut" || g.prec === "bas")){
     if((g.prec === "haut" ? NOX_UPPER : NOX_LOWER).includes(m)) lo = Math.max(lo, 14);
     else { lo = 6; hi = 8; }   // audit 4 : une vraie priorité, le reste du corps en entretien
@@ -2808,7 +2838,7 @@ function goalCardioEx(){
   return best && (st[best.id] || {}).n ? best : (usableEx(exById("rameur") || {}) ? exById("rameur") : exById("footing")) || list[0] || null;
 }
 const NOX_CARDIO_MIN = 12;
-const cardioMinFor = min => (min || 60) <= 45 ? 8 : NOX_CARDIO_MIN;   // audit 4 : séances courtes, cardio plus court pour garder les séries
+const cardioMinFor = min => (min || 60) <= 30 ? 6 : (min || 60) <= 45 ? 8 : NOX_CARDIO_MIN;   // audit 4 : séances courtes, cardio plus court pour garder les séries
 
 /* --- Leviers affichés : uniquement ce que le programme fait vraiment --- */
 function noxLevers(g){
@@ -3043,7 +3073,11 @@ const noxKcalOpts = () => { const b = noxKcalPlan(); return [0.75, 1, 1.25].map(
 const noxExclOf = a => { const ex = {}; if(a.autres === "oui") Object.entries(a.excl || {}).forEach(([d, l]) => { const m = (l || []).filter(x => MUSCLES.includes(x)); if(m.length) ex[d] = m; }); return ex; };
 function noxDraftFrom(a){
   const n = a.n, tpl = (TEMPLATES[n] || []).find(t => t.id === NOX_TPL[a.org][n]) || TEMPLATES[n][0];
-  return {n, tpl:tpl.id, days:noxPlaceDays(tpl.days, a.days, noxExclOf(a)).map(([dow, ms]) => ({dow, muscles:ms, off:{}, min:NOX_DUR[a.dur] || 60})), novOff:0};
+  // Priorité au haut du corps (23 déc. 2026) : les bras passent sur les jours de jambes, les jours du haut gardent la place pour pecs, dos et épaules
+  let td = tpl.days; const legs = x => x.every(m => m === "Jambes" || m === "Abdos");
+  if(a.obj === "muscle" && a.prec === "haut" && a.org !== "un" && td.some(legs)) { const ul = td.some(x => x.includes("Pectoraux") && x.includes("Dos"));   // haut / bas : les bras ; push / pull / legs : les épaules
+    td = td.map(x => legs(x) ? (ul ? ["Jambes", "Triceps", "Biceps"] : ["Jambes", "Épaules"]) : ul ? (x.includes("Pectoraux") && x.includes("Dos") ? x.filter(m => m !== "Triceps" && m !== "Biceps") : x) : x.length > 2 ? x.filter(m => m !== "Épaules") : x); }
+  return {n, tpl:tpl.id, days:noxPlaceDays(td, a.days, noxExclOf(a)).map(([dow, ms]) => ({dow, muscles:ms, off:{}, min:NOX_DUR[a.dur] || 60})), novOff:0};
 }
 const noxRevKey = a => JSON.stringify([a.n, a.days, a.org, a.dur, a.autres, a.excl, a.obj, a.prec, a.lieu, a.banc, a.ss]);
 // Calcule avec les réponses de l'examen (matériel, objectif, supersets, charges max) sans toucher au profil
@@ -3077,7 +3111,9 @@ function noxReviewHTML(){
         <button class="rv-sw" data-rvs="${esc(it.slot)}" data-rvd="${d.dow}" aria-label="Changer cet exercice">↻</button></li>`; }).join("");
     const why = [`Muscles du jour : ${d.muscles.join(", ").toLowerCase()}.`, "Les mouvements polyarticulaires d'abord, quand tu es frais ; l'isolation ensuite.",
       `${d.items.filter(x => !x.cardio).length} exercices pour tenir en ≈ ${d.est} min.`, ...(ex.length ? [`Pas de ${ex.join(", ").toLowerCase()} ce jour-là : tu me l'as demandé.`] : []),
-      ...(d.items.some(x => x.ss) ? ["Supersets pour gagner du temps, entre muscles qui ne se gênent pas."] : [])];
+      ...(d.items.some(x => x.ss) ? ["Supersets pour gagner du temps, entre muscles qui ne se gênent pas."] : []),
+      ...(a.obj === "muscle" && (a.prec === "haut" || a.prec === "bas") ? [`Priorité au ${a.prec} du corps : plus d'exercices là, le reste en entretien.`] : []), ...(a.exp === "deb" ? ["Pas de mouvement trop exigeant pour commencer, sauf ceux que tu fais déjà."] : []),
+      ...(startOk() ? ["Volume de départ rapproché de tes 4 dernières semaines : on monte ensuite par étapes."] : []), ...((x => x.k !== 1 ? [`Durée calculée sur ton rythme réel (tes ${x.n} dernières séances).`] : [])(timeK()))];
     return `<div class="nxe-q">Séance ${i + 1} sur ${days.length} · ${DOWS[d.dow]}</div>
       <div class="nxe-sub">${esc(d.name)} · ≈ ${d.est} min</div><ul class="rv-list">${items}</ul>
       <div class="nxe-why">💡 <b>Comment je l'ai construite</b><br>${why.map(esc).join("<br>")}</div>
@@ -3504,6 +3540,24 @@ function noxWhySheet(id, k){
     <button class="btn sm ghost wide" data-act="xp-pain">J'ai une douleur sur cet exercice</button></div>
     ${foot(l && fails < 3 ? (live ? `<p class="small muted">Un essai est déjà en cours (${esc(exById(live.ex).name)}). Un seul à la fois, sinon on ne saura pas ce qui a marché.</p><button class="btn" data-act="close">Fermer</button>` : `<button class="btn primary" data-act="xp-go">Lancer l'essai</button><button class="btn" data-act="nox-plateau-no" data-id="${esc(id)}">Ne rien changer</button>`) : `<button class="btn" data-act="close">Compris</button>`)}`));
 }
+/* Habitudes du joueur (23 déc. 2026) : un exercice du programme remplacé ou sauté au moins 3 fois sur ses 4 dernières séances. Le programme s'aligne sur ce qu'il fait vraiment, avec son accord. */
+function noxHabit(){
+  const dis = noxSt().dis || {}, now = Date.now(), t = xLive();
+  for(const r of (S.profile.routines || []).filter(x => x.plan)){
+    const l = sortW(S.workouts.filter(w => w.routineId === r.id && w.exercises.some(x => workSets(x).length))).slice(0, 4); if(l.length < 3) continue;
+    const did = w => new Set(w.exercises.filter(x => workSets(x).length).map(x => x.exId));
+    for(const it of r.items){ const e = exById(it.exId), key = "h:" + r.dow + ":" + it.exId; if(isCardio(e) || (dis[key] && now - dis[key] < 60 * XP.day) || (t && (t.ex === it.exId || t.to === it.exId))) continue;
+      const add = Math.max((S.profile.plan || {}).created || 0, r.mod || 0), l2 = l.filter(w => w.start > add), miss = l2.filter(w => !did(w).has(it.exId)); if(miss.length < 3) continue;
+      // programme d'avant le 23 déc. 2026 : la date d'une modification à la main est inconnue, il faut une preuve que l'exercice était déjà prévu
+      if(!(S.profile.plan || {}).hab && !S.workouts.some(w => w.routineId === r.id && w.start < miss[miss.length - 1].start && did(w).has(it.exId))) continue;
+      const cnt = {}; miss.forEach(w => did(w).forEach(id => { if(!r.items.some(i => i.exId === id) && primOf(exById(id)) === primOf(e)) cnt[id] = (cnt[id] || 0) + 1; }));
+      const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+      if(best && best[1] >= 3) return {k:"swap", r, e, key, to:exById(best[0]), n:best[1], of:l2.length};
+      if(r.items.length > 2 && !Object.keys(cnt).length) return {k:"skip", r, e, key, n:miss.length, of:l2.length, pos:r.items.indexOf(it) + 1}; } }
+  return null; }
+// Changement du programme demandé par le joueur, annulable depuis la page Routine
+function planPatch(fn){
+  const u = JSON.stringify({plan:S.profile.plan, routines:S.profile.routines.filter(r => r.plan), novelty:S.profile.novelty || null}); fn(); planDraft = null; planUndo = u; touchProfile(); }
 // Applique (ou défait) les changements d'un essai dans les séances enregistrées
 function xMods(t, undo){ (t.mods || []).forEach(o => { const r = (S.profile.routines || []).find(x => x.plan && x.dow === o.dow); if(!r) return;
     const i = r.items.findIndex(x => x.exId === (undo && o.to ? o.to : o.ex)); if(i < 0) return; const it = r.items[i];
@@ -3570,6 +3624,9 @@ function noxProposals(){
   const pl = t ? null : plateaus()[0];
   if(pl) out.push(`<section class="card nox-xp"><h3>🧪 ${esc(pl.e.name)} ${pl.x.etat === "recule" ? "recule" : "n'avance plus"}</h3><p>${esc(xLine(pl.x))}</p>
       <div class="row"><button class="btn primary sm" style="flex:1" data-act="xp-why" data-id="${pl.e.id}">Voir pourquoi</button><button class="btn sm" data-act="nox-plateau-no" data-id="${pl.e.id}">Plus tard</button></div></section>`);
+  const hb = noxHabit(), hd = hb && "le " + DOWS[hb.r.dow].toLowerCase();
+  if(hb) out.push(`<section class="card nox-xp"><h3>🧪 ${hb.k === "swap" ? "J'ai remarqué ton choix" : "Un exercice souvent sauté"}</h3><p>${hb.k === "swap" ? `${esc(hd[0].toUpperCase() + hd.slice(1))}, tu fais <b>${esc(hb.to.name)}</b> à la place de <b>${esc(hb.e.name)}</b> : ${hb.n} fois sur ${hb.of}. Je le mets dans ton programme ?` : `<b>${esc(hb.e.name)}</b>, ${esc(hd)} : sauté ${hb.n} fois sur ${hb.of}. ${hb.pos > 2 ? `Il est ${hb.pos}e de la séance.` : ""} Je le retire de ton programme, ou je le passe au début ?`}</p>
+      <div class="row">${hb.k === "swap" ? `<button class="btn primary sm" style="flex:1" data-act="hab" data-k="swap">Oui, remplacer</button>` : `<button class="btn primary sm" style="flex:1" data-act="hab" data-k="del">Retirer</button>${hb.pos > 2 ? `<button class="btn sm" style="flex:1" data-act="hab" data-k="first">Au début</button>` : ""}`}<button class="btn sm" data-act="hab" data-k="no">Non</button></div></section>`);
   return out.slice(0, 2).join("");
 }
 
@@ -3957,7 +4014,7 @@ function planSave(){
   const g = generatePlan(planDraft);
   S.profile.routines = S.profile.routines.filter(r => !r.plan).concat(g.days.filter(x => x.items.length).map(day => ({
     id:"plan-"+day.dow, plan:true, dow:day.dow, name:`${DOWS[day.dow]} · ${day.name}`, items:day.items.map(it => ({exId:it.exId, sets:it.sets, ...(it.ss ? {ss:it.ss} : {})}))})));
-  S.profile.plan = {tpl:planDraft.tpl, created:Date.now(), days:planDraft.days.map(x => ({dow:x.dow, muscles:x.muscles.slice(), off:{...x.off}, min:x.min||60, ...(Array.isArray(x.ss) ? {ss:x.ss.map(p => p.slice())} : {})}))};
+  S.profile.plan = {tpl:planDraft.tpl, created:Date.now(), hab:1, days:planDraft.days.map(x => ({dow:x.dow, muscles:x.muscles.slice(), off:{...x.off}, min:x.min||60, ...(Array.isArray(x.ss) ? {ss:x.ss.map(p => p.slice())} : {})}))};
   if(g.novelty && (S.profile.novelty || {}).exId !== g.novelty.exId) S.profile.novelty = {exId:g.novelty.exId, date:Date.now()};
   planDraft.days.forEach(x => { x.off = {}; planKeep(x); }); S.profile.plan.days.forEach(x => { x.off = {}; const y = planDraft.days.find(z => z.dow === x.dow); if(y && Array.isArray(y.ss)) x.ss = y.ss.map(q => q.slice()); });   // enregistrée : la séance est figée
   touchProfile();
@@ -4196,12 +4253,16 @@ function chooseToday(){
   const rec = {}; MUSCLES.forEach(m => rec[m] = recGroup(m, at));
   const wk0 = weekStart(Date.now()), setsW = {}; MUSCLES.forEach(m => setsW[m] = 0);
   S.workouts.filter(w => w.start >= wk0).forEach(w => w.exercises.forEach(ex => { const e = exById(ex.exId); if(e && setsW[e.muscle] !== undefined) setsW[e.muscle] += workSets(ex).length; }));
+  // Muscle du programme pas travaillé depuis une semaine (séance sautée) : sa séance passe devant
+  const planMs = [...new Set(S.profile.routines.filter(r => r.plan).flatMap(musclesOf))].filter(m => m !== "Abdos"), t7 = Date.now() - 6.5 * 86400000, old = S.workouts.some(w => !w.act && w.start < t7);
+  const late = !old ? [] : planMs.filter(m => !S.workouts.some(w => w.start > t7 && w.exercises.some(ex => { const e = exById(ex.exId); return e && e.muscle === m && workSets(ex).length; })));
   const score = (ms, bonus) => { const main = ms.filter(m => m!=="Abdos"); if(!main.length) return -999;
     let w = 0, v = 0; main.forEach(m => { w += WEIGHT[m]; v += WEIGHT[m]*rec[m]; });
     return v/w*100 - 40*main.filter(m => rec[m]<0.5).length - 12*main.filter(m => rec[m]>=0.5 && rec[m]<0.9).length
       + 8*main.filter(m => weak.includes(m) && rec[m]>=0.9).length - 30*main.filter(m => exToday.includes(m)).length   // muscles à éviter aujourd'hui (autre sport, métier)
       - 15*main.filter(m => exTomorrow.includes(m)).length                                   // et demain : on ne les fatigue pas la veille
-      + 10*main.filter(m => setsW[m] < goalVolume(m)[0] / 2 && rec[m] >= 0.9).length / main.length + bonus; };   // en retard sur la semaine (part des muscles, au plus +10)
+      + 10*main.filter(m => setsW[m] < goalVolume(m)[0] / 2 && rec[m] >= 0.9).length / main.length
+      + 24*main.filter(m => late.includes(m) && rec[m] >= 0.9).reduce((t, m) => t + WEIGHT[m], 0) / w + bonus; };   // en retard sur la semaine (part des muscles, au plus +10)
   const wk = weekStart(Date.now()), doneWeek = new Set(S.workouts.filter(w => w.start >= wk).map(w => w.routineId));
   const swapped = new Set((S.profile.swaps||[]).filter(s => s.week===wk).flatMap(s => [s.a, s.b]));
   const cands = [];
@@ -6331,6 +6392,8 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-23", t:"🎯 Un programme vraiment à ta mesure", x:"Quand tu refais l'examen du professeur : ta zone prioritaire a vraiment plus de place, les séances courtes gardent jambes, pecs et dos, et le volume de départ suit ce que tu fais déjà. Ton programme actuel ne change pas."},
+  {d:"2026-12-23", t:"👀 Il apprend de tes habitudes", x:"Tu remplaces ou sautes toujours le même exercice ? Le professeur te propose d'ajuster ton programme. La durée affichée suit ton vrai rythme, et un muscle oublié depuis une semaine repasse devant."},
   {d:"2026-12-22", t:"📝 Des retours de séance précis", x:"À la fin d'une séance : ce qui a progressé, ce qui a freiné et pourquoi quand ton carnet le montre, puis l'objectif de la prochaine fois. Chiffres et dates à l'appui, au lieu d'une note générale."},
   {d:"2026-12-22", t:"📅 Le point des 4 semaines", x:"Dans Progrès : ce qui avance, ce qui n'avance pas, le résultat de tes essais et une seule priorité pour la suite."},
   {d:"2026-12-22", t:"🧪 Le professeur t'explique, chiffres à l'appui", x:"Un exercice n'avance plus ? Il te montre sur quoi ça bloque, pourquoi d'après tes séances, et ce qu'il propose. Tu lances un seul essai à la fois, avec une date de bilan. Si ça ne marche pas, tu reviens en arrière d'un geste."},
@@ -6462,8 +6525,8 @@ function maybeWhatsNew(){
     S.profile.wnSeen = fresh ? latest : isoDay(Math.max(lastW, born)); if(fresh) S.profile.wnKeys = WHATS_NEW.map(wnKey); saveLocal();
   }
   const list = whatsNewSince(); if(!list.length) return;
-  // pas par-dessus l'accueil, un tuto, une autre fenêtre ou une fête plein écran : on réessaie quelques secondes plus tard
-  if(!S.profile.onboarded || !S.profile.tutoDone || !document.getElementById("tuto").hidden || !document.getElementById("sheet").hidden || document.getElementById("celebrate")){
+  // pas pendant une séance (23 déc. 2026), ni par-dessus l'accueil, un tuto, une autre fenêtre ou une fête plein écran : on réessaie quelques secondes plus tard
+  if(S.profile.active || !S.profile.onboarded || !S.profile.tutoDone || !document.getElementById("tuto").hidden || !document.getElementById("sheet").hidden || document.getElementById("celebrate")){
     if(document.visibilityState === "visible") wnRetry = setTimeout(maybeWhatsNew, 2500); return; }
   // « vu » seulement quand on ferme la fenêtre : un rechargement de mise à jour ne la fait plus disparaître
   whatsNewSheet(list, false, () => { S.profile.wnSeen = latest; S.profile.wnKeys = [...new Set([...(S.profile.wnKeys || []), ...list.map(wnKey)])]; saveLocal(); });
@@ -6690,13 +6753,17 @@ function reviewData(){
   const mus = Object.keys(GROUP_OF).map(m => ({m, v:fineVolume(m), n:xSetsWk(m, from, now)})).filter(x => x.v && x.n >= 1 && x.n < x.v[0] * .75).sort((a, b) => a.n / a.v[0] - b.n / b.v[0]);
   return {up, low, held:loss ? r.flat : [], done:L.length, want, recs, goals, hit:goals.filter(Boolean).length, trials, mus, cmp:r.up.length + r.down.length + r.flat.length, loss}; }
 const X_RES = {oui:"réussi", flou:"pas net", non:"sans effet", stop:"arrêté"};
+// Exercices du programme où ajouter une série pour ce muscle : deux au plus, les moins fournis d'abord
+const revAdd = m => (S.profile.routines || []).filter(r => r.plan).flatMap(r => r.items.filter(it => !isCardio(exById(it.exId)) && planPrim(exById(it.exId)) === m && it.sets < 5).map(it => ({r, it}))).sort((a, b) => a.it.sets - b.it.sets).slice(0, 2);
 // Une seule priorité, la plus en amont d'abord : venir, finir l'essai, comprendre un blocage, compléter un muscle, sinon continuer
 function reviewNext(d){
   const t = xLive(), pl = plateaus()[0];
-  if(d.want && d.done < d.want * .75) return {t:`Retrouver le rythme : ${d.done} séances faites sur ${d.want} prévues. Rien d'autre à changer avant ça. Si ce rythme ne te va plus, réduis le nombre de séances dans Routine.`};
+  if(d.want && d.done < d.want * .75) return {t:`Retrouver le rythme : ${d.done} séances faites sur ${d.want} prévues. Rien d'autre à changer avant ça.${(n => n < d.want / 4 ? ` Ou on adapte le programme à ton vrai rythme : ${n} séances par semaine, avec tous tes muscles gardés si possible.` : "")(Math.max(2, Math.ceil(d.done / 4)))}`,
+    ...(Math.max(2, Math.ceil(d.done / 4)) < d.want / 4 ? {act:"rev-less", n:Math.max(2, Math.ceil(d.done / 4)), b:`Passer à ${Math.max(2, Math.ceil(d.done / 4))} séances`} : {})};
   if(t) return {t:`Finir l'essai en cours : ${t.title}. ${Date.now() >= t.end ? "Son bilan est prêt." : `Bilan le ${xDay(t.end)}.`}`, act:"xp-trial", b:"Voir l'essai"};
   if(pl) return {t:`${pl.e.name} : ${xLine(pl.x)}`, act:noxMet() ? "xp-why" : "", id:pl.id, b:"Voir pourquoi"};
-  if(d.mus.length && !d.loss) return {t:`${M_SANS[d.mus[0].m] ? "Tes " + M_SANS[d.mus[0].m] : d.mus[0].m} : ${xN(d.mus[0].n)} série${d.mus[0].n >= 2 ? "s" : ""} par semaine, sous le repère de ${d.mus[0].v[0]} à ${d.mus[0].v[1]}. Une ou deux séries de plus par semaine suffisent pour commencer.`};
+  const m0 = d.mus[0], ad = m0 && !d.loss ? revAdd(m0.m) : [];
+  if(m0 && !d.loss) return {...(ad.length ? {act:"rev-plus", m:m0.m, b:`Ajouter ${ad.length > 1 ? "ces séries" : "cette série"}`} : {}), t:`${M_SANS[d.mus[0].m] ? "Tes " + M_SANS[d.mus[0].m] : d.mus[0].m} : ${xN(d.mus[0].n)} série${d.mus[0].n >= 2 ? "s" : ""} par semaine, sous le repère de ${d.mus[0].v[0]} à ${d.mus[0].v[1]}. ${ad.length ? ad.map(({r, it}) => `${exById(it.exId).name} le ${DOWS[r.dow].toLowerCase()} : ${it.sets} → ${it.sets + 1} séries`).join(" ; ") + "." : "Une ou deux séries de plus par semaine suffisent pour commencer."}`};
   return {t:"Continuer pareil. Rien dans ton carnet ne justifie de changer ton programme."}; }
 function reviewSheet(){
   const d = reviewData(), nx = reviewNext(d); S.profile.review = Date.now(); touchProfile();
@@ -6708,7 +6775,7 @@ function reviewSheet(){
     ${d.trials.length ? `<h4>Tes essais</h4><ul>${d.trials.slice(-3).map(t => `<li>${esc(exById(t.ex).name)}, ${esc(t.title)} : <b>${X_RES[t.res]}</b></li>`).join("")}</ul>` : ""}
     <h4>Pour les 4 prochaines semaines</h4><div class="xp-box"><div>${esc(nx.t)}</div></div>
     ${d.cmp ? `<p class="small muted">Je compare ta meilleure série des 4 dernières semaines à celle des 4 d'avant, lourd avec lourd, volume avec volume.</p>` : ""}</div>
-    <div class="xp-foot">${nx.act ? `<button class="btn primary" data-act="${nx.act}"${nx.id ? ` data-id="${esc(nx.id)}"` : ""}>${nx.b}</button>` : ""}<button class="btn" data-act="close">Fermer</button></div>`;
+    <div class="xp-foot">${nx.act ? `<button class="btn primary" data-act="${nx.act}"${nx.id ? ` data-id="${esc(nx.id)}"` : ""}${nx.m ? ` data-m="${esc(nx.m)}"` : ""}${nx.n ? ` data-n="${nx.n}"` : ""}>${nx.b}</button>` : ""}<button class="btn" data-act="close">Fermer</button></div>`;
   openSheet(noxMet() ? noxSays(say, body) : `<p style="margin:0">${say}</p>${body}`); }
 
 /* ---------- Alertes du minuteur de repos ---------- */
@@ -7758,7 +7825,7 @@ const ACT = {
     draft.name = draft.name.trim();
     if(!draft.name){ toast("Donnez un nom au programme"); return; }
     const i = S.profile.routines.findIndex(r=>r.id===draft.id);
-    if(i>=0) S.profile.routines[i] = draft; else S.profile.routines.push(draft); planDraft = null; planUndo = null;
+    if(draft.plan) draft.mod = Date.now(); if(i>=0) S.profile.routines[i] = draft; else S.profile.routines.push(draft); planDraft = null; planUndo = null;
     touchProfile(); closeSheet(); render(); toast("Programme enregistré");
   },
   "r-remove": () => { const d = draft; confirmSheet("Supprimer ce programme ?", `« ${d.name} » sera retiré. Vos séances passées restent dans l'historique.`, "Supprimer", () => {
@@ -7848,6 +7915,13 @@ const ACT = {
   "xp-other": b => noxWhySheet(b.dataset.id, +b.dataset.k),
   "xp-go": () => { if(!xCur || !xCur.l) return; xStart(xCur.d, xCur.l); const t = xLive(); xCur = null; closeSheet(); render(); if(t) toast(`Essai lancé : bilan le ${xDay(t.end)}`); },
   "review": () => reviewSheet(),
+  "hab": b => { const h = noxHabit(), k = b.dataset.k; if(!h) return; (noxSt().dis = noxSt().dis || {})[h.key] = Date.now();
+    if(k !== "no") planPatch(() => { const l = h.r.items, i = l.findIndex(x => x.exId === h.e.id); if(i < 0) return; const it = l[i];
+      if(k === "swap" && h.to) it.exId = h.to.id; else { if(it.ss){ const L = it.ss; l.forEach(x => { if(x.ss === L) delete x.ss; }); } l.splice(i, 1); if(k === "first") l.unshift(it); } });
+    touchProfile(); render(); toast(k === "no" ? "C'est noté, je n'y touche pas" : "Programme mis à jour · annulable dans Routine"); },
+  "rev-plus": b => { const l = revAdd(b.dataset.m); if(!l.length) return; planPatch(() => l.forEach(({it}) => it.sets++)); closeSheet(); render(); toast(`+${l.length} série${l.length > 1 ? "s" : ""} par semaine · annulable dans Routine`); },
+  "rev-less": b => { const n = Math.max(1, +b.dataset.n), u = JSON.stringify({plan:S.profile.plan, routines:S.profile.routines.filter(r => r.plan), novelty:S.profile.novelty || null}); if(!S.profile.plan) return;
+    planDraft = initDraft(); for(let i = 0; i < 6 && planDraft.days.length > n; i++) ACT["plan-n"]({dataset:{d:"-1"}}); planUndo = u; closeSheet(); render(); toast(`Programme sur ${n} séance${n > 1 ? "s" : ""} · annulable dans Routine`); },
   "xp-trial": () => noxTrialSheet(),
   "xp-stop": () => { const t = xLive(); if(t) xEnd(t, "stop", true); closeSheet(); render(); toast("Essai arrêté"); },
   "xp-more": () => { const t = xLive(); if(t){ t.end = Date.now() + 14 * XP.day; touchProfile(); } closeSheet(); render(); toast("Essai prolongé de 2 semaines"); },

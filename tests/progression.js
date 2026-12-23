@@ -10,6 +10,10 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   const b = await chromium.launch(), p = await b.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(300);
+  // Fenêtre des nouveautés : jamais pendant une séance
+  const wn = await p.evaluate(() => { const k = {...S.profile}; Object.assign(S.profile, {onboarded:true, tutoDone:true, wnSeen:"2026-01-01", wnKeys:[]}); closeSheet(); document.getElementById("tuto").hidden = true; const sh = document.getElementById("sheet");
+    S.profile.active = {id:"n", name:"x", start:Date.now(), exercises:[]}; maybeWhatsNew(); const a = sh.hidden; S.profile.active = null; maybeWhatsNew(); const c = !sh.hidden; closeSheet(); S.profile = k; S.profile.wnKeys = WHATS_NEW.map(wnKey); S.profile.wnSeen = versionDate(APP_VERSION); clearTimeout(wnRetry); return [a, c]; });
+  ok(wn[0] && wn[1], "nouveautés : jamais par-dessus une séance en cours, affichées ensuite", wn);
 
   // 1. Simulation : 3 séances par semaine, 48 séances, ressenti exact ou bruité (une fois sur trois)
   const sim = await p.evaluate(() => {
@@ -52,7 +56,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     // supersets : paires automatiques quand le joueur les accepte, aucune sinon ; une paire fait gagner du temps
     reset(); S.profile.ssPref = "non"; const g0 = generatePlan(newDraft(3)); S.profile.ssPref = "oui"; const g1 = generatePlan(newDraft(3)); delete S.profile.ssPref;
     r.ss = {sans:g0.days.flatMap(d => d.items.filter(it => it.ss)).length, avec:g1.days.map(d => d.items.filter(it => it.ss).length), firstFree:g1.days.every(d => !d.items[0].ss),
-      gain:g0.days.reduce((t, d) => t + d.est, 0) - g1.days.reduce((t, d) => t + d.est, 0)};
+      gain:g1.days.reduce((t, d) => t + estMinutes(d.items.map(({ss, ...x}) => x)) - estMinutes(d.items), 0)};   // 23 déc. 2026 : à programme égal (le temps gagné sert à garder des séries)
     // décharge puis séance facile : on reprend la charge d'avant, sans nouvelle décharge
     reset(); S.workouts = [W(12, "leg-ext", 3, [[60, 10], [60, 10], [60, 10]]), W(8, "leg-ext", 4, [[62.5, 9], [62.5, 9], [62.5, 8]]), W(4, "leg-ext", 1, [[55, 8], [55, 8]])];
     S.workouts[2].exercises[0].dl = 1;   // séance allégée marquée, comme l'app le fait depuis le 22 nov. 2026 (avant : reconnue sans marque)
@@ -297,7 +301,7 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     noxWhySheet("dc-barre"); r.ecran = ["1. Sur quoi ça bloque", "2. Pourquoi", "3. Pourquoi ce changement", "Lancer l'essai"].every(t => document.getElementById("sheet-in").textContent.includes(t)); closeSheet();
     // Un seul essai ; réussite → bilan ; annulation → programme d'avant
     const av = R(), cr = lv.find(l => l.k === "cran"), pl = lv.find(l => l.k === "plus"); xStart(d, cr); xStart(d, pl); r.seul = xTrials().length === 1; r.enCours = xVerdict(xLive()); const cc = coach("dc-barre"); r.cran = [cc.mode, cc.w, cc.r, cr.W, cr.r, cr.mode];
-    S.workouts = [{...W(0, "dc-barre", 4, st(cr.W, cr.r)), start:n + 1000, end:n + 2000}, ...alt]; r.oui = (xVerdict(xLive()) || {}).res; xEnd(xLive(), "oui", false); S.workouts = alt;
+    S.workouts = [{...W(0, "dc-barre", 4, st(cr.W, cr.r)), start:xLive().start + 1000, end:xLive().start + 2000}, ...alt]; r.oui = (xVerdict(xLive()) || {}).res; xEnd(xLive(), "oui", false); S.workouts = alt;
     xStart(d, pl); r.plus = JSON.stringify(R()) !== JSON.stringify(av); xLive().end = n - 1; r.court = xVerdict(xLive()).res; xEnd(xLive(), "stop", true); r.defait = JSON.stringify(R()) === JSON.stringify(av);
     r.progres = (() => { S.workouts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => W(4 + k * 7, "curl-halteres", 3, st(20 - k, 10))); return plateaus().length; })();
     // Semaine légère au milieu du contrat : il continue ; après la fin : nouveau cycle
@@ -332,6 +336,43 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok([l3.up, l3.down, l3.rec, l3.miss].every(x => /\d/.test(x.why[0]) && x.why.length <= 3) && /contre 3 × 9 reps le/.test(l3.up.why[0]) && l3.miss.why.some(t => /11 reps visées/.test(t)) && !l3.gain.why.some(t => /prochaine fois/.test(t) && / [1-8]\d s par/.test(t)), "retour de séance : chiffres et dates, jamais un objectif sous ce qui vient d'être fait", {up:l3.up.why, miss:l3.miss.why, gain:l3.gain.why});
   ok(l3.goal && l3.imp, "objectif du jour enregistré et gardé à l'import, texte importé nettoyé");
   ok(l3.due && !l3.due2 && !l3.peu && l3.carte && l3.done === 8 && l3.mu.includes("rowing-2-halteres") && l3.ml.includes("curl-marteau") && /Pour les 4 prochaines semaines/.test(l3.txt) && /6 séances faites sur 16/.test(l3.nx), "point des 4 semaines : ce qui avance, ce qui n'avance pas, une priorité, une fois par période", {up:l3.mu, low:l3.ml, done:l3.done, due:[l3.due, l3.due2, l3.peu]});
+
+  // 23 déc. 2026 : personnalisation (priorité, séances courtes, supersets, niveau, volume de départ, durée apprise, habitudes, muscle oublié)
+  const l4 = await p.evaluate(() => { const D = 864e5, n = Date.now(), r = {}, keepP = JSON.stringify(S.profile), keepW = S.workouts;
+    const st = (w, k, q = 3) => Array.from({length:q}, () => ({w:String(w), r:String(k), done:true}));
+    const base = () => { S.workouts = []; S.profile.ranges = {}; S.profile.exOpts = {}; S.profile.nox = {v:1, intro:n}; S.profile.goal = null; ["lightWeek", "loss", "plan", "review", "expHyp", "ssPref", "excl", "swaps", "todayPick", "equip", "bench"].forEach(k => delete S.profile[k]); S.profile.routines = []; S.profile.favs = []; fatigueMemo = null; relMemo = null; planDraft = null; };
+    const tot = g => { const o = {}; g.days.forEach(d => d.items.forEach(it => { if(!it.cardio) o[it.muscle] = (o[it.muscle] || 0) + it.sets; })); return o; }, sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+    const full = (k, min) => ({n:k, tpl:"", days:DEFAULT_DAYS[k].map(dow => ({dow, muscles:G.full.slice(), off:{}, min})), novOff:0, noNovelty:true});
+    // Séances de 30 min : jambes, pecs et dos chaque semaine, dans le temps
+    base(); const g30 = generatePlan(full(3, 30)), t30 = tot(g30); r.court = ["Jambes", "Pectoraux", "Dos"].every(m => t30[m] >= 3) && g30.days.every(d => d.est <= 33);
+    // Supersets : plus de séries dans le même temps
+    base(); const s0 = sum(tot(generatePlan({...newDraft(4), noNovelty:true}))); S.profile.ssPref = "oui"; const s1 = sum(tot(generatePlan({...newDraft(4), noNovelty:true}))); r.ss = [s0, s1];
+    // Programme enregistré avec supersets : aucune paire ajoutée ensuite, même après une nouvelle séance
+    r.fige = [4, 6].every(k => { S.profile.routines = []; delete S.profile.plan; planDraft = newDraft(k); planDraft.days.forEach(x => x.min = 45); planSave(); const g = generatePlan(initDraft()); return S.profile.routines.filter(x => x.plan).every((x, i) => JSON.stringify(x.items.map(it => [it.exId, it.sets, it.ss || 0])) === JSON.stringify(g.days[i].items.map(it => [it.exId, it.sets, it.ss || 0]))); });
+    // Priorité au haut du corps : moins de jambes, plus de pecs, dos et bras
+    const ex = prec => { base(); S.profile.goal = {obj:"muscle", prec}; return tot(generatePlan({...noxDraftFrom({n:4, org:"deux", obj:"muscle", prec, days:DEFAULT_DAYS[4].slice(), dur:2}), noNovelty:true})); }, eq = ex("equi"), ha = ex("haut"); r.haut = [eq.Jambes, ha.Jambes, eq.Pectoraux + eq.Dos, ha.Pectoraux + ha.Dos];
+    // Débutant : pas de mouvement exigeant d'office, gardé s'il l'a déjà fait
+    base(); S.profile.expHyp = "deb"; r.deb = candidatesFor("Dos", exStats()).some(c => c.e.id === "tractions"); S.workouts = [{id:"z", name:"x", start:n - 3 * D, end:n - 3 * D + 36e5, prs:[], exercises:[{exId:"tractions", feel:3, sets:st(70, 6)}]}]; r.deb2 = candidatesFor("Dos", exStats()).some(c => c.e.id === "tractions");
+    // Volume de départ : celui qui fait peu de séries ne passe pas d'un coup au repère
+    const peu = () => { S.workouts = Array.from({length:16}, (_, k) => ({id:"v" + k, name:"x", start:n - (2 + k * 3) * D, end:n - (2 + k * 3) * D + 36e5, prs:[], exercises:[{exId:"dc-barre", feel:3, sets:st(60, 8, 2)}]})); };
+    base(); const vA = sum(tot(generatePlan(full(3, 90)))); peu(); const vB = sum(tot(generatePlan(full(3, 90)))); r.dep = [vA, vB]; r.start = startOk();
+    // Durée apprise, habitudes : programme enregistré, 4 séances du même jour où un exercice est toujours remplacé
+    base(); planDraft = {n:1, tpl:"", days:[{dow:2, muscles:["Pectoraux", "Triceps"], off:{}, min:60}], novOff:0, noNovelty:true}; planSave(); const pl = S.profile.routines.find(x => x.plan), y = pl.items.find(i => exById(i.exId).muscle === "Triceps"), alt = EX.find(e => primOf(e) === "Triceps" && !pl.items.some(i => i.exId === e.id)); S.profile.plan.created = n - 60 * D;
+    const ses = (mult, sub) => Array.from({length:6}, (_, k) => { const its = pl.items.map(i => ({exId:sub && i.exId === y.exId ? sub : i.exId, feel:3, sets:st(30, 10, i.sets)})).filter(i => sub !== null || i.exId !== y.exId), s = n - (4 + k * 7) * D; return {id:"q" + k, name:"x", routineId:pl.id, start:s, end:s + Math.round(estMinutes(its.map(i => ({exId:i.exId, sets:i.sets.length, comp:isCompound(exById(i.exId))}))) * mult) * 6e4, prs:[], exercises:its}; });
+    S.workouts = ses(1); r.k1 = timeK().k; r.h0 = noxHabit(); S.workouts = ses(1.25); r.k2 = timeK().k; S.profile.nox.exam = {done:n - 9 * D, obj:"muscle", n:1}; S.workouts = ses(1, alt.id); const h = noxHabit(); r.hab = h && [h.k, h.e.id === y.exId, h.to.id === alt.id]; const av = JSON.stringify(S.profile.routines);
+    r.carte = /J'ai remarqué ton choix/.test(noxProposals()); ACT["hab"]({dataset:{k:"swap"}}); r.fait = S.profile.routines.find(x => x.plan).items.some(i => i.exId === alt.id) && noxHabit() === null; ACT["plan-undo"](); r.defait = JSON.stringify(S.profile.routines) === av;
+    S.profile.nox.dis = {}; S.profile.routines.find(x => x.plan).mod = n - 5 * D; S.workouts = ses(1, null); r.recent = noxHabit(); delete S.profile.routines.find(x => x.plan).mod; r.skip = pl.items.length > 2 ? (noxHabit() || {}).k : "skip";
+    // Point des 4 semaines : ajouter les séries, ou adapter le nombre de séances
+    const m = planPrim(exById(S.profile.routines.find(x => x.plan).items[0].exId)), q0 = S.profile.routines.find(x => x.plan).items.reduce((t, i) => t + i.sets, 0); ACT["rev-plus"]({dataset:{m}}); r.plus = S.profile.routines.find(x => x.plan).items.reduce((t, i) => t + i.sets, 0) - q0;
+    base(); planDraft = newDraft(4); planSave(); const q = S.profile.routines.filter(x => x.plan).map(x => JSON.stringify(x)); ACT["rev-less"]({dataset:{n:"2"}}); const q2 = S.profile.routines.filter(x => x.plan).map(x => JSON.stringify(x)); r.moins = q2.length === 2 && q2.every(x => q.includes(x)) && ["Jambes", "Pectoraux", "Dos"].every(m => S.profile.plan.days.some(d => d.muscles.includes(m))); ACT["plan-undo"](); r.moins2 = S.profile.routines.filter(x => x.plan).length === 4;
+    closeSheet(); S.profile = JSON.parse(keepP); S.workouts = keepW; planDraft = null; planUndo = null; fatigueMemo = null; relMemo = null; tab = "seance"; render(); return r; });
+  ok(l4.fige, "supersets : programme enregistré jamais modifié", l4.fige);
+  ok(l4.court && l4.ss[1] > l4.ss[0], "séances de 30 min : jambes, pecs et dos gardés ; supersets : plus de séries dans le même temps", {court:l4.court, ss:l4.ss});
+  ok(l4.haut[1] < l4.haut[0] * .6 && l4.haut[3] > l4.haut[2], "priorité au haut du corps : le programme change vraiment", l4.haut);
+  ok(!l4.deb && l4.deb2 && l4.start && l4.dep[1] < l4.dep[0], "débutant sans mouvement trop exigeant ; volume de départ calé sur le réel", {dep:l4.dep});
+  ok(l4.k1 === 1 && l4.k2 > 1.15 && l4.k2 <= 1.35, "durée apprise des vraies séances", [l4.k1, l4.k2]);
+  ok(!l4.h0 && !l4.recent && l4.hab && l4.hab[0] === "swap" && l4.hab[1] && l4.hab[2] && l4.carte && l4.fait && l4.defait && l4.skip === "skip", "habitudes : exercice toujours remplacé ou sauté, proposé puis annulable", {h0:l4.h0, recent:l4.recent, carte:l4.carte, hab:l4.hab, fait:l4.fait, defait:l4.defait, skip:l4.skip});
+  ok(l4.plus >= 1 && l4.plus <= 2 && l4.moins && l4.moins2, "point des 4 semaines : ajouter des séries ou alléger la semaine, annulable", {plus:l4.plus, moins:l4.moins});
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);
   await b.close();
