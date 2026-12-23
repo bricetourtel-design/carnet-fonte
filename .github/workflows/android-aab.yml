@@ -9,7 +9,7 @@ on:
   # Essai sur la branche de travail, sans toucher au site
   push:
     branches: [claude/peaceful-clarke-rclcv8]
-    paths: [stores/android/**, stores/capacitor.config.json, stores/package.json, .github/workflows/android-aab.yml]
+    paths: [index.html, stores/android/**, stores/capacitor.config.json, stores/package.json, .github/workflows/android-aab.yml]
   workflow_dispatch:
     inputs:
       version:

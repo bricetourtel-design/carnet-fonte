@@ -7,7 +7,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 
 | Élément | État |
 | --- | --- |
-| Type d'app | Jusqu'à la 1.0 (5) : Trusted Web Activity (le site dans Chrome, données de Chrome). **À partir de la 1.1 (23 déc. 2026, accord du propriétaire)** : coque Capacitor comme l'iPhone, Gymon dans un fichier de l'app, sauvegardé par Android (compte Google) ; reprise automatique du Gymon resté dans Chrome au premier lancement après la mise à jour. Caméra déclarée (QR code, photo de machine). |
+| Type d'app | Jusqu'à la 1.0 (5) : Trusted Web Activity (le site dans Chrome, données de Chrome). **À partir de la 1.1 (23 déc. 2026, accord du propriétaire)** : coque Capacitor comme l'iPhone, Gymon dans un fichier de l'app, sauvegardé par Android (compte Google) ; reprise automatique du Gymon resté dans Chrome au premier lancement après la mise à jour. Caméra déclarée (QR code, photo de machine). Essai réel du passage (vrai Chrome, site en ligne, 40 séances) réussi 3 fois sur 3 sans toucher, le 24 déc. 2026 (workflow « Android : essai du passage depuis Chrome »). |
 | Mises à jour | Tant que la 1.0 (5) est installée : chaque push sur `main` arrive dans l'app. Avec la 1.1 : seulement par un nouveau fichier .aab (workflow), comme l'iPhone. La page `?vers-app=1` doit rester sur `main`. |
 | Version envoyée | 1.0 (4), 13 déc. 2026, test fermé Alpha, envoyée pour examen. La 1.0 (2) plantait à l'ouverture (R8 renommait LauncherActivity) : compactage coupé, contrôle dans le workflow. La 1.0 (4) plantait encore (écran `ManageDataLauncherActivity` absent du manifeste) : **1.0 (5)** construite le 17 déc. 2026 et envoyée dans le test fermé par le propriétaire ; s'ouvre chez lui |
 | Pays | France, Belgique, Suisse, Luxembourg, Canada |
