@@ -34,7 +34,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 ## Suivi des mails (gymon.contact@gmail.com)
 
 Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
-**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. Envoi à la vérification d'Apple : workflow « iOS : fiche App Store », action soumettre ; publication automatique à l'acceptation.
+**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation.
 
 Dernière vérification des mails : 2026-12-22T07:45Z (rien de nouveau ; 1.0.3 acceptée le 20 déc.).
 
