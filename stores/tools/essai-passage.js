@@ -20,6 +20,13 @@ async function evaluer(ws, expr, geste){
   return r.result && r.result.result ? r.result.result.value : undefined;
 }
 async function onglet(re, ms){ for(let t = Date.now(); Date.now() - t < ms; await wait(1000)){ const o = (await onglets()).find(x => x.type === "page" && re.test(x.url)); if(o) return o; } return null; }
+// Ce que montre l'écran : activité au premier plan et textes visibles
+function ecran(t){
+  let top = "", txt = "";
+  try{ top = (adb("shell dumpsys activity activities").match(/topResumedActivity=.*|mResumedActivity.*/) || [""])[0]; }catch(e){}
+  try{ adb("shell uiautomator dump /sdcard/ui.xml"); txt = [...adb("shell cat /sdcard/ui.xml").matchAll(/(?:text|content-desc)="([^"]+)"/g)].map(m => m[1]).join(" | "); }catch(e){ txt = "?"; }
+  console.log(`[écran ${t}] ${top}\n   textes : ${txt.slice(0, 900)}`);
+}
 const fichierApp = () => { try{ return JSON.parse(sh(`adb exec-out run-as ${P} cat files/gymon/donnees.json`, {maxBuffer: 64e6})).S; }catch(e){ return null; } };
 
 (async () => {
@@ -69,6 +76,7 @@ const fichierApp = () => { try{ return JSON.parse(sh(`adb exec-out run-as ${P} c
       else console.log("Page de passage introuvable dans Chrome : " + JSON.stringify((await onglets()).map(o => o.url)));
     }
     S = fichierApp();
+    if(i % 4 === 1){ ecran((i * 2 + 2) + " s"); try{ console.log("   onglets : " + JSON.stringify((await onglets()).map(o => [o.type, o.url, o.title]))); }catch(e){} }
   }
   if(!voie) voie = "automatique";
   if(!/pluginId: Browser, methodName: open/.test(adb("logcat -d"))) echec("l'app n'a pas ouvert Chrome après la mise à jour");
