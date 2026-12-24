@@ -7,15 +7,15 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 
 | Élément | État |
 | --- | --- |
-| Type d'app | Trusted Web Activity : l'app affiche le site `https://bricetourtel-design.github.io/carnet-fonte/`. Données = celles de Chrome. |
-| Mises à jour | **Automatiques : chaque push sur `main` arrive aussi dans l'app du Play Store.** Un nouveau fichier .aab n'est nécessaire que si `stores/android/` change. |
+| Type d'app | Jusqu'à la 1.0 (5) : Trusted Web Activity (le site dans Chrome, données de Chrome). **À partir de la 1.1 (23 déc. 2026, accord du propriétaire)** : coque Capacitor comme l'iPhone, Gymon dans un fichier de l'app, sauvegardé par Android (compte Google) ; reprise automatique du Gymon resté dans Chrome au premier lancement après la mise à jour. Caméra déclarée (QR code, photo de machine). Essai réel du passage (vrai Chrome, site en ligne, 40 séances) réussi 3 fois sur 3 sans toucher, le 24 déc. 2026 (workflow « Android : essai du passage depuis Chrome »). |
+| Mises à jour | Tant que la 1.0 (5) est installée : chaque push sur `main` arrive dans l'app. Avec la 1.1 : seulement par un nouveau fichier .aab (workflow), comme l'iPhone. La page `?vers-app=1` doit rester sur `main`. |
 | Version envoyée | 1.0 (4), 13 déc. 2026, test fermé Alpha, envoyée pour examen. La 1.0 (2) plantait à l'ouverture (R8 renommait LauncherActivity) : compactage coupé, contrôle dans le workflow. La 1.0 (4) plantait encore (écran `ManageDataLauncherActivity` absent du manifeste) : **1.0 (5)** construite le 17 déc. 2026 et envoyée dans le test fermé par le propriétaire ; s'ouvre chez lui |
 | Pays | France, Belgique, Suisse, Luxembourg, Canada |
 | Testeurs | Liste « Testeurs Gymon » : 1 sur 12 au 6 déc. ; 14 jours de test fermé exigés avant la production |
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (GitHub Pages activé le 13 déc. 2026, fichier en ligne : plein écran) (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
-## App Store — Gymon 1.0.3 acceptée (20 déc. 2026)
+## App Store — Gymon 1.0.4 acceptée (23 déc. 2026)
 
 | Élément | État |
 | --- | --- |
@@ -34,9 +34,9 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 ## Suivi des mails (gymon.contact@gmail.com)
 
 Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
-**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation.
+**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation. **Acceptée le 23 déc. 2026 (17 h 11 UTC).**
 
-Dernière vérification des mails : 2026-12-23T07:51Z (1.0.4 build 11 en vérification, pas encore de réponse ; avertissement ITMS-90725 connu, sans effet avant avril 2027).
+Dernière vérification des mails : 2026-12-24T07:45Z (1.0.4 build 11 acceptée par Apple le 23 déc. ; rien de Google, aucune demande d'accès Android).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
