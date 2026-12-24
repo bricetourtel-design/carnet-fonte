@@ -88,7 +88,8 @@ async function uiChecks(browser){
   await page.fill("#w-0-0", "70"); await page.fill("#r-0-0", "10"); await page.click('tr[data-i="0"][data-j="0"] .check');
   await page.fill("#w-0-1", "70"); await page.fill("#r-0-1", "9");  await page.click('tr[data-i="0"][data-j="1"] .check');
   await page.click('[data-act="rest-skip"]').catch(()=>{});
-  await page.click('[data-act="finish-w"]'); await page.click('[data-act="confirm-ok"]').catch(()=>{});
+  await page.click('[data-act="finish-w"]'); await page.click('[data-act="confirm-ok"]', {timeout:1500}).catch(()=>{});
+    await page.click('[data-act="feel-end"][data-v="3"]'); await page.click('#feel-ok');
   await page.waitForTimeout(200);
   await page.evaluate(() => { if(typeof celebClose === "function") celebClose(true); });
   const saved = await page.evaluate(() => S.workouts.map(w => w.exercises.map(x => [x.exId, x.sets.map(s => [s.w, s.r, s.done])])));

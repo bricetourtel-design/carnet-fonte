@@ -50,7 +50,8 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     await p.fill("#w-0-0", w1); await p.fill("#r-0-0", r1); await p.click('tr[data-i="0"][data-j="0"] .check');
     await p.fill("#w-0-1", w2); await p.fill("#r-0-1", r2); await p.click('tr[data-i="0"][data-j="1"] .check');
     await p.click('[data-act="rest-skip"]').catch(()=>{});
-    await p.click('[data-act="finish-w"]'); await p.click('[data-act="confirm-ok"]').catch(()=>{}); await p.waitForTimeout(200);
+    await p.click('[data-act="finish-w"]'); await p.click('[data-act="confirm-ok"]', {timeout:1500}).catch(()=>{});
+    if(await p.locator("#feel-ok").count()){ await p.click('[data-act="feel-end"][data-v="3"]'); await p.click('#feel-ok'); }   // rien à noter si seul l'échauffement est fait await p.waitForTimeout(200);
     celebSeen.push(await p.evaluate(() => !!document.getElementById("celebrate")));
     await p.evaluate(() => celebClose(true));
     const meal = await p.locator(".cr-meal").count();

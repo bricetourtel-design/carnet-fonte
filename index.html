@@ -106,6 +106,7 @@ button.thumb{padding:0}
 /* Séance en cours */
 .live-head{display:flex;align-items:center;gap:12px}
 .fg{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);margin-bottom:10px}
+#feel-ok:disabled{opacity:.5}
 .fg-row{display:flex;flex-direction:column;gap:4px;font-size:14px}
 .act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.act-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:var(--fill);border:0;color:var(--text);font-size:12.5px;text-align:center}.act-b span{font-size:24px}
 .sess-bar{background:var(--fill);border-radius:16px;padding:8px 10px 10px;margin-bottom:10px}.sess-top{display:flex;align-items:center;gap:10px}
@@ -1067,7 +1068,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-23 c";
+const APP_VERSION = "2026-12-23 f";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -6399,6 +6400,8 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-23", t:"🎚️ Ton ressenti pour valider la séance", x:"En terminant, une touche par exercice, de « Trop facile » à « Trop dur », si tu ne l'as pas déjà noté. C'est ce qui permet au professeur de bien régler tes prochaines charges."},
+  {d:"2026-12-23", t:"📅 Une vraie analyse, toutes les 4 semaines", x:"Le professeur regarde comment tu t'entraînes vraiment : programme suivi ou non, exercices, durée, muscles sous le repère, ce qui avance et ce qui bouge peu. S'il voit que tu ne suis pas ton programme, il t'en propose un d'après tes vraies séances."},
   {d:"2026-12-23", t:"🎯 Un programme vraiment à ta mesure", x:"Quand tu refais l'examen du professeur : ta zone prioritaire a vraiment plus de place, les séances courtes gardent jambes, pecs et dos, et le volume de départ suit ce que tu fais déjà. Ton programme actuel ne change pas."},
   {d:"2026-12-23", t:"👀 Il apprend de tes habitudes", x:"Tu remplaces ou sautes toujours le même exercice ? Le professeur te propose d'ajuster ton programme. La durée affichée suit ton vrai rythme, et un muscle oublié depuis une semaine repasse devant."},
   {d:"2026-12-22", t:"📝 Des retours de séance précis", x:"À la fin d'une séance : ce qui a progressé, ce qui a freiné et pourquoi quand ton carnet le montre, puis l'objectif de la prochaine fois. Chiffres et dates à l'appui, au lieu d'une note générale."},
@@ -6756,6 +6759,30 @@ const offTxt = o => `${o.n ? `${o.n} de tes ${o.of}` : `Aucune de tes ${o.of}`} 
 // Deux ou trois séances sur des jours qui se suivent : muscles séparés, jamais le corps entier deux jours de suite
 const offSplit = o => o.k <= 3 && o.days.some(d => o.days.includes((d + 1) % 7));
 const offDraft = o => ({...noxDraftFrom({org:"deux", obj:(goal() || {}).obj || "muscle", prec:(goal() || {}).prec || "equi", dur:2, ...(noxExam() || {}), n:o.k, days:o.days.slice(), ...(offSplit(o) ? {org:"un"} : {})}), noNovelty:true});
+/* Premiers signes (23 déc. 2026) : exercices trop récents pour comparer deux périodes de 4 semaines. Au moins 3 séances du même type sur 14 jours ou plus, en 6 semaines :
+   meilleure série de la première moitié contre celle de la seconde. Jamais appelé « blocage » : c'est trop court. */
+function monthFirst(at, skip){
+  const D = 864e5, now = at || Date.now(), up = [], flat = [], ids = [...new Set(S.workouts.filter(w => now - w.start < 28 * D && w.start <= now).flatMap(w => w.exercises.map(x => x.exId)))];
+  ids.forEach(id => { if(skip.has(id)) return; const e = exById(id), k = fbKind(e), dup = dupRanges(e); if(k === "min") return;
+    let H = sessionsFor(id, now + 1).filter(x => !x.dl && !x.conv && now - x.ts < 42 * D); if(dup){ const h = H.filter(x => isHeavySess(x, dup)), v = H.filter(x => !isHeavySess(x, dup)); H = h.length > v.length ? h : v; }
+    H = H.slice().sort((a, b) => a.ts - b.ts); if(H.length < 3 || H[H.length - 1].ts - H[0].ts < 14 * D) return;
+    const c = Math.floor(H.length / 2), all = l => l.flatMap(x => x.sets.filter(y => num(y.r) > 0).map(y => ({s:y, w:num(y.w), r:num(y.r), ts:x.ts}))); let A = all(H.slice(c)), B = all(H.slice(0, c)); if(!A.length || !B.length) return;
+    if(k !== "kg"){ const W = Math.max(...A.map(x => x.w).filter(w => B.some(y => y.w === w))); if(!isFinite(W)) return; A = A.filter(x => x.w === W); B = B.filter(x => x.w === W); }   // poids du corps : même lest des deux côtés
+    const v = x => k === "kg" ? e1rm(x.w, Math.min(FB.repMax, x.r)) : x.r, top = l => l.reduce((a, b) => v(b) > v(a) || (v(b) === v(a) && b.r > a.r) ? b : a), a = top(A), b = top(B), d = v(b) ? v(a) / v(b) - 1 : 0;
+    const o = {id, name:fbName(e), d, n:H.length, txt:`${fbTxt(e, [a.s])} (${fbDay(a.ts)}), contre ${fbTxt(e, [b.s])} (${fbDay(b.ts)})${k === "bw" && a.w ? ", même charge" : ""}`};
+    (d >= .03 || (a.w === b.w && a.r > b.r) ? up : flat).push(o); });
+  up.sort((x, y) => y.d - x.d); flat.sort((x, y) => y.n - x.n); return {up, flat}; }
+// Comment le joueur s'entraîne vraiment : des faits comptés dans son carnet, une phrase chacun
+function reviewHabits(L, P){
+  const out = [], med = l => l.slice().sort((a, b) => a - b)[Math.floor(l.length / 2)], ids = new Set(P.map(r => r.id)), X = L.flatMap(w => w.exercises.filter(x => workSets(x).length)), n = L.filter(w => ids.has(w.routineId)).length; if(!L.length) return out;
+  if(P.length) out.push(n === L.length ? "Toutes tes séances viennent de ton programme." : n ? `${n} séance${n > 1 ? "s" : ""} sur ${L.length} ${n > 1 ? "viennent" : "vient"} de ton programme.` : `Aucune de tes ${L.length} séances ne vient de ton programme.`);
+  const c = {}; L.forEach(w => new Set(w.exercises.filter(x => workSets(x).length).map(x => x.exId)).forEach(i => c[i] = (c[i] || 0) + 1)); const k = Object.keys(c).length, u = Object.values(c).filter(x => x === 1).length;
+  if(k) out.push(`${k} exercice${k > 1 ? "s" : ""} différent${k > 1 ? "s" : ""}${u ? `, dont ${u} fait${u > 1 ? "s" : ""} une seule fois` : ""}.${k >= 15 && u >= k * .4 && n < L.length * .75 ? " C'est beaucoup : on progresse mieux en répétant les mêmes." : ""}`);
+  const T = L.map(w => (w.end - w.start) / 6e4).filter(t => t >= 10 && t <= 180), ps = P.map(r => r.items.reduce((t, i) => t + (isCardio(exById(i.exId)) ? 0 : num(i.sets)), 0)), ms = med(L.map(wSetCount)), mp = ps.length ? med(ps) : 0;
+  out.push(`En général ${ms} séries par séance${T.length ? `, en ${Math.round(med(T))} min` : ""}.${mp && Math.abs(ms - mp) >= 6 ? ` Ton programme en prévoit ${mp}.` : ""}`);
+  const st = L.map(w => new Date(w.start).setHours(12, 0, 0, 0)), days = [...new Set(st)], fol = days.filter(d => days.some(x => Math.round((d - x) / 864e5) === 1)).length; if(L.length / 4 <= 4 && fol >= days.length / 2 && days.length >= 4) out.push(`${fol} séances sur ${days.length} le lendemain d'une autre : les espacer aide à récupérer, si ton agenda le permet.`);
+  const f = X.filter(x => x.feel).length; if(X.length) out.push(`Ressenti noté sur ${f} exercice${f > 1 ? "s" : ""} sur ${X.length}.${f < X.length / 2 ? " Plus tu le notes, plus mes charges tombent juste." : ""}`);
+  return out; }
 const REV = {days:28, min:6};
 const revCount = () => { const l = S.workouts.filter(w => !w.act && workoutHasSets(w)); return {n:l.filter(w => Date.now() - w.start < REV.days * 864e5).length, first:l.reduce((t, w) => Math.min(t, w.start), Infinity)}; };
 const workoutHasSets = w => w.exercises.some(x => workSets(x).length);
@@ -6772,7 +6799,9 @@ function reviewData(){
   const trials = (Array.isArray((S.profile.nox || {}).trials) ? S.profile.nox.trials : []).filter(t => t && t.done >= from && X_RES[t.res] && typeof t.title === "string");
   // Muscles sous le repère : seulement ceux que le joueur travaille
   const mus = Object.keys(GROUP_OF).map(m => ({m, v:fineVolume(m), n:xSetsWk(m, from, now)})).filter(x => x.v && x.n >= 1 && x.n < x.v[0] * .75).sort((a, b) => a.n / a.v[0] - b.n / b.v[0]);
-  return {up, low, held:loss ? r.flat : [], done:L.length, want, recs, goals, hit:goals.filter(Boolean).length, trials, mus, off:planOff(), one:(l => [l.length, l.filter(i => S.workouts.filter(w => w.start >= from && w.exercises.some(x => x.exId === i && workSets(x).length)).length === 1).length])([...new Set(L.flatMap(w => w.exercises.filter(x => workSets(x).length).map(x => x.exId)))]), cmp:r.up.length + r.down.length + r.flat.length, loss}; }
+  const fine = Object.keys(GROUP_OF).map(m => ({m, v:fineVolume(m), n:xSetsWk(m, from, now)})).filter(x => x.v && x.n >= x.v[0]);
+  const f0 = monthFirst(now, new Set([...r.up, ...r.down, ...r.flat].map(o => o.id))), first = {up:f0.up.filter(o => !stuck(o.id)), flat:loss ? [] : f0.flat.filter(o => !stuck(o.id) && !(st[o.id] && st[o.id].etat === "progresse"))};
+  return {up, low, first, fine, habits:reviewHabits(L, P), held:loss ? r.flat : [], done:L.length, want, recs, goals, hit:goals.filter(Boolean).length, trials, mus, off:planOff(), one:(l => [l.length, l.filter(i => S.workouts.filter(w => w.start >= from && w.exercises.some(x => x.exId === i && workSets(x).length)).length === 1).length])([...new Set(L.flatMap(w => w.exercises.filter(x => workSets(x).length).map(x => x.exId)))]), cmp:r.up.length + r.down.length + r.flat.length, loss}; }
 const X_RES = {oui:"réussi", flou:"pas net", non:"sans effet", stop:"arrêté"};
 // Exercices du programme où ajouter une série pour ce muscle : deux au plus, les moins fournis d'abord
 const revAdd = m => (S.profile.routines || []).filter(r => r.plan).flatMap(r => r.items.filter(it => !isCardio(exById(it.exId)) && planPrim(exById(it.exId)) === m && it.sets < 5).map(it => ({r, it}))).sort((a, b) => a.it.sets - b.it.sets).slice(0, 2);
@@ -6789,11 +6818,15 @@ function reviewNext(d){
   return {t:"Continuer pareil. Rien dans ton carnet ne justifie de changer ton programme."}; }
 function reviewSheet(){
   const d = reviewData(), nx = reviewNext(d); S.profile.review = Date.now(); touchProfile();
-  const row = o => `<li><b>${esc(o.name)}</b> : ${esc(o.txt)}</li>`, say = !d.cmp ? (d.one[0] >= 15 && d.one[1] >= d.one[0] * .4 ? `Je ne peux pas encore mesurer tes progrès : ${d.one[0]} exercices différents en 4 semaines, dont ${d.one[1]} faits une seule fois. Garde les mêmes quelques semaines, et je te dirai où tu avances.` : "Trop tôt pour comparer : il me faut 3 séances d'un même exercice sur chacune des deux périodes.") : d.up.length > d.low.length ? `<b>${d.up.length} exercice${d.up.length > 1 ? "s" : ""}</b> en hausse sur ${d.cmp} comparés.` : d.up.length ? `${d.up.length} en hausse, ${d.low.length} qui n'avance${d.low.length > 1 ? "nt" : ""} pas : regardons les faits.` : d.loss ? "Tu perds du poids : garder ta force est déjà une réussite." : "Peu de mouvement ce mois-ci : regardons les faits.";
-  const body = `<div class="xp3"><h3 style="margin:4px 0 0">📅 Tes 4 dernières semaines</h3><div class="nox-tiles"><div><strong>${d.done}${d.want ? "/" + d.want : ""}</strong><span>séances${d.want ? " prévues" : ""}</span></div><div><strong>${d.recs}</strong><span>record${d.recs > 1 ? "s" : ""}</span></div><div><strong>${d.goals.length >= 5 ? `${d.hit}/${d.goals.length}` : "—"}</strong><span>objectifs atteints</span></div></div>
+  const row = o => `<li><b>${esc(o.name)}</b> : ${esc(o.txt)}</li>`, say = !d.cmp ? (d.one[0] >= 15 && d.one[1] >= d.one[0] * .4 ? `Tes progrès sont difficiles à mesurer : ${d.one[0]} exercices différents en 4 semaines, dont ${d.one[1]} faits une seule fois. Garde les mêmes quelques semaines : je verrai bien mieux où tu avances.` : d.first.up.length ? `Premiers signes : <b>${d.first.up.length} exercice${d.first.up.length > 1 ? "s" : ""}</b> en hausse.` : "Trop tôt pour comparer : il me faut 3 séances d'un même exercice sur chacune des deux périodes.") : d.up.length > d.low.length ? `<b>${d.up.length} exercice${d.up.length > 1 ? "s" : ""}</b> en hausse sur ${d.cmp} comparés.` : d.up.length ? `${d.up.length} en hausse, ${d.low.length} qui n'avance${d.low.length > 1 ? "nt" : ""} pas : regardons les faits.` : d.loss ? "Tu perds du poids : garder ta force est déjà une réussite." : "Peu de mouvement ce mois-ci : regardons les faits.";
+  const body = `<div class="xp3"><h3 style="margin:4px 0 0">📅 Tes 4 dernières semaines</h3><div class="nox-tiles"><div><strong>${d.done}${d.want && !d.off ? "/" + d.want : ""}</strong><span>séances${d.want && !d.off ? " prévues" : ""}</span></div><div><strong>${d.recs}</strong><span>record${d.recs > 1 ? "s" : ""}</span></div><div><strong>${d.goals.length >= 5 ? `${d.hit}/${d.goals.length}` : "—"}</strong><span>objectifs atteints</span></div></div>
+    ${d.habits.length ? `<h4>Comment tu t'entraînes</h4><ul>${d.habits.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     ${d.up.length ? `<h4>Ce qui avance</h4><ul>${d.up.slice(0, 3).map(row).join("")}</ul>${d.up.length > 3 ? `<p class="small muted">Et ${d.up.length - 3} autre${d.up.length > 4 ? "s" : ""}.</p>` : ""}` : ""}
     ${d.low.length ? `<h4>Ce qui n'avance pas</h4><ul>${d.low.slice(0, 3).map(o => `<li><b>${esc(o.name)}</b> : ${esc(o.txt)}. ${o.why ? `Ce que je vois : ${esc(o.why[0].toLowerCase() + o.why.slice(1))}` : "Rien dans ton carnet ne l'explique encore."}</li>`).join("")}</ul>` : ""}
     ${d.held.length ? `<h4>Ce qui tient</h4><p>${d.held.slice(0, 4).map(o => esc(o.name)).join(", ")}.</p>` : ""}
+    ${d.first.up.length ? `<h4>${d.up.length ? "Aussi en hausse, plus récents" : "Ce qui avance"}</h4><ul>${d.first.up.slice(0, 4).map(row).join("")}</ul>` : ""}
+    ${d.first.flat.length ? `<h4>Ce qui bouge peu pour l'instant</h4><ul>${d.first.flat.slice(0, 4).map(row).join("")}</ul><p class="small muted">Trop court pour parler de blocage : je garde un œil dessus.</p>` : ""}
+    ${d.mus.length || d.fine.length ? `<h4>Tes muscles</h4>${d.mus.length ? `<p>Sous le repère, en séries par semaine : ${d.mus.slice(0, 5).map(x => `<b>${esc(x.m)}</b> ${xN(x.n)} (repère ${x.v[0]})`).join(", ")}.</p>` : ""}${d.fine.length ? `<p>Assez travaillés : ${d.fine.map(x => esc(x.m)).join(", ")}.</p>` : ""}` : ""}
     ${d.trials.length ? `<h4>Tes essais</h4><ul>${d.trials.slice(-3).map(t => `<li>${esc(exById(t.ex).name)}, ${esc(t.title)} : <b>${X_RES[t.res]}</b></li>`).join("")}</ul>` : ""}
     <h4>Pour les 4 prochaines semaines</h4><div class="xp-box"><div>${esc(nx.t)}</div></div>
     ${d.cmp ? `<p class="small muted">Je compare ta meilleure série des 4 dernières semaines à celle des 4 d'avant, lourd avec lourd, volume avec volume.</p>` : ""}</div>
@@ -7369,7 +7402,7 @@ function viewProgress(){
         <tbody>${h.slice().reverse().slice(0,12).map(x => `<tr><td>${esc(fmtDate(x.ts,{day:"numeric",month:"short"}))}</td><td>${x.sets.length}</td><td>${esc(setTxt(x.bestSet))}</td><td>${fmtN(x.best)} kg</td></tr>`).join("")}</tbody></table></section>`;
   }
   return `
-    ${revCount().n >= REV.min ? `<section class="card nox-xp"><h3>📅 Point des 4 semaines${reviewDue() ? " · prêt" : ""}</h3><p>Ce qui avance, ce qui n'avance pas, et une seule priorité pour la suite.</p><button class="btn ${reviewDue() ? "primary " : ""}sm wide" data-act="review">Voir le point</button></section>` : ""}
+    ${revCount().n >= REV.min ? `<section class="card nox-xp"><h3>📅 Point des 4 semaines${reviewDue() ? " · prêt" : ""}</h3><p>Comment tu t'entraînes, ce qui avance, ce qui n'avance pas, tes muscles, et une seule priorité pour la suite.</p><button class="btn ${reviewDue() ? "primary " : ""}sm wide" data-act="review">Voir le point</button></section>` : ""}
     ${strength}
     <h2>Volume par semaine</h2>
     <section class="card">${barChart(weeks)}</section>
@@ -7530,6 +7563,7 @@ function viewSettings(){
       <div class="row wrap"><button class="btn sm" data-act="export">Sauvegarder mes données</button><button class="btn sm" data-act="import">Restaurer une sauvegarde</button></div>
       <p class="small muted" style="margin:0">Vos séances restent uniquement dans ce téléphone, sans compte ni serveur. ${NATIVE ? "Elles sont comprises dans la sauvegarde automatique du téléphone (" + (PLATFORM === "android" ? "Google" : "iCloud") + ") si elle est activée ; un fichier de sauvegarde de temps en temps reste plus sûr." : "Sauvegardez-les de temps en temps dans un fichier pour ne pas les perdre."}</p>
       ${!IN_STORE_APP && (uaIOS() || uaAndroid()) ? `<div class="alert row" style="align-items:center;gap:8px"><span style="flex:1">📲 <b>Gymon existe en app</b> ${uaChromeAndroid() ? "et y retrouve ton Gymon tout seul" : "et ton Gymon peut t'y suivre"}.</span><button class="btn sm primary" data-act="to-app">Passer à l'app</button></div>` : ""}
+      ${autoCan() ? `<label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="auto-save" ${S.profile.autoSave === 1 ? "checked" : ""} style="margin-top:3px"><span class="small">Sauvegarde automatique : un fichier par semaine dans vos Téléchargements, en validant une séance.</span></label>` : ""}
       <label class="row" style="gap:10px;align-items:flex-start" ${IN_STORE_APP ? "hidden" : ""}><input type="checkbox" id="stats-on" ${S.profile.noStats ? "" : "checked"} style="margin-top:3px">
         <span class="small">Statistiques anonymes : Gymon compte seulement les installations, les ouvertures de l'app, si elle est encore utilisée après 7 et 30 jours, et les partages d'image (aucune séance, aucun nom, aucun cookie). Décochez pour refuser.</span></label>
     </section>
@@ -7639,6 +7673,16 @@ function startWorkout(name, exercises, routineId){
   touchProfile(); tab = "seance"; render(); window.scrollTo(0,0);
   if(nc){ const c = creatureState(); gyPop(c, "Un coup critique t'attend aujourd'hui ⚡ Sur la série la plus dure : atteins l'objectif et je mange double !", "crit"); }
 }
+/* Ressenti obligatoire (23 déc. 2026, demande du propriétaire) : sans lui, le coach devine la marge qu'il reste. Demandé en une touche par exercice avant de valider ;
+   fermer l'écran ramène à la séance, rien n'est perdu. Les exercices déjà notés pendant la séance ne sont pas redemandés. */
+const feelMissing = a => a.exercises.map((ex, i) => ({ex, i})).filter(({ex}) => !ex.feel && workSets(ex).length);
+const feelTxt = ex => ex.feel ? `${FEEL[ex.feel - 1].label} · ${isCardio(exById(ex.exId)) ? CARDIO_TALK[ex.feel - 1] : FEEL[ex.feel - 1].hint}` : "Comment c'était ?";
+function feelSheet(){
+  const l = feelMissing(A()), n = l.length;
+  openSheet(`<h3>Ton ressenti, et c'est fini</h3><p class="small muted" style="margin:0">Une touche par exercice : c'est ce qui règle tes prochaines charges.</p>
+    <div class="fg">${l.map(({ex, i}) => `<div class="fg-row"><span>${esc(exById(ex.exId).name)}<br><small class="muted">${feelTxt(ex)}</small></span><div class="feel-bar">${FEEL.map(f => `<button data-act="feel-end" data-i="${i}" data-v="${f.v}" aria-pressed="false" style="--fc:var(${f.col})" aria-label="${f.label}"></button>`).join("")}</div></div>`).join("")}
+    <div class="feel-ends"><span>Trop facile</span><span>Idéal</span><span>Trop dur</span></div></div>
+    <button class="btn primary" id="feel-ok" data-act="feel-done" disabled>Encore ${n} ressenti${n > 1 ? "s" : ""}</button><button class="btn" data-act="close">Revenir à la séance</button>`); }
 function finishWorkout(){
   const a = S.profile.active;
   const exercises = a.exercises.map((ex, i) => ({exId:ex.exId, feel:ex.feel||0, ...(isUni(ex.exId) ? {uni:1} : {}), ...((c => c && c.dl ? {dl:c.dl} : {})(coach(ex.exId, a.start, ex.plan))), ...((c => !ex.adj && c && num(c.r) ? {goal:{w:num(c.w), r:num(c.r)}} : {})(coach(ex.exId, a.start, ex.plan, preLoad(a.exercises, i, true)))), sets:ex.sets.filter(s=>s.done).map(s=>({w:s.w, r:s.r, done:true, warm:!!s.warm, ...(critHit(s) && !s.warm ? {crit:1} : {})}))})).filter(ex => ex.sets.length);
@@ -7653,7 +7697,7 @@ function finishWorkout(){
   w.rating = rateWorkout(w);
   S.workouts.push(w); teamLog(w); S.profile.active = null; stopRest(); flash(null);
   touchProfile(); saveWorkout(w);
-  const cr = creatureFeed(w); render(); gcRetention();
+  const cr = creatureFeed(w); render(); gcRetention(); autoSave();
   openSheet(`${feelGateHTML(w)}<div class="rating"><span class="remo">${w.rating.e}</span><div><h3>${esc(w.rating.label)}</h3>
       <ul>${w.rating.why.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
     ${w.rating.ask ? offReasonsHTML(w) : ""}
@@ -7670,7 +7714,7 @@ function finishWorkout(){
     : cr ? `<button class="cr-meal" data-act="cr-see">${creatureSVG(creatureState(), true)}<span><b>${cr.evolved ? "Ton Gymon a évolué !" : "Ton Gymon a mangé"}</b>
       ${fmtVol(cr.vol)} soulevés · satiété ${Math.round(cr.satBefore)} → ${Math.round(cr.satAfter)} %${(cr.fridge||[]).length ? ` · au frigo : ${cr.fridge.map(x => x.k === "poulet" || x.k === "or" ? FOODS[x.k].e + " " + fmtVol(x.kg) : FOODS[x.k].e).join(", ")}` : ""}${cr.ups.length ? ` · plus musclé : ${cr.ups.join(", ").toLowerCase()}` : ""}</span></button>` : ""}
     ${(l => l.length ? `<p style="margin:0">Record${l.length > 1 ? "s" : ""} de force estimée : ${l.map(id=>"<b>"+esc(exById(id).name)+"</b>").join(", ")}.</p>` : "")(w.prs.filter(id => !(w.rating.fb || []).some(k => k === "rec:" + id || k === "down:" + id)))}
-    <button class="btn primary" data-act="close">Fermer</button>`, () => { if(inviteDue(w)) setTimeout(() => { if(document.getElementById("sheet").hidden && inviteDue(w)) inviteSheet(); }, 350); });
+    <button class="btn primary" data-act="close">Fermer</button>`, () => { if(autoAsk()) setTimeout(() => { if(document.getElementById("sheet").hidden && autoAsk()) autoSheet(); }, 350); else if(inviteDue(w)) setTimeout(() => { if(document.getElementById("sheet").hidden && inviteDue(w)) inviteSheet(); }, 350); });
   celebrate(w, cr);
 }
 
@@ -8104,8 +8148,12 @@ const ACT = {
   "ex-progress-close": b => { closeSheet(); ACT["ex-progress"](b); },
   "cancel-w": () => confirmSheet("Abandonner la séance ?", "Les séries notées dans cette séance seront perdues.", "Abandonner", () => { S.profile.active = null; stopRest(); touchProfile(); render(); }),
   "finish-w": () => { const a = A(), open = a.exercises.reduce((n,ex)=>n+ex.sets.filter(s=>!s.done).length,0);
-    if(open && wSetCount(a)) confirmSheet("Terminer la séance ?", `${open} série${open>1?"s":""} non validée${open>1?"s":""} ne ser${open>1?"ont":"a"} pas enregistrée${open>1?"s":""}.`, "Terminer", finishWorkout);
-    else finishWorkout(); },
+    const end = () => feelMissing(a).length ? feelSheet() : finishWorkout();
+    if(open && wSetCount(a)) confirmSheet("Terminer la séance ?", `${open} série${open>1?"s":""} non validée${open>1?"s":""} ne ser${open>1?"ont":"a"} pas enregistrée${open>1?"s":""}.`, "Terminer", end);
+    else end(); },
+  "feel-end": b => { const a = A(), ex = a && a.exercises[+b.dataset.i]; if(!ex) return; ex.feel = +b.dataset.v; touchProfile(); const row = b.closest(".fg-row"), left = feelMissing(a).length, ok = document.getElementById("feel-ok");
+    row.querySelectorAll(".feel-bar button").forEach(x => x.setAttribute("aria-pressed", x === b)); row.querySelector("small").textContent = feelTxt(ex); if(ok){ ok.disabled = !!left; ok.textContent = left ? `Encore ${left} ressenti${left > 1 ? "s" : ""}` : "Valider la séance"; } },
+  "feel-done": () => { const a = A(); if(!a){ closeSheet(); return; } if(feelMissing(a).length) return; closeSheet(); finishWorkout(); },
   "rest-plus": () => { if(restState){ restState.end += 15000; restState.total += 15000; if(restState.end - Date.now() > 10000){ restState.warned = false; flash(null); } drawRest(); } },
   "rest-minus": () => { if(restState){ restState.end -= 15000; drawRest(); } },
   "rest-skip": () => { stopRest(); flash(null); },
@@ -8142,15 +8190,23 @@ const ACT = {
   export: () => {
     const name = `gymon-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;
     expFile = new File([exportText()], name, {type:"application/json"});
-    openSheet(`<h3>Sauvegarder mes données</h3><p class="small muted" style="margin:0">Le fichier contient vos séances, vos programmes et votre Gymon. Enregistrez-le dans Fichiers ou iCloud Drive, ou envoyez-le-vous par e-mail : il ne quitte le téléphone que là où vous l'envoyez.</p>
+    openSheet(`<h3>Sauvegarder mes données</h3><p class="small muted" style="margin:0">Le fichier contient vos séances, vos programmes et votre Gymon. ${uaAndroid() && !NATIVE ? "Enregistrez-le dans Téléchargements" : "Enregistrez-le dans Fichiers ou iCloud Drive"}, ou envoyez-le-vous par e-mail : il ne quitte le téléphone que là où vous l'envoyez.</p>
       ${S.profile.lastExport ? `<p class="small muted" style="margin:0">Dernière sauvegarde : ${esc(fmtDate(S.profile.lastExport, {day:"numeric", month:"long", year:"numeric"}))}</p>` : ""}
-      <button class="btn primary" data-act="exp-file">Enregistrer le fichier</button>
+      <button class="btn primary" data-act="exp-file">Enregistrer le fichier</button>${uaAndroid() && !NATIVE ? `<button class="btn" data-act="exp-send">Envoyer le fichier (e-mail, messagerie…)</button>` : ""}
       <div class="row"><button class="btn ghost" style="flex:1" data-act="close">Fermer</button><button class="btn" style="flex:1" data-act="copy-exp">Copier en texte</button></div>`); },
   "exp-file": () => { if(!expFile) return;
     const done = msg => { S.profile.lastExport = Date.now(); touchProfile(); toast(msg); };
     if(NATIVE){ natShareFile(expFile.name, exportText(), "utf8", "Sauvegarde Gymon").then(() => done("Sauvegarde enregistrée"), e => { if(!natCanceled(e)) toast("Partage impossible : utilisez « Copier en texte »"); }); return; }
-    if(navigator.canShare && navigator.canShare({files:[expFile]})) navigator.share({files:[expFile]}).then(() => done("Sauvegarde enregistrée"), () => {});
-    else { const a = document.createElement("a"); a.href = URL.createObjectURL(expFile); a.download = expFile.name; document.body.appendChild(a); a.click(); a.remove(); done("Fichier téléchargé"); } },
+    const dl = () => { expDownload(expFile); done(uaAndroid() ? "Fichier enregistré dans Téléchargements" : "Fichier téléchargé"); };
+    // Chrome sur Android refuse de partager un .json, sans le dire à l'avance (23 déc. 2026) : on l'enregistre dans Téléchargements. Ailleurs : partage, et téléchargement s'il échoue
+    if(!uaAndroid() && navigator.canShare && navigator.canShare({files:[expFile]})) navigator.share({files:[expFile]}).then(() => done("Sauvegarde enregistrée"), e => { if(!e || e.name !== "AbortError") dl(); });
+    else dl(); },
+  // Android : envoi par e-mail ou messagerie, en .txt (accepté par Chrome, et par « Restaurer une sauvegarde »)
+  "exp-send": () => { if(!expFile) return; const f = new File([exportText()], expFile.name.replace(/\.json$/, ".txt"), {type:"text/plain"});
+    if(navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f]}).then(() => { S.profile.lastExport = Date.now(); touchProfile(); toast("Sauvegarde envoyée"); }, e => { if(!e || e.name !== "AbortError") toast("Envoi impossible : enregistrez le fichier"); });
+    else toast("Envoi impossible : enregistrez le fichier"); },
+  "auto-on": () => { S.profile.autoSave = 1; closeSheet(); autoSave(); toast("Sauvegarde automatique activée"); },
+  "auto-off": () => { S.profile.autoSave = -1; touchProfile(); closeSheet(); toast("D'accord. À retrouver dans Réglages"); },
   "copy-exp": () => { const t = exportText();
     if(navigator.clipboard) navigator.clipboard.writeText(t).then(() => { S.profile.lastExport = Date.now(); touchProfile(); toast("Copié"); }, () => toast("Copie impossible : enregistrez le fichier"));
     else toast("Copie impossible : enregistrez le fichier"); },
@@ -8612,6 +8668,17 @@ Object.assign(ACT, {
   "celeb-team": b => { const k = b.dataset.k; celebClose(true); if(k === "scan") openScanner(); else showQR("friend"); }
 });
 let expFile = null;
+const expDownload = f => { const a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); };
+/* Sauvegarde automatique sur Android (23 déc. 2026) : si le joueur l'a acceptée, un fichier part dans Téléchargements en validant une séance, une fois par semaine au plus.
+   Il survit à l'effacement des données du navigateur et à la désinstallation. Aucun envoi. Dans l'app iPhone, c'est natSave qui s'en charge. */
+const AUTO = {days:7, min:3}, autoCan = () => uaAndroid() && !NATIVE;
+function autoSave(){
+  if(!autoCan() || S.profile.autoSave !== 1 || !S.workouts.length || Date.now() - num(S.profile.autoLast) < AUTO.days * 864e5) return false;
+  try{ S.profile.autoLast = S.profile.lastExport = Date.now(); touchProfile(); expDownload(new File([exportText()], `gymon-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, {type:"application/json"})); return true; }catch(e){ return false; } }
+const autoAsk = () => autoCan() && !S.profile.autoSave && S.workouts.length >= AUTO.min;
+function autoSheet(){ openSheet(`<h3>💾 Protéger ton Gymon ?</h3><p style="margin:0">Tes séances ne sont que dans ce téléphone. Une fois par semaine, en validant une séance, l'app peut enregistrer une sauvegarde dans tes <b>Téléchargements</b>.</p>
+  <p class="small muted" style="margin:0">Le fichier reste sur ton téléphone : rien n'est envoyé. Réglable dans Réglages.</p>
+  <button class="btn primary" data-act="auto-on">Activer la sauvegarde automatique</button><button class="btn" data-act="auto-off">Non merci</button>`); }
 const exportText = () => JSON.stringify({app:"carnet-fonte", exported:new Date().toISOString(), profile:{...S.profile, active:null}, workouts:S.workouts, ...(Object.keys(photos()).length ? {photos:photos()} : {})});
 /* Passage web → app (13 déc. 2026, demande du propriétaire : « aucune perte ») : sur un téléphone sans séance, les réglages de la sauvegarde
    sont repris aussi (programme, matériel, barres, repos, maximums, fourchettes, supersets, jours exclus, perte de poids, semaine allégée, code d'ami).
@@ -8796,6 +8863,7 @@ document.addEventListener("change", e => {
   if(e.target.id==="ex-empty"){ const v = Math.min(500, Math.max(0, num(e.target.value))); setExOpt(e.target.dataset.id, "empty", v || 0); if(A()) softRender(); toast(v ? `Poids à vide : ${fmtN(v)} kg` : "Poids à vide par défaut"); return; }
   if(e.target.id==="bw"){ S.profile.bw = num(e.target.value) || ""; touchProfile(); pendingRender = true; setTimeout(flushPending, 50); }
   if(e.target.id==="first-name"){ S.profile.firstName = teamClean(e.target.value); touchProfile(); }
+  else if(e.target.id==="auto-save"){ S.profile.autoSave = e.target.checked ? 1 : -1; touchProfile(); toast(e.target.checked ? "Sauvegarde automatique activée" : "Sauvegarde automatique désactivée"); if(e.target.checked) autoSave(); }
   else if(e.target.id==="stats-on"){ S.profile.noStats = !e.target.checked; touchProfile(); toast(e.target.checked ? "Statistiques anonymes activées" : "Statistiques désactivées"); }
   else if(e.target.id==="bar"){ S.profile.bar = +e.target.value; touchProfile(); }
   else if(e.target.id==="bar-ez"){ S.profile.barEz = +e.target.value; touchProfile(); }

@@ -365,6 +365,15 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
     S.workouts = ses(1); r.k1 = timeK().k; r.h0 = noxHabit(); S.workouts = ses(1.25); r.k2 = timeK().k; r.kl = [.8, 1.25].map(q => { S.workouts = ses(q).map(w => ({...w, routineId:null})); return timeK().k < 1; }); S.profile.nox.exam = {done:n - 9 * D, obj:"muscle", n:1}; S.workouts = ses(1, alt.id); const h = noxHabit(); r.hab = h && [h.k, h.e.id === y.exId, h.to.id === alt.id]; const av = JSON.stringify(S.profile.routines);
     r.carte = /J'ai remarqué ton choix/.test(noxProposals()); ACT["hab"]({dataset:{k:"swap"}}); r.fait = S.profile.routines.find(x => x.plan).items.some(i => i.exId === alt.id) && noxHabit() === null; ACT["plan-undo"](); r.defait = JSON.stringify(S.profile.routines) === av;
     S.profile.nox.dis = {}; S.profile.routines.find(x => x.plan).mod = n - 5 * D; S.workouts = ses(1, null); r.recent = noxHabit(); delete S.profile.routines.find(x => x.plan).mod; r.skip = pl.items.length > 2 ? (noxHabit() || {}).k : "skip";
+    // Ressenti obligatoire
+    { const k0 = JSON.stringify(S.profile), w0 = S.workouts, ses0 = f => { S.workouts = []; S.profile.active = {id:"fa", name:"x", start:n - 36e5, routineId:null, exercises:[{exId:"dc-barre", feel:f, sets:st(60, 8)}, {exId:"squat", feel:3, sets:st(80, 8)}]}; }, q = x => document.querySelector(x);
+      ses0(0); ACT["finish-w"](); const ouvert = !!q("#feel-ok") && q("#feel-ok").disabled && document.querySelectorAll(".fg-row").length === 1; ACT["feel-done"](); const bloque = !S.workouts.length && !!S.profile.active; closeSheet(); const garde = !!S.profile.active && !S.workouts.length;
+      ACT["finish-w"](); q('[data-act="feel-end"][data-v="4"]').click(); const pret = !q("#feel-ok").disabled; q("#feel-ok").click(); const fini = S.workouts.length === 1 && S.workouts[0].exercises[0].feel === 4 && !S.profile.active; celebClose(true); closeSheet();
+      ses0(2); ACT["finish-w"](); const direct = S.workouts.length === 1; celebClose(true); closeSheet(); r.fin = [ouvert, bloque, garde, pret, fini, direct];
+      // Point enrichi
+      S.workouts = [20, 13, 6].map((d, i) => ({id:"m" + d, name:"x", start:n - d * D, end:n - d * D + 36e5, prs:[], routineId:null, exercises:[{exId:"leg-ext", feel:i ? 3 : 0, sets:st(30 + i * 5, 10)}, {exId:"elev-lat", feel:0, sets:st(8, 12)}]}));
+      const m = reviewData(); r.mois = [m.first.up.some(o => o.id === "leg-ext"), m.first.flat.some(o => o.id === "elev-lat"), m.habits.some(t => /^Ressenti noté sur 2 exercices sur 6/.test(t)), m.habits.some(t => /60 min/.test(t)), (reviewSheet(), /Comment tu t'entraînes/.test(q("#sheet-in").textContent))]; closeSheet();
+      S.profile = JSON.parse(k0); S.workouts = w0; fatigueMemo = null; relMemo = null; }
     // Programme jamais suivi : proposé d'après les vraies séances, annulable ; rien si le programme est suivi
     { const k0 = JSON.stringify(S.profile), w0 = S.workouts; base(); S.profile.nox.exam = {done:n - 60 * D, obj:"muscle", prec:"equi", org:"deux", exp:"mid", n:3, days:[0, 2, 4], dur:2}; planDraft = newDraft(3); planSave(); S.profile.plan.created = n - 60 * D; const pid = S.profile.routines.find(x => x.plan).id, a0 = JSON.stringify(S.profile.routines);
       const mk = id => Array.from({length:12}, (_, k) => ({id:"o" + k, name:"x", routineId:id, start:n - (1 + k * 2.2) * D, end:n - (1 + k * 2.2) * D + 36e5, prs:[], exercises:["dc-barre", "squat"].map(x => ({exId:x, feel:3, sets:st(100 - k * 2.5, 8)}))}));
@@ -389,6 +398,8 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   ok(JSON.stringify(l4.off) === '[null,0,true,"off-see",true,true]' && l4.offVu && l4.offFait && l4.offDefait && l4.offNon && l4.offJours, "programme jamais suivi : proposition d'après les vraies séances, montrée avant, annulable", {off:l4.off, vu:l4.offVu, fait:l4.offFait, defait:l4.offDefait, non:l4.offNon, jours:l4.offJours});
   ok(/hausse/.test(l4.baisse) && !/\(−/.test(l4.baisse), "retour : jamais « en hausse (−x kg) »", l4.baisse);
   ok(JSON.stringify(l4.kl || r.kl) === "[true,false]", "durée : les séances libres rapides comptent, les lentes jamais", l4.kl);
+  ok(l4.fin && l4.fin.every(Boolean), "ressenti obligatoire : demandé avant de valider, sans rien perdre, jamais redemandé s'il est noté", l4.fin);
+  ok(l4.mois && l4.mois.every(Boolean), "point des 4 semaines : habitudes, premiers signes, muscles", l4.mois);
   ok(l4.plus >= 1 && l4.plus <= 2 && l4.moins && l4.moins2, "point des 4 semaines : ajouter des séries ou alléger la semaine, annulable", {plus:l4.plus, moins:l4.moins});
 
   ok(errs.length === 0, "aucune erreur JavaScript", errs);

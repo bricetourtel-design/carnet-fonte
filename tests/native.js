@@ -161,6 +161,23 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
   // 8. Passer à l'app (19 déc. 2026) : copier sur le web, coller dans l'app ; Android Chrome : rien à faire ; rappel sur le web ensuite
   const CLIP = () => { window.__clip = ""; Object.defineProperty(navigator, "clipboard", {configurable:true, value:{
     writeText: t => { window.__clip = t; return Promise.resolve(); }, readText: () => window.__deny ? Promise.reject(new Error("NotAllowed")) : Promise.resolve(window.__clip) }}); };
+  // Sauvegarde sur Android (23 déc. 2026) : Chrome refuse de partager un .json, le fichier part dans Téléchargements ; puis sauvegarde automatique
+  { const ac = await b.newContext({...devices["Pixel 7"], acceptDownloads:true}), a = await ac.newPage(); a.on("pageerror", e => errs.push(e.message));
+    await a.goto(URL); await a.waitForTimeout(300);
+    await a.evaluate(() => { const s = document.createElement("style"); s.textContent = "#tuto,#celebrate{display:none!important}"; document.head.append(s); noxMaybeIntro = () => {}; closeSheet(); window.__sh = [];
+      navigator.canShare = () => true; navigator.share = d => { __sh.push(d.files[0].name); return /json$/.test(d.files[0].name) ? Promise.reject(new DOMException("Permission denied", "NotAllowedError")) : Promise.resolve(); };
+      S.workouts = [1, 2, 3].map(i => ({id:"w" + i, name:"x", start:Date.now() - i * 2 * 864e5, end:Date.now() - i * 2 * 864e5 + 36e5, prs:[], exercises:[{exId:"squat", feel:3, sets:[{w:"60", r:"8", done:true}]}]})); ACT.export(); });
+    const [d1] = await Promise.all([a.waitForEvent("download", {timeout:5000}), a.click('[data-act="exp-file"]')]), j = JSON.parse(fs.readFileSync(await d1.path(), "utf8"));
+    ok(/^gymon-sauvegarde-.*\.json$/.test(d1.suggestedFilename()) && j.app === "carnet-fonte" && j.workouts.length === 3 && !(await a.evaluate(() => __sh.length)), "Android : « Enregistrer le fichier » crée un vrai fichier complet");
+    await a.click('[data-act="exp-send"]'); ok(await a.evaluate(() => /\.txt$/.test(__sh[0])), "Android : envoi en .txt, accepté par Chrome");
+    const auto = await a.evaluate(() => { closeSheet(); const r = [autoSave() === false, autoAsk()]; autoSheet(); return r; });
+    const [d2] = await Promise.all([a.waitForEvent("download", {timeout:5000}), a.click('[data-act="auto-on"]')]); const j2 = JSON.parse(fs.readFileSync(await d2.path(), "utf8"));
+    const fin = () => a.evaluate(() => { S.profile.active = {id:"z" + Math.random(), name:"x", start:Date.now() - 36e5, routineId:null, exercises:[{exId:"squat", feel:3, sets:[{w:"60", r:"8", done:true}]}]}; ACT["finish-w"](); });
+    let n = 0; a.on("download", () => n++); await fin(); await a.waitForTimeout(400); const n1 = n; await a.evaluate(() => { S.profile.autoLast = Date.now() - 8 * 864e5; }); await fin(); await a.waitForTimeout(600);
+    ok(auto.every(Boolean) && j2.workouts.length === 3 && n1 === 0 && n === 1 && !(await a.evaluate(() => autoAsk())), "Android : sauvegarde automatique, seulement si acceptée, une fois par semaine au plus", [auto, n1, n]); await ac.close();
+    const ic = await b.newContext({...devices["iPhone 13"], acceptDownloads:true}), q = await ic.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(URL); await q.waitForTimeout(300);
+    const off = await q.evaluate(() => { const s = document.createElement("style"); s.textContent = "#tuto{display:none!important}"; document.head.append(s); noxMaybeIntro = () => {}; S.profile.autoSave = 1; S.workouts = [{id:"w", name:"x", start:1, end:2, prs:[], exercises:[]}]; const r = !autoSave() && !autoCan(); navigator.canShare = () => true; navigator.share = () => Promise.reject(new DOMException("x", "NotAllowedError")); ACT.export(); return r && !document.querySelector('[data-act="exp-send"]'); });
+    const [d3] = await Promise.all([q.waitForEvent("download", {timeout:5000}), q.click('[data-act="exp-file"]')]); ok(off && !!d3, "ailleurs : partage refusé → téléchargement, rien d'Android"); await ic.close(); }
   const wctx = await b.newContext({...devices["iPhone 13"]}), wp = await wctx.newPage(); wp.on("pageerror", e => errs.push(e.message));
   await wp.addInitScript(CLIP); await wp.addInitScript(() => addEventListener("DOMContentLoaded", () => { gyHourFix = 12; noxMaybeIntro = () => {}; noxCalm = () => false; }));
   await wp.goto(URL); await wp.waitForTimeout(300);
