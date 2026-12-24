@@ -15,7 +15,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (GitHub Pages activé le 13 déc. 2026, fichier en ligne : plein écran) (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
-## App Store — Gymon 1.0.3 acceptée (20 déc. 2026)
+## App Store — Gymon 1.0.4 acceptée (23 déc. 2026)
 
 | Élément | État |
 | --- | --- |
@@ -34,9 +34,9 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 ## Suivi des mails (gymon.contact@gmail.com)
 
 Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
-**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation.
+**1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation. **Acceptée le 23 déc. 2026 (17 h 11 UTC).**
 
-Dernière vérification des mails : 2026-12-23T07:51Z (1.0.4 build 11 en vérification, pas encore de réponse ; avertissement ITMS-90725 connu, sans effet avant avril 2027).
+Dernière vérification des mails : 2026-12-24T07:45Z (1.0.4 build 11 acceptée par Apple le 23 déc. ; rien de Google, aucune demande d'accès Android).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
