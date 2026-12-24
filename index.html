@@ -1069,7 +1069,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-24 b";
+const APP_VERSION = "2026-12-24 c";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1953,7 +1953,20 @@ function actMet(a){
 }
 const actKcal = (w, bw) => w.act && SPORTS[w.act.k] ? actMet(w.act) * (bw || bodyweight() || 75) * w.act.min / 60 : 0;
 const actFood = w => w.act ? Math.round(actKcal(w, bodyweight() || 75) * CARDIO_KG) : 0;
-const gymFood = w => wVolume(w) + cardioFood(w) + actFood(w);
+/* Repas des exercices au poids du corps (24 déc. 2026, accord du propriétaire) : le joueur soulève une part de son poids, même sans charge notée.
+   Part approximative du poids déplacé ; 75 kg si le poids manque, comme le cardio. Charge notée proche du poids du corps : déjà comptée. Petite charge : du lest, en plus.
+   Calculé en validant la séance et gardé dans w.pdc : les séances d'avant et ce qu'elles ont donné ne bougent pas. */
+const BW_PART = {"pompes":.65, "pompes-larges":.65, "pompes-serrees":.65, "pompes-pieds-sureleves":.7, "pompes-inclinees":.45, "tractions-assistees":.6, "tractions-scapulaires":.5, "rowing-inverse":.6, "dips-banc":.5,
+  "releve-jambes":.35, "ab-wheel":.45, "gx-extension-du-dos-au-banc-a-lombaires":.45, "gx-extensions-de-hanches-au-ghd":.5, "nordic":.6, "pont-fessier":.5, "pont-fessier-unipodal":.5, "kickback-sol":.2, "squat-poids-corps":.7, "squat-saute":.75,
+  "fentes-sautees":.7, "fentes-marchees-pdc":.7, "step-up-genou":.7, "extension-triceps-pdc":.45, "mountain-climbers":.15, "dead-bug":.15, "superman":.25, "extension-lombaire-sol":.4, "gainage":.2, "gainage-lateral":.2};
+const bwPart = e => BW_LOAD.has(e.id) ? 1 : BW_PART[e.id] || (["Abdos", "Obliques"].includes(primOf(e)) ? .25 : .6);
+function bwSetFood(ex, s, k){ const e = exById(ex.exId); if(!e || e.equip !== "Poids du corps") return 0; const bw = bodyweight() || 75; if(num(s.w) >= bw * .5) return 0;
+  return Math.min(num(s.r), repMax(e)) * (TIMED.has(e.id) ? 1/3 : 1) * bw * bwPart(e) * k; }   // gainage : 3 s = 1 rep
+const bwFoodNow = w => Math.round(w.exercises.reduce((t, ex) => t + workSets(ex).reduce((u, s) => u + bwSetFood(ex, s, sideMul(ex, w)), 0), 0));
+const bwFood = w => w === S.profile.active ? bwFoodNow(w) : Math.max(0, num(w.pdc));
+// Reps acceptées pour une série (secondes pour le gainage, minutes pour le cardio)
+const repMax = e => isCardio(e) ? 600 : TIMED.has(e && e.id) ? 1800 : 200;
+const gymFood = w => wVolume(w) + bwFood(w) + cardioFood(w) + actFood(w);
 /* Satiété (22 nov. 2026, décision du propriétaire : remonter à 100 % doit rester dur) : le cardio et les activités comptent en calories nettes
    (sans ce que le corps brûle au repos, 1 MET). La masse, elle, garde gymFood : rien de ce qui est déjà gagné ne bouge. */
 const netShare = met => met > 1 ? (met - 1) / met : 0;
@@ -1961,7 +1974,7 @@ function satFood(w){
   const bw = bodyweight() || 75; let k = 0;
   w.exercises.forEach(ex => { const e = exById(ex.exId); if(!isCardio(e)) return; const m = (CARDIO_MET[e.id] || 6) * CARDIO_FEEL[ex.feel || 3]; k += m * bw * cardioMin(ex) / 60 * netShare(m); });
   if(w.act && SPORTS[w.act.k]) k += actKcal(w, bw) * netShare(actMet(w.act));
-  return Math.round(wVolume(w) + k * CARDIO_KG);
+  return Math.round(wVolume(w) + bwFood(w) + k * CARDIO_KG);
 }
 const unitOf = e => TIMED.has(e && e.id) ? "s" : isCardio(e) ? "min" : "reps";
 function defaultRange(e){
@@ -1992,7 +2005,7 @@ function sessionsFor(exId, beforeTs){
     if(beforeTs && w.start >= beforeTs) continue;
     if(offIgnored(w)) continue;   // séance « hors forme » : pas prise en compte pour les prochaines charges
     w.exercises.forEach((ex, i) => { if(ex.exId!==exId) return;
-      let sets = workSets(ex).filter(s => num(s.r)>0); if(!sets.length) return;
+      let sets = workSets(ex).filter(s => num(s.r)>0 && num(s.r) <= repMax(exById(exId))); if(!sets.length) return;   // reps impossibles (faute de frappe) : ignorées
       const kc = uniConv(exById(exId), ex.uni);   // séance faite dans l'autre mode (unilatéral / deux côtés) : charge ramenée au mode actuel
       if(kc !== 1){ const e = exById(exId); sets = sets.map(x => num(x.w) ? {...x, w:String(Math.max(stepFor(e, num(x.w) * kc), roundTo(num(x.w) * kc, stepFor(e, num(x.w) * kc))))} : x); }
       out.push({ts:w.start, sets, feel:ex.feel||0, pre:preLoad(w.exercises, i), ...(ex.dl ? {dl:ex.dl} : {}), ...(kc !== 1 ? {conv:kc} : {})}); });
@@ -4398,7 +4411,7 @@ function creatureHeight(c){
   return CREATURE_CFG.tallStart + CREATURE_CFG.cmPerSession * (c.tall ?? c.fidelity ?? 0);
 }
 // Type de séance : « cardio » si plus de la moitié de ce qu'elle rapporte vient du cardio, sinon « muscu » ; chaque séance se compare à son type
-const sessionKind = w => cardioFood(w) + actFood(w) > wVolume(w) ? "cardio" : "muscu";
+const sessionKind = w => cardioFood(w) + actFood(w) > wVolume(w) + bwFood(w) ? "cardio" : "muscu";
 // Séance complète (elle fait grandir) : pas trop loin du volume habituel de son type ; les 3 premières de chaque type comptent toujours
 function sessionFull(w){
   const D = 86400000, t = w.end || w.start, k = sessionKind(w), l = S.workouts.filter(x => { const e = x.end || x.start; return x.id !== w.id && e < t && e >= t - SAT.rationDays * D && gymFood(x) > 0 && sessionKind(x) === k; });
@@ -4674,7 +4687,7 @@ function critPlan(a){
 }
 // Coup critique réussi seulement si l'objectif de la série est atteint (charge et reps visées, décision du 15 nov. 2026) ; critOK est posé à la validation
 const critHit = s => s.crit && s.critOK !== 0;
-function critVolume(w){ let v = 0; w.exercises.forEach(ex => { const k = sideMul(ex, w); workSets(ex).forEach(s => { if(critHit(s)) v += num(s.w)*num(s.r)*k; }); }); return v; }
+function critVolume(w){ let v = 0; w.exercises.forEach(ex => { const k = sideMul(ex, w); workSets(ex).forEach(s => { if(critHit(s)) v += num(s.w)*num(s.r)*k + bwSetFood(ex, s, k); }); }); return v; }
 // Appelée une fois à la validation d'une séance ; ne compte jamais deux fois la même séance.
 // Repas de fin de séance (13 nov. 2026) : il mange le poulet de la séance (puis la portion dorée) jusqu'à 100 %, le reste part au frigo ;
 // un record rapporte un steak, la 3e séance de la semaine une omelette (rangés au frigo). Les muscles poussent avec les séries, comme avant.
@@ -6403,6 +6416,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  {d:"2026-12-24", t:"🍗 Pompes et abdos nourrissent ton Gymon", x:"Les exercices au poids du corps comptent enfin dans son repas : il mange une part de ton poids à chaque rep. Et si tu oublies de noter une charge, l'app te la demande avant de valider la série."},
   {d:"2026-12-23", t:"🎚️ Ton ressenti pour valider la séance", x:"En terminant, une touche par exercice, de « Trop facile » à « Trop dur », si tu ne l'as pas déjà noté. C'est ce qui permet au professeur de bien régler tes prochaines charges."},
   {d:"2026-12-23", t:"📅 Une vraie analyse, toutes les 4 semaines", x:"Le professeur regarde comment tu t'entraînes vraiment : programme suivi ou non, exercices, durée, muscles sous le repère, ce qui avance et ce qui bouge peu. S'il voit que tu ne suis pas ton programme, il t'en propose un d'après tes vraies séances."},
   {d:"2026-12-23", t:"🎯 Un programme vraiment à ta mesure", x:"Quand tu refais l'examen du professeur : ta zone prioritaire a vraiment plus de place, les séances courtes gardent jambes, pecs et dos, et le volume de départ suit ce que tu fais déjà. Ton programme actuel ne change pas."},
@@ -7697,6 +7711,7 @@ function finishWorkout(){
     const sets = workSets(ex), cb = Math.max(0,...sets.map(s=>e1rm(num(s.w),num(s.r)))), cw = Math.max(0,...sets.map(s=>num(s.w)));
     if(cb > pb+0.01 || cw > pw+0.01) w.prs.push(ex.exId);
   });
+  { const p = bwFoodNow(w); if(p) w.pdc = p; }
   w.rating = rateWorkout(w);
   S.workouts.push(w); teamLog(w); S.profile.active = null; stopRest(); flash(null);
   touchProfile(); saveWorkout(w);
@@ -7714,8 +7729,10 @@ function finishWorkout(){
     </div>
     ${cr && cr.dead ? `<button class="cr-meal" data-act="cr-see">${creatureSVG(creatureState(), true)}<span><b>Ton Gymon est mort…</b>
       Cette séance l'attend : ressuscite-le pour qu'il la mange.</span></button>`
+    : cr && !cr.vol ? `<button class="cr-meal" data-act="cr-see">${creatureSVG(creatureState(), true)}<span><b>${cr.evolved ? "Ton Gymon a évolué !" : "Rien à manger cette fois"}</b>
+      Aucune charge notée : son repas, c'est tes kg × tes reps. Note tes charges la prochaine fois. La séance compte quand même pour sa fidélité.</span></button>`
     : cr ? `<button class="cr-meal" data-act="cr-see">${creatureSVG(creatureState(), true)}<span><b>${cr.evolved ? "Ton Gymon a évolué !" : "Ton Gymon a mangé"}</b>
-      ${fmtVol(cr.vol)} soulevés · satiété ${Math.round(cr.satBefore)} → ${Math.round(cr.satAfter)} %${(cr.fridge||[]).length ? ` · au frigo : ${cr.fridge.map(x => x.k === "poulet" || x.k === "or" ? FOODS[x.k].e + " " + fmtVol(x.kg) : FOODS[x.k].e).join(", ")}` : ""}${cr.ups.length ? ` · plus musclé : ${cr.ups.join(", ").toLowerCase()}` : ""}</span></button>` : ""}
+      ${fmtVol(cr.vol)} ${w.pdc ? "soulevés, ton poids compris" : "soulevés"} · satiété ${Math.round(cr.satBefore)} → ${Math.round(cr.satAfter)} %${(cr.fridge||[]).length ? ` · au frigo : ${cr.fridge.map(x => x.k === "poulet" || x.k === "or" ? FOODS[x.k].e + " " + fmtVol(x.kg) : FOODS[x.k].e).join(", ")}` : ""}${cr.ups.length ? ` · plus musclé : ${cr.ups.join(", ").toLowerCase()}` : ""}</span></button>` : ""}
     ${(l => l.length ? `<p style="margin:0">Record${l.length > 1 ? "s" : ""} de force estimée : ${l.map(id=>"<b>"+esc(exById(id).name)+"</b>").join(", ")}.</p>` : "")(w.prs.filter(id => !(w.rating.fb || []).some(k => k === "rec:" + id || k === "down:" + id)))}
     <button class="btn primary" data-act="close">Fermer</button>`, () => { if(inviteDue(w)) setTimeout(() => { if(document.getElementById("sheet").hidden && inviteDue(w)) inviteSheet(); }, 350); });
   celebrate(w, cr);
@@ -8079,8 +8096,12 @@ const ACT = {
       // Reprend la valeur suggérée (placeholder) si le champ est vide
       const wi = tr.querySelector('[data-f="w"]'), ri = tr.querySelector('[data-f="r"]');
       if(s.w==="" && wi.placeholder && wi.placeholder!=="kg") s.w = wi.placeholder;
-      if(s.r==="" && ri.placeholder && ri.placeholder!=="reps") s.r = ri.placeholder;
-      if(!num(s.r)){ toast("Indiquez le nombre de répétitions"); ri.focus(); return; }
+      if(s.r==="" && /^\d+$/.test(ri.placeholder)) s.r = ri.placeholder;   // jamais une fourchette « 5–8 » : ce n'est pas un résultat
+      const eC = exById(ex.exId), un = unitOf(eC);
+      if(!num(s.r)){ toast(un === "s" ? "Indiquez la durée en secondes" : un === "min" ? "Indiquez la durée en minutes" : "Indiquez le nombre de répétitions"); ri.focus(); return; }
+      if(num(s.r) > repMax(eC)){ toast(`Vérifiez la saisie : ${repMax(eC)} ${un} au maximum par série`); ri.focus(); return; }
+      // Sans charge, la séance vaut 0 kg pour le Gymon et le coach (24 déc. 2026) : on la demande ; 0 reste possible
+      if(!s.warm && s.w === "" && !isCardio(eC) && eC.equip !== "Poids du corps"){ toast("Indiquez la charge en kg (0 si vous n'en avez pas)"); wi.focus(); return; }
       // Coup critique : réussi seulement si l'objectif est atteint (charge visée et reps visées au moins)
       if(s.crit && !s.warm){ const c = coach(ex.exId, A().start, ex.plan, preLoad(A().exercises, i, true)), tw = num(c.w), tr0 = num(c.r) || num(c.lo);
         s.critOK = (!tw || num(s.w) >= tw - 0.01) && (!tr0 || num(s.r) >= tr0) ? 1 : 0; s.critGoal = (tw ? fmtN(tw) + " kg × " : "") + (tr0 ? tr0 + (c.unit === "s" ? " s" : " reps") : ""); }
@@ -8845,6 +8866,9 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   // Reps ou charge d'une série déjà validée corrigées : le professeur recalcule (au départ du champ, sans redessiner sous le doigt)
   if(e.target.dataset.f && A()){ const tr = e.target.closest("tr"); if(!tr) return; const i = +tr.dataset.i, j = +tr.dataset.j, ex = A().exercises[i], st = ex && ex.sets[j];
+    // Série validée puis corrigée : une saisie vide ou impossible la repasse « à valider »
+    if(st && st.done){ const e1 = exById(ex.exId), bad = !num(st.r) || num(st.r) > repMax(e1), noW = !st.warm && st.w === "" && !isCardio(e1) && e1.equip !== "Poids du corps";
+      if(bad || noW){ st.done = false; delete st.critOK; toast(noW && !bad ? "Indiquez la charge en kg, puis validez à nouveau" : "Vérifiez les reps, puis validez à nouveau"); touchProfile(); pendingRender = true; flushPending(); return; } }
     if(st && st.done && !st.warm){ liveRecheck(i, j); touchProfile(); pendingRender = true; flushPending(); } return; }
   if(e.target.id==="imp-file"){ const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
     const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.onerror = () => toast("Lecture du fichier impossible"); rd.readAsText(f); return; }

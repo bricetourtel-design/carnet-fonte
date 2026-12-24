@@ -38,6 +38,19 @@ let fails = 0; const ok = (cond, label, extra) => { console.log(`${cond ? "OK  "
   // Pour la suite des tests : seuils de référence (repères de la configuration)
   await p.evaluate(() => { creatureState().at = CREATURE_CFG.stageAt.slice(); saveLocal(); });
 
+  // Charge vide, reps impossibles, poids du corps (24 déc. 2026)
+  { const r = await p.evaluate(() => { const k0 = JSON.stringify(S.profile), w0 = S.workouts, out = {}, q = x => document.querySelector(x), t0 = tab;
+      const go = (id, w, reps) => { S.workouts = []; S.profile.active = {id:"cv" + Math.random(), name:"x", start:Date.now() - 6e4, routineId:null, exercises:[{exId:id, feel:3, sets:[{w, r:reps, done:false, warm:false}]}]}; tab = "seance"; render(); q('tr[data-i="0"][data-j="0"] .check').click(); return A().exercises[0].sets[0]; };
+      S.profile.bw = 80; out.vide = go("dc-barre", "", "10").done; out.fourchette = go("dc-barre", "60", ""); out.trop = go("dc-barre", "60", "9999").done; out.zero = go("dc-barre", "0", "10").done; out.ok = go("dc-barre", "60", "10").done;
+      out.pompe = go("pompes", "", "10").done; const a = A(); out.direct = gymFood(a); a.exercises[0].sets[0].crit = 0; finishWorkout(); const w = S.workouts[0]; out.pdc = w.pdc; out.food = gymFood(w); out.repas = creatureState().lastMeal.vol; S.profile.bw = 120; out.fige = gymFood(w); S.profile.bw = 80;
+      const mk = (id, w, r) => bwFoodNow({exercises:[{exId:id, sets:[{w, r, done:true}]}]}); out.traction = [mk("tractions", "80", "10"), mk("tractions", "5", "10"), mk("dc-barre", "", "10")];
+      out.ancienne = gymFood({exercises:[{exId:"pompes", sets:[{w:"", r:"10", done:true}]}]}); celebClose(true); closeSheet();
+      S.workouts = [{id:"z", name:"x", start:Date.now() - 2 * 864e5, end:Date.now() - 2 * 864e5 + 1, prs:[], exercises:[{exId:"dc-barre", feel:3, sets:[{w:"", r:"37541", done:true}]}]}]; fatigueMemo = null; relMemo = null; out.coach = num(coach("dc-barre").r);
+      S.profile = JSON.parse(k0); S.workouts = w0; tab = t0; fatigueMemo = null; relMemo = null; render(); return out; });
+    ok(!r.vide && !r.fourchette.done && !r.fourchette.r && !r.trop && r.zero && r.ok, "série : charge demandée (0 accepté), vraies reps, 200 au plus", r);
+    ok(r.pompe && r.pdc === 520 && r.food === 520 && r.repas === 520 && r.direct === 520 && r.fige === 520, "pompes : 65 % du poids du joueur nourrit le Gymon, figé dans la séance", r);
+    ok(r.traction[0] === 0 && r.traction[1] === 800 && r.traction[2] === 0 && r.ancienne === 0, "poids du corps : jamais compté deux fois, lest en plus, séances d'avant inchangées", r.traction);
+    ok(r.coach <= 200, "reps impossibles déjà enregistrées : ignorées par le coach", r.coach); }
   // Une séance importée ou antérieure ne nourrit pas la créature
   await p.evaluate(() => { S.workouts.push({id:"old", name:"Ancienne", start:Date.now()-5*864e5, end:Date.now()-5*864e5, exercises:[{exId:"squat", sets:[{w:"100",r:"5",done:true}]}]}); });
   ok(await p.evaluate(() => creatureFeed(S.workouts.find(w => w.id==="old"))) === null, "une séance antérieure à la naissance n'est pas comptée");
