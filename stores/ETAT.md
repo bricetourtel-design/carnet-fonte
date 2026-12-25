@@ -36,9 +36,9 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h du 20 au 21 déc. 2026) : mails Apple, Google Play et demandes d'accès Android ; corrections préparées sur la branche, rien sur main sans accord.
 **1.0.4 (23 déc. 2026, demande du propriétaire)** : sur main 0cb2a21 (site et app Android), puis build 11 sur TestFlight. Contenu : programme figé, professeur et essais, retours de séance, point des 4 semaines, programme adapté au joueur, import Gravl retiré. Aucune nouvelle requête réseau, donnée ni permission. **Envoyée à la vérification d'Apple le 23 déc. 2026 (00 h 33 UTC)** ; publication automatique à l'acceptation. **Acceptée le 23 déc. 2026 (17 h 11 UTC).**
 
-**24 déc. 2026, accord du propriétaire** : version `2026-12-24 c` sur main (site et app Android 1.0) : point des 4 semaines enrichi, ressenti demandé pour valider une séance, programme proposé d'après les vraies séances, export réparé sur Android, repas des exercices au poids du corps, charge demandée. Aucune nouvelle requête réseau, donnée ni permission. **App Android 1.1** : fichier 1.1 (8) construit le 23 déc. (sans ces changements) ; 1.1 (9) lancé le 24 déc. avec eux ; envoi dans la Play Console à faire par le propriétaire. iPhone : partira avec la version après la 1.0.4.
+**24 déc. 2026, accord du propriétaire** : version `2026-12-24 c` sur main (site et app Android 1.0) : point des 4 semaines enrichi, ressenti demandé pour valider une séance, programme proposé d'après les vraies séances, export réparé sur Android, repas des exercices au poids du corps, charge demandée. Aucune nouvelle requête réseau, donnée ni permission. **App Android 1.1** : fichier 1.1 (8) construit le 23 déc. (sans ces changements) ; 1.1 (9) construit le 24 déc. avec eux (essai sur téléphone simulé réussi) ; envoi dans la Play Console à faire par le propriétaire. iPhone : partira avec la version après la 1.0.4.
 
-Dernière vérification des mails : 2026-12-24T07:45Z (1.0.4 build 11 acceptée par Apple le 23 déc. ; rien de Google, aucune demande d'accès Android).
+Dernière vérification des mails : 2026-12-25T07:45Z (rien de nouveau ; 1.0.4 acceptée par Apple le 23 déc. ; Android 1.1 (9) prête, pas encore envoyée dans la Play Console).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
