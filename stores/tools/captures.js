@@ -8,6 +8,9 @@ fs.mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), ctx = await b.newContext({viewport:{width:430, height:932}, deviceScaleFactor:3, isMobile:true, hasTouch:true,
     userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  // Comme dans l'app iPhone (faux pont natif) : aucun bandeau propre à la version web (« Passer à l'app », installation, migration)
+  await p.addInitScript(() => { window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', addListener: () => ({remove(){}}),
+    nativePromise: (pl, m) => pl === 'Filesystem' && m === 'readFile' ? Promise.reject(new Error('absent')) : Promise.resolve({}) }; });
   await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { gyHourFix = 12; noxMaybeIntro = () => {}; noxCalm = () => false; }));
   await p.goto(URL); await p.waitForTimeout(400);
   await p.evaluate(() => {
@@ -36,6 +39,7 @@ fs.mkdirSync(OUT, {recursive: true});
   // Séance en cours, en dernier : elle laisse une séance ouverte
   await p.evaluate(() => { tab = 'seance'; startWorkout('Haut du corps', ['dc-barre','rowing-barre','dm-halteres'].map(id => ({exId:id, sets:[blankSet(), blankSet(), blankSet()]}))); render(); window.scrollTo(0,0); });
   await p.waitForTimeout(600); await shot(2, 'seance');
+  const web = await p.evaluate(() => !NATIVE || !IN_STORE_APP); if (web) { console.error('Captures hors app : bandeaux web possibles'); process.exit(1); }
   await b.close();
   if (errs.length) { console.error('Erreurs de la page :', errs); process.exit(1); }
   console.log('4 captures dans', OUT);
