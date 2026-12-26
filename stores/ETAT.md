@@ -39,7 +39,7 @@ Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h d
 
 **24 déc. 2026, accord du propriétaire** : version `2026-12-24 c` sur main (site et app Android 1.0) : point des 4 semaines enrichi, ressenti demandé pour valider une séance, programme proposé d'après les vraies séances, export réparé sur Android, repas des exercices au poids du corps, charge demandée. Aucune nouvelle requête réseau, donnée ni permission. **App Android 1.1** : fichier 1.1 (8) construit le 23 déc. (sans ces changements) ; 1.1 (9) construit le 24 déc. avec eux (essai sur téléphone simulé réussi) ; envoi dans la Play Console à faire par le propriétaire. iPhone : partira avec la version après la 1.0.4.
 
-Dernière vérification des mails : 2026-12-25T07:45Z (rien de nouveau ; 1.0.4 acceptée par Apple le 23 déc. ; Android 1.1 (9) prête, pas encore envoyée dans la Play Console).
+Dernière vérification des mails : 2026-12-26T07:45Z (rien de nouveau ; 1.0.4 acceptée par Apple le 23 déc. ; Android 1.1 (9) prête, envoi dans la Play Console pas confirmé).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
