@@ -2,7 +2,8 @@
 # Avant de signer, l'app est essayée sur un téléphone Android simulé : elle s'ouvre sans planter, va chercher le Gymon dans Chrome après une
 # mise à jour depuis l'ancienne app, le reçoit par le lien fr.carnetfonte.app://transfert et l'écrit dans son fichier (sauvegardé par Android).
 # Le fichier .aab signé est à télécharger en bas de la page de l'exécution (Artifacts), puis à envoyer dans la Play Console.
-# Secrets du dépôt nécessaires : ANDROID_KEYSTORE_B64 (clé d'envoi, en base64) et ANDROID_KEYSTORE_PASSWORD.
+# Choix « test-ferme » : le fichier part aussi dans le test fermé (tools/envoi-play.js), avec les notes de metadata/fr-FR/android/release_notes.txt.
+# Secrets du dépôt nécessaires : ANDROID_KEYSTORE_B64 (clé d'envoi, en base64), ANDROID_KEYSTORE_PASSWORD et, pour l'envoi, PLAY_SERVICE_ACCOUNT_JSON.
 name: "Android : fichier pour le Play Store"
 
 on:
@@ -16,6 +17,12 @@ on:
         description: "Numéro de version affiché sur le Play Store (ex. 1.1)"
         required: true
         default: "1.1"
+      envoi:
+        description: "Play Store : non (fichier seulement), verifier (essaie la clé, ne fabrique rien) ou test-ferme (envoie aux testeurs)"
+        required: true
+        default: non
+        type: choice
+        options: ["non", verifier, test-ferme]
 
 permissions:
   contents: read
@@ -24,7 +31,26 @@ env:
   VERSION_NAME: ${{ inputs.version || '1.1' }}
 
 jobs:
+  # Clé Google Play essayée d'abord : un refus se voit en une minute, pas après toute la fabrication
+  acces:
+    if: inputs.envoi == 'verifier' || inputs.envoi == 'test-ferme'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Essai de l'envoi avec un faux Google
+        run: node stores/tools/essai-envoi-play.js
+      - name: Vérifier l'accès au Play Store
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node stores/tools/envoi-play.js verifier
+
   aab:
+    needs: acces
+    if: ${{ !cancelled() && inputs.envoi != 'verifier' && needs.acces.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -124,3 +150,9 @@ jobs:
           name: gymon-android-${{ env.VERSION_NAME }}-${{ github.run_number }}
           path: ${{ runner.temp }}/gymon-*.aab
           retention-days: 30
+
+      - name: Envoyer dans le test fermé
+        if: inputs.envoi == 'test-ferme'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node tools/envoi-play.js envoyer "$RUNNER_TEMP/gymon-$VERSION_NAME-${{ github.run_number }}.aab" "${{ github.run_number }}" "$VERSION_NAME"

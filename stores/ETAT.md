@@ -13,6 +13,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Pays | France, Belgique, Suisse, Luxembourg, Canada |
 | Testeurs | Liste « Testeurs Gymon » : 1 sur 12 au 6 déc. ; 14 jours de test fermé exigés avant la production |
 | Liaison site-app | `/.well-known/assetlinks.json` dans le dépôt `bricetourtel-design.github.io` (GitHub Pages activé le 13 déc. 2026, fichier en ligne : plein écran) (clé de signature Google Play `97:78:5A:…:FD:F9` + clé d'envoi `63:34:72:…:39:15`) |
+| Envoi automatique | 27 déc. 2026 : prêt sur la branche claude/lucid-fermat-la5xv4 (`envoi` = `test-ferme`), attend le secret `PLAY_SERVICE_ACCOUNT_JSON` (compte de service, canaux de test seulement). Chaque envoi : accord du propriétaire |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
 ## App Store — Gymon 1.0.4 acceptée (23 déc. 2026)

@@ -21,6 +21,8 @@ L'app reste `../index.html`. Ce dossier l'emballe pour l'App Store, sans la modi
 - `assetlinks.json` à la racine de `bricetourtel-design.github.io` ne sert plus qu'à l'ancienne app ; le garder.
 - Fichier .aab signé : workflow « Android : fichier pour le Play Store ». Secrets : `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`
   (clé d'envoi ; la clé de l'app est gardée par Google).
+- Envoi automatique dans le test fermé : même workflow, `envoi` = `verifier` (essaie la clé) ou `test-ferme` (fabrique, essaie, signe, envoie). Secret `PLAY_SERVICE_ACCOUNT_JSON`.
+  Notes : `metadata/fr-FR/android/release_notes.txt` (500 caractères au plus), à réécrire à chaque version. Essai sans réseau : `node tools/essai-envoi-play.js`. Jamais la production.
 
 ## App Store Connect sans clic
 - Workflow « iOS : fiche App Store » (`stores/fastlane/`, clé API) : `identifiant` enregistre `fr.carnetfonte.app` et vérifie la fiche ;
