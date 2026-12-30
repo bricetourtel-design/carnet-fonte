@@ -78,16 +78,29 @@ const hide = (p, h) => p.evaluate(h => { Object.defineProperty(document, "visibi
   const toastTxt = await p3.evaluate(() => (document.getElementById("toast") || {}).textContent || "");
   ok(!/impossible/i.test(toastTxt), "partage annulé : pas de message d'erreur", toastTxt);
 
-  // 6. Repos : notification programmée en arrière-plan, annulée au retour ; écran allumé seulement en séance
+  // 6. Repos : notification avec bips programmée dès le début, muette dans l'app, déplacée avec ±15 s, annulée si on passe ; écran allumé seulement en séance
   await p3.evaluate(() => { window.__calls.length = 0; closeSheet(); startWorkout("T", [{exId: "dc-barre", sets: [blankSet()]}]); startRest(90); });
-  await hide(p3, true); await p3.waitForTimeout(100);
+  await p3.waitForTimeout(100);
   const sched = await calls(p3, "LocalNotifications", "schedule"), perm = await calls(p3, "LocalNotifications", "requestPermissions");
-  const end = await p3.evaluate(() => restState.end);
-  ok(perm.length === 1 && sched.length === 1 && Math.abs(Date.parse(sched[0].o.notifications[0].schedule.at) - end) < 5, "repos : autorisation demandée une fois, notification à la fin du repos quand l'app passe en arrière-plan", {perm: perm.length, sched});
+  const end = await p3.evaluate(() => restState.end), n0 = sched[0] && sched[0].o.notifications[0];
+  ok(perm.length === 1 && sched.length === 1 && Math.abs(Date.parse(n0.schedule.at) - end) < 5 && n0.sound === "gymon-repos.wav" && n0.silent === true, "repos : autorisation demandée une fois, notification avec son à la fin du repos, muette dans l'app", {perm: perm.length, sched});
+  ok(await p3.evaluate(() => { const np = Capacitor.nativePromise; let t = null; Capacitor.nativePromise = (pl, m, o) => { if(m === "schedule") t = o.notifications[0].schedule.at instanceof Date; return np(pl, m, o); }; natRestNotify(true); Capacitor.nativePromise = np; return t; }), "l'heure part en Date (en texte, l'iPhone notifie tout de suite)");
+  ok(fs.existsSync(path.resolve(__dirname, "../stores/ios/App/App/" + n0.sound)), "le son de la notification est dans l'app iPhone");
+  await p3.evaluate(() => { window.__calls.length = 0; }); await p3.evaluate(() => ACT["rest-plus"]());
+  const moved = await calls(p3, "LocalNotifications", "schedule"); ok(moved.length === 1 && Math.abs(Date.parse(moved[0].o.notifications[0].schedule.at) - end - 15000) < 5, "+15 s : la notification est déplacée", moved);
+  await p3.evaluate(() => { window.__calls.length = 0; }); await hide(p3, true); await p3.waitForTimeout(100);
   const file2 = await p3.evaluate(() => window.__calls.filter(c => c.m === "writeFile" && c.o.path === "gymon/donnees.json").length);
-  ok(file2 >= 1, "arrière-plan : le fichier de l'app est écrit tout de suite", file2);
-  await p3.evaluate(() => { window.__calls.length = 0; }); await hide(p3, false); await p3.waitForTimeout(100);
-  ok((await calls(p3, "LocalNotifications", "cancel")).length >= 1 && !(await calls(p3, "LocalNotifications", "schedule")).length, "retour dans l'app : la notification est annulée");
+  ok(file2 >= 1 && !(await calls(p3, "LocalNotifications", "cancel")).length, "arrière-plan : le fichier de l'app est écrit tout de suite, la notification reste programmée", file2);
+  await hide(p3, false); await p3.evaluate(() => { window.__calls.length = 0; ACT["rest-skip"](); });
+  ok((await calls(p3, "LocalNotifications", "cancel")).length === 1, "repos passé : la notification est annulée");
+  // Fin du repos : bips natifs dans les écouteurs, sinon ceux de la page ; rien à rejouer au retour, la notification a déjà sonné
+  const snd = await p3.evaluate(async () => { const out = {}, np = Capacitor.nativePromise, wb = webBeeps; let web = 0, played = true; webBeeps = () => { web++; };
+    Capacitor.nativePromise = (pl, m, o) => pl === "GymonSound" ? (np(pl, m, o), Promise.resolve({played})) : np(pl, m, o);
+    const fin = async late => { startRest(90); window.__calls.length = 0; web = 0; restState.end = Date.now() - late; drawRest(); await new Promise(r => setTimeout(r, 20)); flash(null);
+      return {nat: window.__calls.filter(c => c.pl === "GymonSound").map(c => c.o.n), web, cancel: window.__calls.filter(c => c.m === "cancel").length}; };
+    out.ecouteurs = await fin(10); played = false; out.sans = await fin(10); out.retour = await fin(60000); Capacitor.nativePromise = np; webBeeps = wb; return out; });
+  ok(snd.ecouteurs.nat.join() === "3" && !snd.ecouteurs.web && !snd.ecouteurs.cancel, "fin du repos : 3 bips natifs dans les écouteurs, notification non annulée", snd.ecouteurs);
+  ok(snd.sans.web === 1, "sans écouteurs : bips de la page", snd.sans); ok(!snd.retour.nat.length && !snd.retour.web, "retour dans l'app après la fin : pas de bip en retard", snd.retour);
   const awake = await calls(p3, "KeepAwake"); await p3.evaluate(() => { window.__calls.length = 0; S.profile.active = null; render(); });
   const sleep = await calls(p3, "KeepAwake", "allowSleep");
   ok(sleep.length === 1, "fin de séance : l'écran peut de nouveau s'éteindre", {awake, sleep});

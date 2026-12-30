@@ -1069,7 +1069,7 @@ body.nox-shake main{animation:nxshake .38s linear}
 <div class="tuto" id="tuto" hidden></div>
 
 <script>
-const APP_VERSION = "2026-12-24 c";
+const APP_VERSION = "2026-12-30 a";
 /* ---------- Données de base ---------- */
 const MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Jambes","Abdos"];
 const NOIMG = new Set(["pullover-machine","lombaires-machine","elev-lat-machine","kickback-machine","hip-thrust-machine","belt-squat","pendulum-squat","rotation-buste-machine","velo-air","ski-erg"]);
@@ -1727,17 +1727,20 @@ async function natShareFile(name, data, enc, title, text){
 }
 const natCanceled = e => /cancel|annul|abort/i.test(String(e && (e.message || e.errorMessage || e)));
 const blobB64 = blob => new Promise((ok, ko) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).replace(/^data:[^,]*,/, "")); rd.onerror = ko; rd.readAsDataURL(blob); });
-// Fin du repos écran verrouillé : notification programmée quand l'app passe en arrière-plan, annulée au retour (dans l'app, le minuteur suffit)
+/* Fin du repos hors de l'app (écran verrouillé, autre app) : notification avec 3 bips (30 déc. 2026, demande du propriétaire), programmée dès que le repos
+   commence, car l'iPhone peut figer la page dès le verrouillage. Dans l'app, elle reste muette (silent) : le minuteur prévient déjà.
+   L'heure part en Date : en texte, le module iPhone ne la lit pas et notifie tout de suite. Android : pas de notification (permission non déclarée au Play Store). */
 function natRestNotify(on){
-  if(!NATIVE || PLATFORM === "android") return;   // Android : pas de notification (permission non déclarée au Play Store)
-  nat("LocalNotifications", "cancel", {notifications:[{id:NAT.notif}]}).catch(() => {});
-  if(on && restState && restState.end - Date.now() > 2000)
-    nat("LocalNotifications", "schedule", {notifications:[{id:NAT.notif, title:"Repos terminé ⏱️", body:"C'est reparti : ta série suivante t'attend.", schedule:{at:new Date(restState.end).toISOString(), allowWhileIdle:true}}]}).catch(() => {});
+  if(PLATFORM !== "ios") return;
+  if(!on || !restState){ nat("LocalNotifications", "cancel", {notifications:[{id:NAT.notif}]}).catch(() => {}); return; }
+  if(restState.end - Date.now() > 1000)   // même numéro : remplace la précédente
+    nat("LocalNotifications", "schedule", {notifications:[{id:NAT.notif, title:"Repos terminé ⏱️", body:"C'est reparti : ta série suivante t'attend.", sound:"gymon-repos.wav", silent:true, schedule:{at:new Date(restState.end)}}]}).catch(() => {});
+  else natRestNotify(false);
 }
 // Lien à joindre aux partages : la fiche du store dans l'app, l'adresse de la page sur le web
 const shareLink = () => NATIVE ? (STORE_URL[PLATFORM] || "") : location.origin + location.pathname;
 if(NATIVE) document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState === "hidden"){ natSave(true); natRestNotify(true); } else natRestNotify(false);
+  if(document.visibilityState === "hidden") natSave(true);
 });
 let tab = "creature", progSub = "prog", progEx = null, restState = null, sheetOnClose = null, pendingRender = false;
 let mode = "local", saveTimer = null;
@@ -6416,6 +6419,7 @@ function endTuto(){ document.getElementById("tuto").hidden = true; unlockBody();
    Chaque entrée a une date ; on montre celles postérieures à la dernière version vue (ou, pour un testeur d'avant
    cette fonction, à sa dernière séance). Un nouvel utilisateur ne voit rien : tout est nouveau pour lui. */
 const WHATS_NEW = [
+  ...(PLATFORM === "ios" ? [{d:"2026-12-30", t:"🎧 Fin du repos : un bip dans tes écouteurs", x:"Avec des écouteurs, les bips du repos s'entendent même en mode silencieux, et ta musique baisse un instant. Écran verrouillé ou dans une autre app, une notification avec 3 bips te prévient à la fin du repos."}] : []),
   {d:"2026-12-24", t:"🍗 Pompes et abdos nourrissent ton Gymon", x:"Les exercices au poids du corps comptent enfin dans son repas : il mange une part de ton poids à chaque rep. Et si tu oublies de noter une charge, l'app te la demande avant de valider la série."},
   {d:"2026-12-23", t:"🎚️ Ton ressenti pour valider la séance", x:"En terminant, une touche par exercice, de « Trop facile » à « Trop dur », si tu ne l'as pas déjà noté. C'est ce qui permet au professeur de bien régler tes prochaines charges."},
   {d:"2026-12-23", t:"📅 Une vraie analyse, toutes les 4 semaines", x:"Le professeur regarde comment tu t'entraînes vraiment : programme suivi ou non, exercices, durée, muscles sous le repère, ce qui avance et ce qui bouge peu. S'il voit que tu ne suis pas ton programme, il t'en propose un d'après tes vraies séances."},
@@ -6854,7 +6858,10 @@ function reviewSheet(){
 function tone(freq, at, dur){ try{ const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.frequency.value = freq; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.35, at+0.02); g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
   o.connect(g).connect(audioCtx.destination); o.start(at); o.stop(at+dur+0.05); }catch(e){} }
-function beeps(n){ if(!audioCtx) return; try{ audioCtx.resume(); }catch(e){} const t = audioCtx.currentTime + 0.02;
+// App iPhone avec des écouteurs : bips natifs, entendus même en mode silencieux ; sinon les bips de la page
+function beeps(n){ if(PLATFORM !== "ios"){ webBeeps(n); return; }
+  nat("GymonSound", "play", {n}).then(r => { if(!r || !r.played) webBeeps(n); }, () => webBeeps(n)); }
+function webBeeps(n){ if(!audioCtx) return; try{ audioCtx.resume(); }catch(e){} const t = audioCtx.currentTime + 0.02;
   for(let i=0;i<n;i++) tone(n>1 ? 1046 : 880, t + i*0.32, 0.22); }
 let flashT = null;
 function flash(mode, sec){
@@ -7761,13 +7768,15 @@ function beep(){ try{ if(!audioCtx) return; const o = audioCtx.createOscillator(
   o.frequency.value = 880; g.gain.setValueAtTime(.25, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.6);
   o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.6); }catch(e){} }
 function startRest(sec){ if(!sec) return;
-  if(NATIVE && !S.profile.natNotif){ S.profile.natNotif = 1; touchProfile(); nat("LocalNotifications", "requestPermissions").catch(() => {}); } flash(null); restState = {end:Date.now()+sec*1000, total:sec*1000, warned:false}; drawRest(); }
-function stopRest(){ restState = null; const el = document.getElementById("rest"), was = !el.hidden; el.hidden = true; if(was && tab === "creature") fitGymon(); }
+  if(NATIVE && !S.profile.natNotif){ S.profile.natNotif = 1; touchProfile(); nat("LocalNotifications", "requestPermissions").catch(() => {}); } flash(null); restState = {end:Date.now()+sec*1000, total:sec*1000, warned:false}; natRestNotify(true); drawRest(); }
+function stopRest(done){ restState = null; if(!done) natRestNotify(false);   // fini tout seul : la notification part au même instant, ne pas l'annuler
+  const el = document.getElementById("rest"), was = !el.hidden; el.hidden = true; if(was && tab === "creature") fitGymon(); }
 function drawRest(){
   const el = document.getElementById("rest");
   if(!restState){ el.hidden = true; return; }
   const left = restState.end - Date.now();
-  if(left <= 0){ stopRest(); beeps(3); flash("go"); return; }
+  if(left <= 0){ stopRest(true); if(left > -2000 || PLATFORM !== "ios") beeps(3);   // retour dans l'app après coup : la notification a déjà sonné
+    flash("go"); return; }
   if(left <= 10000 && !restState.warned && restState.total > 12000){ restState.warned = true; beeps(1); flash("warn", Math.ceil(left/1000)); }
   if(restState.warned){ const n = document.getElementById("fl-n"); if(n) n.textContent = Math.ceil(left/1000); }
   if(el.hidden){ el.hidden = false; if(tab === "creature") requestAnimationFrame(fitGymon); }   // le minuteur apparaît : la page Gymon se resserre au-dessus
@@ -8178,8 +8187,8 @@ const ACT = {
   "feel-end": b => { const a = A(), ex = a && a.exercises[+b.dataset.i]; if(!ex) return; ex.feel = +b.dataset.v; touchProfile(); const row = b.closest(".fg-row"), left = feelMissing(a).length, ok = document.getElementById("feel-ok");
     row.querySelectorAll(".feel-bar button").forEach(x => x.setAttribute("aria-pressed", x === b)); row.querySelector("small").textContent = feelTxt(ex); if(ok){ ok.disabled = !!left; ok.textContent = left ? `Encore ${left} ressenti${left > 1 ? "s" : ""}` : "Valider la séance"; } },
   "feel-done": () => { const a = A(); if(!a){ closeSheet(); return; } if(feelMissing(a).length) return; closeSheet(); finishWorkout(); },
-  "rest-plus": () => { if(restState){ restState.end += 15000; restState.total += 15000; if(restState.end - Date.now() > 10000){ restState.warned = false; flash(null); } drawRest(); } },
-  "rest-minus": () => { if(restState){ restState.end -= 15000; drawRest(); } },
+  "rest-plus": () => { if(restState){ restState.end += 15000; restState.total += 15000; if(restState.end - Date.now() > 10000){ restState.warned = false; flash(null); } natRestNotify(true); drawRest(); } },
+  "rest-minus": () => { if(restState){ restState.end -= 15000; natRestNotify(true); drawRest(); } },
   "rest-skip": () => { stopRest(); flash(null); },
   "flash-close": () => flash(null),
 
