@@ -96,8 +96,9 @@ jobs:
           [ -n "$REVIEW_FIRST_NAME" ] && printf '%s' "$REVIEW_FIRST_NAME" > "$R/first_name.txt"
           [ -n "$REVIEW_LAST_NAME" ] && printf '%s' "$REVIEW_LAST_NAME" > "$R/last_name.txt"
           [ -n "$REVIEW_PHONE" ] && printf '%s' "$REVIEW_PHONE" > "$R/phone_number.txt"
-          (cd tools && npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 && npx playwright install chromium)
-          node tools/captures.js ../index.html "$F/screenshots/fr-FR"
+          # Installé à part : dans stores/, npm revérifie aussi les modules de l'app et peut échouer quand l'un d'eux publie une nouvelle version
+          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 && npx playwright install chromium)
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/captures.js ../index.html "$F/screenshots/fr-FR"
           echo "FICHE=$F" >> "$GITHUB_ENV"
           find "$F" -type f | sed "s#$F/##" | sort
 
