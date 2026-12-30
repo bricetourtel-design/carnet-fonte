@@ -1,13 +1,6 @@
-# 2026-12-22
-• Un exercice n'avance plus ? Le Pr Noxwell te montre sur quoi ça bloque, pourquoi d'après tes séances, et te propose un essai avec une date de bilan. Tu peux toujours revenir en arrière.
-• Ton programme ne change plus tout seul : tes séances restent les mêmes tant que tu n'y touches pas.
-• Deux séances « Dur » réussies de suite à la même charge : le coach te fait avancer.
-• Après chaque séance : ce qui a progressé, ce qui a freiné et pourquoi, puis l'objectif de la prochaine fois.
-• Toutes les 4 semaines, le point : ce qui avance, ce qui n'avance pas, et une seule priorité.
-• Des programmes mieux adaptés à ton niveau, ta zone prioritaire et ta durée de séance.
-• Le professeur apprend de tes habitudes et te propose d'ajuster ton programme.
-• Une semaine légère ne met plus fin à ton contrat.
-• Le coach ne prend plus tes séances pour des reprises après le passage du site à l'app : tes séances sont réévaluées avec tout ton historique.
-• Le coach te fait avancer aussi sur les exercices de fin de séance, qui pouvaient rester longtemps à la même charge.
-• Une séance allégée demandée par le coach n'est plus notée « En dessous de vos habitudes ».
-• L'onglet Progrès s'affiche aussi pour les exercices sans charge.
+• Fin du repos : avec des écouteurs, tu entends les bips même en mode silencieux, et ta musique baisse un instant.
+• Écran verrouillé ou dans une autre app : une notification avec 3 bips arrive à la fin du repos.
+• Les pompes, les abdos et les autres exercices au poids du corps nourrissent enfin ton Gymon.
+• Une charge oubliée ? L'app te la demande avant de valider la série.
+• En fin de séance, une touche par exercice pour donner ton ressenti : le professeur règle mieux tes prochaines charges.
+• Toutes les 4 semaines, le professeur regarde comment tu t'entraînes vraiment. Si tu ne suis pas ton programme, il t'en propose un d'après tes séances.
