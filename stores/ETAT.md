@@ -16,7 +16,7 @@ Identifiant définitif, Android et iOS : `fr.carnetfonte.app`. Nom affiché : Gy
 | Envoi automatique | 27 déc. 2026 : prêt sur la branche claude/lucid-fermat-la5xv4 (`envoi` = `test-ferme`), attend le secret `PLAY_SERVICE_ACCOUNT_JSON` (compte de service, canaux de test seulement). Chaque envoi : accord du propriétaire |
 | Fichier .aab | Workflow « Android : fichier pour le Play Store » ; secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` |
 
-## App Store — Gymon 1.0.4 acceptée (23 déc. 2026)
+## App Store — Gymon 1.0.5 acceptée (30 déc. 2026)
 
 | Élément | État |
 | --- | --- |
@@ -40,9 +40,9 @@ Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h d
 
 **24 déc. 2026, accord du propriétaire** : version `2026-12-24 c` sur main (site et app Android 1.0) : point des 4 semaines enrichi, ressenti demandé pour valider une séance, programme proposé d'après les vraies séances, export réparé sur Android, repas des exercices au poids du corps, charge demandée. Aucune nouvelle requête réseau, donnée ni permission. **App Android 1.1** : fichier 1.1 (8) construit le 23 déc. (sans ces changements) ; 1.1 (9) construit le 24 déc. avec eux (essai sur téléphone simulé réussi) ; envoi dans la Play Console à faire par le propriétaire. iPhone : partira avec la version après la 1.0.4.
 
-**1.0.5 (build 12), 30 déc. 2026, accord du propriétaire** : **envoyée à la vérification d'Apple à 11 h 35 UTC** (workflow « iOS : fiche App Store », exécution 21, depuis fdb6bf3 de la branche claude/lucid-fermat-la5xv4) ; publication automatique à l'acceptation. Contenu : version du 24 déc. (déjà sur le site) et fin du repos avec bips. Captures refaites sans le bandeau web. En cas de refus, corriger depuis cette branche.
+**1.0.5 (build 12), 30 déc. 2026, accord du propriétaire** : **envoyée à la vérification d'Apple à 11 h 35 UTC** (workflow « iOS : fiche App Store », exécution 21, depuis fdb6bf3 de la branche claude/lucid-fermat-la5xv4) ; publication automatique à l'acceptation. Contenu : version du 24 déc. (déjà sur le site) et fin du repos avec bips. Captures refaites sans le bandeau web. **Acceptée le 30 déc. 2026 (19 h 38 UTC).**
 
-Dernière vérification des mails : 2026-12-30T07:45Z (accès Gmail coupé les 28 et 29 déc., mails relus depuis le 27 : rien d'Apple ni de la Play Console, aucune demande d'accès Android ; Android 1.1 pas encore envoyée).
+Dernière vérification des mails : 2026-12-31T07:45Z (1.0.5 build 12 acceptée par Apple le 30 déc. ; avertissement ITMS-90725 déjà connu ; rien de la Play Console, aucune demande d'accès Android ; Android 1.1 pas encore envoyée).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
