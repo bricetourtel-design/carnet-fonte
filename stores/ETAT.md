@@ -43,7 +43,7 @@ Tâche programmée une fois par jour à 8 h 43, heure de Paris (toutes les 4 h d
 
 **1.0.5 (build 12), 30 déc. 2026, accord du propriétaire** : **envoyée à la vérification d'Apple à 11 h 35 UTC** (workflow « iOS : fiche App Store », exécution 21, depuis fdb6bf3 de la branche claude/lucid-fermat-la5xv4) ; publication automatique à l'acceptation. Contenu : version du 24 déc. (déjà sur le site) et fin du repos avec bips. Captures refaites sans le bandeau web. **Acceptée le 30 déc. 2026 (19 h 38 UTC).**
 
-Dernière vérification des mails : 2027-01-01T07:45Z (rien de nouveau ; 1.0.5 acceptée par Apple le 30 déc. ; Android 1.1 (12) envoyée le 31 déc., pas de réponse de Google par mail ; aucune demande d'accès Android).
+Dernière vérification des mails : 2027-01-02T07:45Z (rien de nouveau d'Apple ni de la Play Console ; Android 1.1 (12) envoyée le 31 déc., pas de réponse de Google par mail ; aucune demande d'accès Android).
 
 ## Ce qui a été déclaré aux stores (le code doit rester conforme)
 
